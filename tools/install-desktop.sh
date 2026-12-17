@@ -17,7 +17,6 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
 APPS=$DATA/applications
-ICONS=$DATA/icons/hicolor
 AUTOSTART=$CONFIG/autostart
 NAUTILUS="$DATA/nautilus/scripts/Send with FinnShare"
 CAJA="$CONFIG/caja/scripts/Send with FinnShare"
@@ -44,12 +43,12 @@ print(f)' "$fav" "$1" "$ID.desktop")"
 if [ "${1:-}" = --remove ]; then
   set_favorites remove
   rm -f "$APPS/$ID.desktop" "$AUTOSTART/$ID.desktop" "$NAUTILUS" "$CAJA" "$NEMO" "$DOLPHIN" \
-        "$ICONS/scalable/apps/$ID.svg" "$ICONS/symbolic/apps/$ID-symbolic.svg"
+        "$DATA/icons/hicolor/scalable/apps/$ID.svg" "$DATA/icons/hicolor/symbolic/apps/$ID-symbolic.svg"
   echo "removed"
   exit 0
 fi
 
-# --- distribution and system packages ---------------------------------------
+# distribution and system packages
 os=$( . /etc/os-release 2>/dev/null; echo "${ID:-} ${ID_LIKE:-}")
 family=other
 for id in $os; do
@@ -104,17 +103,15 @@ if [ ${#missing[@]} -gt 0 ]; then
   case " ${missing[*]} " in *" gtk "*|*" python "*|*" venv "*) exit 1 ;; esac
 fi
 
-# --- venv with finnshare ------------------------------------------------------
+# local venv, created only when missing
 if [ ! -x "$ROOT/.venv/bin/finnshared" ]; then
   echo "creating $ROOT/.venv"
   $PY -m venv "$ROOT/.venv"
   "$ROOT/.venv/bin/pip" install -q -e "$ROOT"
 fi
 
-# --- launcher, autostart, icons ------------------------------------------------
-mkdir -p "$APPS" "$ICONS/scalable/apps" "$ICONS/symbolic/apps" "$AUTOSTART"
-install -m 644 "$ROOT/data/icons/finnshare.svg" "$ICONS/scalable/apps/$ID.svg"
-install -m 644 "$ROOT/data/icons/finnshare-symbolic.svg" "$ICONS/symbolic/apps/$ID-symbolic.svg"
+# launcher and autostart
+mkdir -p "$APPS" "$AUTOSTART"
 
 entry() {  # $1 = extra Exec arguments
   cat <<DESKTOP
@@ -124,7 +121,6 @@ Name=FinnShare
 GenericName=Nearby sharing
 Comment=AirDrop, Quick Share, LocalSend and AirPlay on Linux
 Exec=$EXEC $1
-Icon=$ID
 Terminal=false
 Categories=Network;FileTransfer;
 Keywords=AirDrop;AirPlay;Quick Share;Nearby;LocalSend;share;send;
@@ -137,7 +133,7 @@ entry "%F" > "$APPS/$ID.desktop"
 { entry "--background"; echo "X-GNOME-Autostart-enabled=true"; echo "NoDisplay=true"; } \
   | grep -v '^MimeType=' > "$AUTOSTART/$ID.desktop"
 
-# --- "send with finnshare" in file managers -----------------------------------
+# "send with finnshare" in file managers
 script() {  # path
   mkdir -p "$(dirname "$1")"
   printf '#!/bin/sh\nexec %s "$@"\n' "$EXEC" > "$1"
@@ -151,7 +147,6 @@ cat > "$NEMO" <<NEMO
 Name=Send with FinnShare
 Comment=Send to a nearby device (AirDrop, Quick Share, LocalSend)
 Exec=$EXEC %F
-Icon-Name=$ID
 Selection=notnone
 Extensions=any;
 NEMO
@@ -164,17 +159,14 @@ Actions=send
 
 [Desktop Action send]
 Name=Send with FinnShare
-Icon=$ID
 Exec=$EXEC %F
 DOLPHIN
 chmod +x "$DOLPHIN"   # KDE only runs executable service menus
 
 have update-desktop-database && update-desktop-database "$APPS" 2>/dev/null || true
-have gtk-update-icon-cache && gtk-update-icon-cache -q -t "$ICONS" 2>/dev/null || true
-have gtk4-update-icon-cache && gtk4-update-icon-cache -q -t "$ICONS" 2>/dev/null || true
-echo "installed: launcher, autostart, icons, file manager action ($family)"
+echo "installed: launcher, autostart, file manager action ($family)"
 
-# --- hints ------------------------------------------------------------------
+# hints
 if gnome && have gnome-extensions; then
   if ! gnome-extensions list --enabled 2>/dev/null | grep -qiE 'appindicator'; then
     echo "note: for the top bar icon on GNOME install and enable the extension"

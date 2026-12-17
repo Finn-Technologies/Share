@@ -118,8 +118,6 @@ jobs:
       - name: Build FinnShare.exe
         run: >
           pyinstaller --noconfirm --onefile --windowed --name FinnShare
-          --icon data/icons/finnshare.ico
-          --add-data "data/icons/finnshare.png;data/icons"
           --collect-all finnshare --collect-all zeroconf --collect-all soundcard --collect-all webview
           --hidden-import pystray._win32
           packaging/windows/launch.py

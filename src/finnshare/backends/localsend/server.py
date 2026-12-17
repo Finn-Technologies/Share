@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import secrets
+import shutil
 import ssl
 import time
 from collections.abc import Callable
@@ -165,6 +166,10 @@ class LocalSendServer:
         uploads = {f.id: f for f in chosen if f.text is None}
         if not uploads:
             return web.Response(status=204)
+        need = sum(f.size for f in uploads.values())
+        if need > shutil.disk_usage(self.download_dir).free:
+            self.on_event("rejected", {"from": sender.name})
+            return web.Response(status=507)
 
         session = _Session(
             id=secrets.token_urlsafe(16), sender_ip=ip, sender_name=sender.name,

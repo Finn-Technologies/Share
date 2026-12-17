@@ -9,9 +9,10 @@
 <script src="app.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header>
   <h1>FinnShare</h1>
-  <div id="status">connecting …</div>
+  <div id="status" role="status" aria-live="polite">connecting …</div>
 </header>
 
 <p id="notoken" class="warn" hidden>
@@ -20,13 +21,13 @@
   <code>$XDG_RUNTIME_DIR/finnshare/url</code>).
 </p>
 
-<main>
+<main id="main">
   <section id="network" class="card warn" hidden>
     <h2>Phones can’t reach this PC yet</h2>
     <p>The Windows Firewall blocks phones from connecting. FinnShare can allow devices on your
       local network – nothing from the internet. Windows asks once for permission: choose <b>Yes</b>.</p>
     <button type="button" class="primary" id="network-allow">Let phones connect</button>
-    <p class="meta" id="network-status"></p>
+    <p class="meta" id="network-status" role="status" aria-live="polite"></p>
   </section>
 
   <section id="welcome" class="card welcome" hidden>
@@ -73,7 +74,9 @@
     <details>
       <summary>Device by address</summary>
       <form id="manual" class="row">
+        <label class="field-label" for="manual-address">Address</label>
         <input id="manual-address" placeholder="192.168.1.23 or 192.168.1.23:53318" required>
+        <label class="field-label" for="manual-protocol">Protocol</label>
         <select id="manual-protocol">
           <option value="quickshare">Quick Share</option>
           <option value="localsend">LocalSend</option>
@@ -110,7 +113,7 @@
       <p class="meta" id="share-tls-hint">The browser warns once that the connection is not private:
         continue anyway, the link is still encrypted. iPhones may refuse it without a way to
         continue; use the free LocalSend app there.</p>
-      <p class="meta" id="share-info"></p>
+      <p class="meta" id="share-info" role="status" aria-live="polite"></p>
       <button type="button" id="share-stop" class="danger">Stop</button>
     </div>
   </section>
@@ -125,15 +128,17 @@
       <div id="pair-qr"></div>
       <p>Code: <span id="pair-code" class="pin"></span> · <a id="pair-url" target="_blank" rel="noreferrer"></a></p>
       <div id="pair-pending"></div>
-      <p class="meta" id="pair-sessions"></p>
+      <p class="meta" id="pair-sessions" role="status" aria-live="polite"></p>
     </div>
   </section>
 
   <section>
     <h2>Send text or a link</h2>
     <form id="text-form">
+      <label class="field-label" for="text">Message</label>
       <textarea id="text" rows="2" placeholder="Text or https://…" required></textarea>
       <div class="row">
+        <label class="field-label" for="text-target">Send to</label>
         <select id="text-target"></select>
         <button type="submit">Send</button>
       </div>
@@ -159,7 +164,7 @@
       <input id="mirror-code" autocomplete="off" required>
       <button type="submit" class="primary">Connect</button>
     </form>
-    <p class="meta" id="mirror-status"></p>
+    <p class="meta" id="mirror-status" role="status" aria-live="polite"></p>
   </section>
 
   <section id="desktop-audio" hidden>
@@ -173,7 +178,7 @@
       <button type="button" id="speaker-search">Search again</button>
     </div>
     <label class="row">Volume <input type="range" id="speaker-volume" min="0" max="100" step="5"></label>
-    <p class="meta" id="speaker-status"></p>
+    <p class="meta" id="speaker-status" role="status" aria-live="polite"></p>
   </section>
 
   <section id="desktop-settings" hidden>

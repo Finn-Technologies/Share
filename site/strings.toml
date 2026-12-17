@@ -362,8 +362,8 @@ name = "中文"
 flag = "🇨🇳"
 title = "FinnShare – 适用于 Windows 和 Linux 的 AirDrop、Quick Share 与 AirPlay"
 description = "免费开源应用，为 Windows 和 Linux 带来 AirDrop、Quick Share、LocalSend 和 AirPlay。在电脑与 iPhone、安卓或三星手机之间传文件，无需数据线、云端或账号。"
-h1 = "AirDrop、Quick Share、LocalSend 和 AirPlay，一个应用全搞定 —— 支持 Windows 和 Linux"
-lead = "你的电脑会出现在身边每部手机的分享菜单里。iPhone 用 AirDrop，安卓和三星用 Quick Share，其他手机用 LocalSend —— FinnShare 同时支持它们全部。"
+h1 = "AirDrop、Quick Share、LocalSend 和 AirPlay，一个应用全搞定，支持 Windows 和 Linux"
+lead = "你的电脑会出现在身边每部手机的分享菜单里。iPhone 用 AirDrop，安卓和三星用 Quick Share，其他手机用 LocalSend：FinnShare 同时支持它们全部。"
 summary = "一个应用集成 AirDrop、Quick Share、LocalSend 和 AirPlay，支持 Windows 和 Linux：在电脑与 iPhone、安卓或三星手机之间传文件，无需数据线、云端或账号。"
 more = "了解更多"
 download = "下载 Windows 版"
@@ -371,11 +371,11 @@ linux = "在 Linux 上安装"
 source = "GitHub 源代码"
 features_title = "FinnShare 能做什么"
 features = [
-  "Windows 和 Linux 上的 **Quick Share / 附近分享** —— 安卓和三星手机直接从分享菜单发送到电脑，无需安装应用",
-  "**Linux 上的 AirDrop** —— 与 iPhone、iPad 和 Mac 互传（需支持的无线网卡）",
-  "**iPhone 传到 Windows** —— 使用免费的 LocalSend 应用",
-  "**AirPlay 投屏** —— 把 Windows 或 Linux 屏幕镜像到 Apple TV，把电脑声音播放到 HomePod 和 Sonos",
-  "**隐私安全** —— 设备之间通过 Wi-Fi 直连并加密，没有服务器，无需账号",
+  "Windows 和 Linux 上的 **Quick Share / 附近分享**：安卓和三星手机直接从分享菜单发送到电脑，无需安装应用",
+  "**Linux 上的 AirDrop**：与 iPhone、iPad 和 Mac 互传（需支持的无线网卡）",
+  "**iPhone 传到 Windows**：使用免费的 LocalSend 应用",
+  "**AirPlay 投屏**：把 Windows 或 Linux 屏幕镜像到 Apple TV，把电脑声音播放到 HomePod 和 Sonos",
+  "**隐私安全**：设备之间通过 Wi-Fi 直连并加密，没有服务器，无需账号",
 ]
 apt_title = "Ubuntu 和 Debian"
 faq_title = "常见问题"

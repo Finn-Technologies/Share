@@ -7,8 +7,6 @@
 <meta name="description" content="Send files, text and links between devices on the same Wi-Fi, browser to browser. No account, the receiver accepts every transfer.">
 <meta name="theme-color" content="#0b1020">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="FinnShare">
 <title>FinnShare Web</title>
@@ -25,13 +23,15 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header class="top">
-  <a class="brand" href="./"><img src="icons/icon.svg" alt="" width="30" height="30"><span>FinnShare</span><em>Web</em></a>
-  <div id="status">connecting …</div>
+  <h1 class="sr-only">FinnShare Web</h1>
+  <a class="brand" href="./"><span>FinnShare</span><em>Web</em></a>
+  <div id="status" role="status" aria-live="polite">connecting …</div>
   <button id="install" type="button" class="primary small" hidden>Install app</button>
 </header>
 
-<main>
+<main id="main">
   <section id="offers-section" hidden>
     <h2>Incoming</h2>
     <div id="offers"></div>
@@ -46,7 +46,7 @@
     <label class="alias-edit">You appear as
       <input id="alias-input" maxlength="40" autocomplete="off" aria-label="Your device name">
     </label>
-    <p class="hint" id="nearby-hint"></p>
+    <p class="hint" id="nearby-hint" aria-live="polite"></p>
     <p class="hint center">Drop files or folders on a device, or tap it to choose. The other side accepts every transfer.</p>
   </section>
 
@@ -54,8 +54,10 @@
     <section class="panel">
       <h2>Send text or a link</h2>
       <form id="text-form">
+        <label class="field-label" for="text">Message</label>
         <textarea id="text" rows="3" placeholder="Text or https://…" required></textarea>
         <div class="row">
+          <label class="field-label" for="text-target">Send to</label>
           <select id="text-target"></select>
           <button type="submit" class="primary">Send</button>
         </div>
@@ -86,7 +88,8 @@
       <div class="row">
         <button id="pair-show" type="button">Show a pairing code</button>
         <form id="pair-join" class="row">
-          <input id="pair-code" inputmode="numeric" pattern="[0-9 ]{6,7}" placeholder="6-digit code" autocomplete="off" aria-label="Pairing code" required>
+          <label class="field-label" for="pair-code">Pairing code</label>
+          <input id="pair-code" inputmode="numeric" pattern="[0-9 ]{6,7}" placeholder="6-digit code" autocomplete="off" required>
           <button type="submit">Pair</button>
         </form>
       </div>
@@ -98,7 +101,7 @@
         <p class="meta">Expires in 5 minutes. Or scan the code with the other device’s camera.</p>
         <button id="pair-cancel" type="button">Cancel</button>
       </div>
-      <p id="pair-state" class="meta"></p>
+      <p id="pair-state" class="meta" role="status" aria-live="polite"></p>
       <button id="leave-zone" type="button" class="danger" hidden>Forget remembered devices</button>
     </details>
 

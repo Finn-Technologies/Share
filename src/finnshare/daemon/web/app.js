@@ -164,8 +164,10 @@ function makeDropTarget(card, onFiles, onSelection) {
     const files = await filesFromDrop(ev.dataTransfer);
     if (files.length) onFiles(files);
   });
-  card.addEventListener("click", (ev) => {
-    if (ev.target.closest("[data-stop], label")) return;   // controls inside the card
+  card.setAttribute("role", "button");
+  card.tabIndex = 0;
+  const activate = (ev) => {
+    if (ev && ev.target && ev.target.closest("[data-stop], label")) return;   // controls inside the card
     if (selection.length && onSelection) { onSelection(); return; }
     const input = $("#pick-files");
     input.value = "";
@@ -174,6 +176,11 @@ function makeDropTarget(card, onFiles, onSelection) {
       if (files.length) onFiles(files);
     };
     input.click();
+  };
+  card.addEventListener("click", activate);
+  card.addEventListener("keydown", (ev) => {
+    if (ev.target !== card) return;
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); activate(); }
   });
 }
 

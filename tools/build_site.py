@@ -23,40 +23,42 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://digitaldanis.github.io/multidrop/"
 REPO = "https://github.com/digitaldanis/multidrop"
 RELEASES = REPO + "/releases/latest"
-BANNER = "https://raw.githubusercontent.com/digitaldanis/finnshare/main/docs/banner.png"
 APT = """curl -fsSL https://digitaldanis.github.io/multidrop/finnshare-archive-keyring.gpg \\
   | sudo tee /usr/share/keyrings/finnshare-archive-keyring.gpg >/dev/null
 echo "deb [signed-by=/usr/share/keyrings/finnshare-archive-keyring.gpg] https://digitaldanis.github.io/finnshare stable main" \\
   | sudo tee /etc/apt/sources.list.d/finnshare.list
 sudo apt update && sudo apt install finnshare"""
-ICON = "https://raw.githubusercontent.com/digitaldanis/finnshare/main/data/icons/finnshare.svg"
 KEY_FINGERPRINT = "93249FD950BF046802D087C2FE64BBDE5A1E946F"
 
 CSS = """
-:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5f5f66;--card:#fff;--line:#e3e0d8;--accent:#1f6feb;--accent-fg:#fff;--code:#f1f0ec}
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--muted:#5f5f66;--card:#fff;--line:#e3e0d8;--accent:#1a5fd0;--accent-fg:#fff;--code:#f1f0ec}
 @media (prefers-color-scheme:dark){:root{--bg:#121214;--fg:#ececee;--muted:#a0a0a8;--card:#1c1c20;--line:#2e2e34;--accent:#5a9cff;--accent-fg:#0b1220;--code:#1a1a1e}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:var(--accent)}
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 header.top .bar{max-width:56rem;margin:0 auto;padding:.6rem 1rem;display:flex;align-items:center;gap:1rem}
-.brand{display:flex;align-items:center;gap:.5rem;font-weight:700;color:var(--fg);text-decoration:none;margin-inline-end:auto}
-.brand img{width:26px;height:26px}
-header.top nav{display:flex;align-items:center;gap:1rem;font-size:.92rem}
-header.top nav>a{color:var(--muted);text-decoration:none}header.top nav>a:hover{color:var(--fg)}
+.skip{position:absolute;left:.75rem;top:-4rem;z-index:20;padding:.6rem .9rem;border-radius:10px;background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.skip:focus{top:.75rem}
+.brand{display:flex;align-items:center;gap:.5rem;min-height:44px;font-weight:700;color:var(--fg);text-decoration:none;margin-inline-end:auto}
+header.top nav{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;font-size:.92rem}
+header.top nav>a{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);text-decoration:none}header.top nav>a:hover{color:var(--fg)}
 .lang{position:relative}
-.lang summary{list-style:none;cursor:pointer;color:var(--muted);font-size:.92rem}.lang summary::-webkit-details-marker{display:none}
-.lang div{position:absolute;inset-inline-end:0;top:2rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.5rem;display:grid;grid-template-columns:repeat(2,minmax(8rem,auto));gap:.1rem;box-shadow:0 8px 30px rgba(0,0,0,.12)}
-.lang div a{padding:.3rem .6rem;border-radius:8px;color:var(--fg);text-decoration:none;font-size:.9rem}.lang div a:hover{background:var(--code)}.lang div a[aria-current]{font-weight:700}
+.lang summary{list-style:none;cursor:pointer;color:var(--muted);font-size:.92rem;min-height:44px;display:inline-flex;align-items:center}.lang summary::-webkit-details-marker{display:none}
+.lang div{position:absolute;inset-inline-end:0;top:2.25rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.5rem;display:grid;grid-template-columns:repeat(2,minmax(8rem,auto));gap:.1rem;box-shadow:0 8px 30px rgba(0,0,0,.12);max-height:80vh;overflow:auto}
+.lang div a{display:flex;align-items:center;min-height:44px;padding:.3rem .6rem;border-radius:8px;color:var(--fg);text-decoration:none;font-size:.9rem}.lang div a:hover{background:var(--code)}.lang div a[aria-current]{font-weight:700}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 main{max-width:56rem;margin:0 auto;padding:2rem 1rem 3rem}
-img.banner{width:100%;height:auto;border-radius:16px;margin:1.5rem 0 .5rem}
 h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.15;letter-spacing:-.01em;margin:.5rem 0 .8rem}
 h2{font-size:1.3rem;margin:2.8rem 0 .8rem}
 .lead{font-size:1.15rem;color:var(--muted);max-width:44rem}
 .trust{font-size:.9rem;color:var(--muted)}
 .cta{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.4rem 0}
 .cta a{padding:.65rem 1.1rem;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);text-decoration:none;font-weight:600;text-align:center}
+.cta a:hover{border-color:var(--accent)}
+.cta a:active{transform:translateY(1px)}
 .cta a.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.cta a.primary:hover{filter:brightness(1.08)}
 ul.features{padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:.7rem}
 ul.features li,.cards a,.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.85rem 1rem}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.7rem}
@@ -67,7 +69,7 @@ code{unicode-bidi:isolate;font-size:.9em;background:var(--code);padding:.05rem .
 .faq details{margin:.5rem 0}.faq summary{cursor:pointer;font-weight:600}
 ol li{margin:.3rem 0}
 footer{color:var(--muted);font-size:.85rem;margin-top:3.5rem;border-top:1px solid var(--line);padding-top:1rem}
-@media (max-width:540px){.cta a{flex:1 1 100%}header.top nav .hide-sm{display:none}}
+@media (max-width:540px){.cta a{flex:1 1 100%}header.top .bar{flex-wrap:wrap;row-gap:.35rem}header.top nav{gap:.75rem}header.top nav .hide-sm{display:none}}
 """
 
 
@@ -107,14 +109,11 @@ def meta(lang: str, title: str, description: str, canonical: str) -> str:
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(description)}">
 <meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{BANNER}">
 <meta property="og:locale" content="{lang}">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="{e(title)}">
 <meta name="twitter:description" content="{e(description)}">
-<meta name="twitter:image" content="{BANNER}">
-<meta name="theme-color" content="#1f6feb">
-<link rel="icon" href="{ICON}" type="image/svg+xml">"""
+<meta name="theme-color" content="#1f6feb">"""
 
 
 def guide_cards(guides: list[dict]) -> str:
@@ -125,7 +124,7 @@ def guide_cards(guides: list[dict]) -> str:
 
 def header(lang_menu: str = "") -> str:
     return f"""<header class="top"><div class="bar">
-<a class="brand" href="{BASE}"><img src="{ICON}" alt="" width="26" height="26">FinnShare</a>
+<a class="brand" href="{BASE}">FinnShare</a>
 <nav><a href="{BASE}#guides" class="hide-sm">Guides</a><a href="{BASE}web/">Web app</a><a href="{RELEASES}" class="hide-sm">Download</a><a href="{REPO}">GitHub</a>{lang_menu}</nav>
 </div></header>"""
 
@@ -144,7 +143,7 @@ def json_ld(lang: str, t: dict) -> str:
         "applicationSubCategory": "File transfer",
         "operatingSystem": "Windows 10, Windows 11, Linux",
         "description": t["description"], "inLanguage": lang, "url": url(lang),
-        "downloadUrl": RELEASES, "codeRepository": REPO, "image": BANNER,
+        "downloadUrl": RELEASES, "codeRepository": REPO,
         "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": True,
         "featureList": [plain(f) for f in t["features"]],
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
@@ -179,16 +178,16 @@ def page(lang: str, t: dict, all_langs: dict[str, dict], guides: list[dict]) -> 
 <style>{CSS}</style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 {header(lang_menu)}
-<main>
+<main id="main">
 <h1>{e(t["h1"])}</h1>
 <p class="lead">{e(t["lead"])}</p>
 <div class="cta">
 <a class="primary" href="{RELEASES}">{e(t["download"])}</a>
 <a href="#linux">{e(t["linux"])}</a>
-<a href="{REPO}">★ {e(t["source"])}</a>
+<a href="{REPO}">{e(t["source"])}</a>
 </div>
-<img class="banner" src="{BANNER}" alt="{e(t["title"])}" width="1280" height="640">
 <h2>{e(t["features_title"])}</h2>
 <ul class="features">
 {features}
@@ -231,7 +230,7 @@ def guide_page(g: dict, en: dict, guides: list[dict]) -> str:
     cta = first.replace("<a ", '<a class="primary" ', 1) + "\n" + (second if g.get("platform") != "windows" else "")
     data = [{
         "@context": "https://schema.org", "@type": "TechArticle", "headline": g["h1"],
-        "description": g["description"], "inLanguage": "en", "url": canonical, "image": BANNER,
+        "description": g["description"], "inLanguage": "en", "url": canonical,
         "author": {"@type": "Organization", "name": "FinnShare", "url": REPO},
         "about": {"@type": "SoftwareApplication", "name": "FinnShare", "url": BASE,
                   "applicationCategory": "UtilitiesApplication",

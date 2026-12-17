@@ -360,10 +360,16 @@ function renderDevices() {
           el("div", { class: "name" }, d.name),
           el("div", { class: "meta" }, reachLabel(d)));
     if (d.add) {
-      node.addEventListener("click", () => {
+      node.setAttribute("role", "button");
+      node.tabIndex = 0;
+      const openPairing = () => {
         $("#pair-section").open = true;
         $("#pair-section").scrollIntoView({ behavior: "smooth" });
         $("#pair-code").focus();
+      };
+      node.addEventListener("click", openPairing);
+      node.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openPairing(); }
       });
     } else if (d.online) {
       makeDropTarget(node, (files) => sendTo(d, files));
@@ -390,6 +396,8 @@ function sendTo(d, files) {
 }
 
 function makeDropTarget(card, onFiles) {
+  card.setAttribute("role", "button");
+  card.tabIndex = 0;
   card.addEventListener("dragover", (ev) => { ev.preventDefault(); card.classList.add("over"); });
   card.addEventListener("dragleave", () => card.classList.remove("over"));
   card.addEventListener("drop", async (ev) => {
@@ -398,7 +406,7 @@ function makeDropTarget(card, onFiles) {
     const files = await filesFromDrop(ev.dataTransfer);
     if (files.length) onFiles(files);
   });
-  card.addEventListener("click", () => {
+  const pick = () => {
     const input = $("#pick-files");
     input.value = "";
     input.onchange = () => {
@@ -406,6 +414,10 @@ function makeDropTarget(card, onFiles) {
       if (files.length) onFiles(files);
     };
     input.click();
+  };
+  card.addEventListener("click", pick);
+  card.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); }
   });
 }
 

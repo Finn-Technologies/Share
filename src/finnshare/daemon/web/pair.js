@@ -64,7 +64,7 @@ async function loadDevices(refresh) {
       for (const t of g.targets) {
         const opt = document.createElement("option");
         opt.value = JSON.stringify({ key: t.key });
-        opt.textContent = `${g.name} — ${t.protocol}`;
+        opt.textContent = `${g.name}: ${t.protocol}`;
         select.append(opt);
       }
     }

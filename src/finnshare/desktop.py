@@ -89,7 +89,7 @@ def human_size(n: int | None) -> str:
     return ""
 
 
-# --- finnshared API over the Unix socket -------------------------------------
+# finnshared API over the Unix socket
 
 class ApiError(Exception):
     pass
@@ -153,7 +153,7 @@ class Api:
             conn.close()
 
 
-# --- background processes ----------------------------------------------------
+# background processes
 
 class Services:
     """The plain finnshared and timed AirDrop sessions (`finnshare airdrop run`)."""
@@ -305,7 +305,7 @@ DEVICE_TTL = 90      # seconds a device stays listed after it was last found
 QR_DEVICE = {"name": "Samsung/Android via QR code", "qr": True, "targets": [{"protocol": "quickshare"}]}
 
 
-# --- AirPlay screen mirroring (doubletake) -----------------------------------
+# AirPlay screen mirroring (doubletake)
 
 
 
@@ -399,7 +399,7 @@ class Mirror:
                 self.proc.kill()
 
 
-# --- AirPlay audio (PipeWire RAOP) ------------------------------------------
+# AirPlay audio (PipeWire RAOP)
 
 RAOP_CONF = """# finnshare: AirPlay speakers as PipeWire sinks (separate client process,
 # like filter-chain; the session's own PipeWire is not restarted).
@@ -523,7 +523,7 @@ class Speakers:
                 self.proc.kill()
 
 
-# --- GTK app -----------------------------------------------------------------
+# GTK app
 
 CSS = """
 .radar-ring {
@@ -592,8 +592,7 @@ def main(argv: list[str] | None = None) -> int:
                 GLib.idle_add(lambda: done(result, error) and False)
         threading.Thread(target=work, daemon=True).start()
 
-    # --- compatibility: GTK 4.6+ / libadwaita 1.1+ (Ubuntu 22.04, Debian 12,
-    # Fedora, Arch, openSUSE); newer widgets only where available.
+    # GTK 4.6 / libadwaita 1.1 floor (Ubuntu 22.04, Debian 12); newer widgets optional.
     ADW = (Adw.get_major_version(), Adw.get_minor_version())
     GTK = (Gtk.get_major_version(), Gtk.get_minor_version())
     if os.environ.get("FINNSHARE_OLD_GTK"):     # development aid: exercise the fallbacks
@@ -731,7 +730,7 @@ def main(argv: list[str] | None = None) -> int:
         except GLib.Error:
             return False
 
-    # --- top bar icon: StatusNotifierItem + com.canonical.dbusmenu -----------
+    # top bar icon: StatusNotifierItem + com.canonical.dbusmenu
 
     SNI_XML = """<node>
       <interface name="org.kde.StatusNotifierItem">
@@ -840,7 +839,7 @@ def main(argv: list[str] | None = None) -> int:
                 for d in st.devices[:12]:
                     protos = " · ".join(PROTO.get(t["protocol"], t["protocol"])
                                         for t in d["targets"])
-                    menu.append(item(f"{d['name']}  —  {protos}",
+                    menu.append(item(f"{d['name']}: {protos}",
                                      lambda d=d: self.app.pick_and_send(d)))
             else:
                 menu.append(item("Looking for devices …" if st.searching
@@ -863,7 +862,7 @@ def main(argv: list[str] | None = None) -> int:
                 menu.append(item(f"Stop mirroring to {stream.get('device') or stream.get('device_ip')}", lambda ip=stream.get("device_ip"): self.app.mirror_stop(ip)))
             if st.mirror_ok:
                 busy = {s.get("device_ip") for s in st.streams}
-                subs = [item(f"{d['name']}" + (f"  —  {d['model']}" if d.get("model") else ""),
+                subs = [item(f"{d['name']}" + (f" · {d['model']}" if d.get("model") else ""),
                              lambda d=d: self.app.mirror_start(d))
                         for d in st.screens if d["ip"] not in busy]
                 if not subs:
@@ -984,7 +983,7 @@ def main(argv: list[str] | None = None) -> int:
                     "ItemIsMenu": GLib.Variant("b", False),
                     "Menu": GLib.Variant("o", self.MENU)}.get(prop)
 
-    # --- shared state -----------------------------------------------------
+    # shared state
 
     class State:
         def __init__(self):
@@ -1013,7 +1012,7 @@ def main(argv: list[str] | None = None) -> int:
                 return f"{APP_NAME} is starting …"
             return f"Visible as “{self.alias}”"
 
-    # --- window -----------------------------------------------------------
+    # window
 
     class DeviceBubble(Gtk.Box):
         def __init__(self, app: FinnShareApp, device: dict):
@@ -1343,7 +1342,7 @@ def main(argv: list[str] | None = None) -> int:
                                       "QR code tile\nLocalSend: keep the app open · iPhone/Mac: "
                                       "turn AirDrop on")
 
-    # --- application --------------------------------------------------------
+    # application
 
     class FinnShareApp(Adw.Application):
         def __init__(self):

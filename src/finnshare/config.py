@@ -8,7 +8,7 @@ Example::
     alias = "Laptop"
     download_dir = "~/Downloads/finnshare"
     # Protocol order for devices that speak several (first wins).
-    prefer = ["quickshare", "localsend"]
+    prefer = ["quickshare", "airdrop", "localsend"]
 
     [localsend]
     port = 53317
@@ -29,7 +29,8 @@ from __future__ import annotations
 import os
 import socket
 import tomllib
-from dataclasses import dataclass, field, fields
+import json
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 
@@ -58,9 +59,9 @@ def default_config_path() -> Path:
     return _xdg("XDG_CONFIG_HOME", ".config") / "finnshare" / "config.toml"
 
 
-# Quick Share first: Android and Samsung phones have it built in, LocalSend
-# needs an app.
-DEFAULT_PREFER = ("quickshare", "localsend", "airdrop")
+# Concept default: Quick Share for Android/Samsung, AirDrop for Apple devices
+# (only when enabled and AWDL is available), LocalSend as LAN fallback.
+DEFAULT_PREFER = ("quickshare", "airdrop", "localsend")
 
 
 @dataclass
@@ -143,6 +144,9 @@ class DaemonConfig:
     # Extra browser origins allowed for the loopback pairing bridge, e.g.
     # "https://finnshare.example". Loopback origins are always allowed.
     bridge_origins: list[str] = field(default_factory=list)
+    # Offer limits checked before the user is asked (0 disables a limit).
+    max_files: int = 1000
+    max_bytes: int = 64 * 1024 * 1024 * 1024
 
     def history_path(self) -> Path:
         return Path(self.history_file).expanduser() if self.history_file \
@@ -161,6 +165,58 @@ class Config:
     prefer: list[str] = field(default_factory=lambda: list(DEFAULT_PREFER))
     airdrop: AirDropConfig = field(default_factory=AirDropConfig)
     daemon: DaemonConfig = field(default_factory=DaemonConfig)
+
+    def to_dict(self) -> dict:
+        def plain(value):
+            if isinstance(value, Path):
+                return str(value)
+            if isinstance(value, dict):
+                return {k: plain(v) for k, v in value.items()}
+            if isinstance(value, (list, tuple)):
+                return [plain(v) for v in value]
+            return value
+        return plain(asdict(self))
+
+    def save(self, path: Path | None = None) -> Path:
+        """Write the known settings as TOML, atomically and user-private."""
+        path = path or default_config_path()
+        data = self.to_dict()
+        lines: list[str] = []
+
+        def value(v) -> str:
+            if isinstance(v, bool):
+                return "true" if v else "false"
+            if isinstance(v, (int, float)):
+                return repr(v)
+            if isinstance(v, str):
+                return json.dumps(v, ensure_ascii=False)
+            if isinstance(v, list):
+                return "[" + ", ".join(value(x) for x in v) + "]"
+            raise TypeError(f"unsupported config value: {v!r}")
+
+        def emit_table(table: dict, prefix: str = "") -> None:
+            for key, v in table.items():
+                if isinstance(v, dict) or v is None:
+                    continue
+                lines.append(f"{key} = {value(v)}")
+            for key, v in table.items():
+                if isinstance(v, dict):
+                    lines.append("")
+                    full = f"{prefix}{key}"
+                    lines.append(f"[{full}]")
+                    emit_table(v, prefix=f"{full}.")
+
+        emit_table(data)
+        text = "\n".join(lines).strip() + "\n"
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        try:
+            tmp.chmod(0o600)
+        except OSError:
+            pass
+        tmp.replace(path)
+        return path
 
     @classmethod
     def load(cls, path: Path | None = None) -> "Config":

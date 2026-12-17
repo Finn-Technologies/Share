@@ -25,7 +25,6 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 LicenseFile=..\..\LICENSE
-SetupIconFile=..\..\data\icons\finnshare.ico
 UninstallDisplayIcon={app}\FinnShare.exe
 OutputDir=..\..\dist
 OutputBaseFilename=FinnShare-Setup

@@ -1,5 +1,3 @@
-<p align="center"><img src="docs/banner.png" alt="FinnShare – Nearby sharing for FinnOS" width="100%"></p>
-
 # FinnShare
 
 Nearby file sharing and AirPlay for FinnOS: **AirDrop**, **Quick Share**,
@@ -10,14 +8,16 @@ FinnShare is a GPL-3.0-or-later fork of
 [MultiDrop](https://github.com/digitaldanis/multidrop) (commit
 `60119f5d32ae2c68ca755c04776e0d62b6a43489`). The common daemon, transfer logic,
 UI, CLI and tests come from MultiDrop and remain the stable baseline; FinnShare
-adds FinnOS branding/paths, machine-readable backend capabilities, the Owly
+adds FinnOS paths and app identity, machine-readable backend capabilities, the Owly
 v0.5.0 AirDrop adapter with diagnostics and radio-mode policy, a safe AirPlay
 receiver manager, an optional `rqs_lib` Quick Share bridge, a secure browser
 pairing bridge, engine pinning, SBOM generation and documented hardware tests.
 
 The MIT-licensed FinnOS integration files (desktop entry, hardened systemd
-user unit, icons, installer) are kept separate in `../finnos-integration/`
-so FinnOS stays MIT while FinnShare remains GPL-3.0-or-later.
+user unit, installer) are kept separate in `../finnos-integration/`; the
+FinnOS Settings page and Quick Settings entry live in the FinnOS tree as an
+MIT bridge (`src/common/finnshare_integration.*`, `apps/settings`,
+`src/shell`). FinnShare itself remains GPL-3.0-or-later.
 
 ## Status
 
@@ -38,20 +38,8 @@ results; see `docs/HARDWARE-TEST-REPORT.md`.
 
 ## Logo and brand assets
 
-![FinnShare mark](branding/finnshare-mark-128.png)
-
-The mark represents exchange in both directions: a white arrow, a teal arrow
-and an amber node on nordic navy. Files:
-
-- `branding/finnshare-mark.svg` / `finnshare-mark-512.png` / `-128.png`
-- `branding/finnshare-symbolic.svg` (monochrome, `currentColor`)
-- `branding/finnshare-logo.svg` / `finnshare-logo-dark.svg` (+ PNG)
-- `branding/finnshare-banner.svg` / `.png`, also used as `docs/banner.png`
-- App icons in `data/icons/finnshare.svg`, `finnshare-symbolic.svg`,
-  `finnshare.png`, `finnshare.ico`
-
-Brand assets are MIT-licensed (see `branding/LICENSE.md`) so they can be used
-in both the GPL app and the MIT FinnOS integration files.
+No logo, app icon or banner assets are bundled yet. Custom assets will be
+added once supplied.
 
 ## Quick start (development / FinnOS)
 
@@ -101,12 +89,31 @@ a separate process. `finnshare info` and `/api/status` report the active
 engine and capabilities. The baseline backend remains the default and fallback
 until real-device comparison tests pass.
 
+### Settings
+
+```bash
+finnshare settings                  # show effective settings
+finnshare settings --json           # machine-readable
+finnshare settings --alias "My PC" --download-dir ~/Downloads/finnshare \
+  --prefer quickshare,airdrop,localsend --airdrop on --accept ask
+finnshare settings --localsend off  # visibility per protocol
+```
+
+On FinnOS the same settings are available in **Settings → Network →
+FinnShare** and from the Quick Settings footer (globe icon). The page edits
+`~/.config/finnshare/config.toml` through the CLI, controls
+`finnshared.service` via `systemctl --user`, shows AirDrop diagnostics,
+manages the AirPlay receiver and opens the local web UI/browser bridge. Default
+protocol order is Quick Share, AirDrop, LocalSend; LocalSend stays the LAN
+fallback.
+
 ### Browser pairing
 
 ```bash
 finnshare pair                      # prints QR + 6-digit code, waits for request
 finnshare pair --status
 finnshare pair --revoke
+finnshare ui --open                 # open the local web UI (pairing panel + QR)
 ```
 
 The browser opens `http://127.0.0.1:<port>/pair#code=…` (also reachable from
@@ -164,8 +171,8 @@ finnshare pair --status --json
 
 ## License
 
-GPL-3.0-or-later (see [LICENSE](LICENSE)). Brand assets are MIT (see
-`branding/LICENSE.md`). Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+GPL-3.0-or-later (see [LICENSE](LICENSE)). Third-party notices:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 AirDrop and AirPlay are trademarks of Apple Inc.; Quick Share of Google LLC /
 Samsung Electronics. FinnShare is not affiliated with or endorsed by them.
 

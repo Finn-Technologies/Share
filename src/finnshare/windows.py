@@ -330,7 +330,9 @@ def main(argv: list[str] | None = None) -> int:
                 icon.notify(f"Could not change \"{item.text}\"", APP_NAME)
         return action
 
-    icon = pystray.Icon(APP_NAME, Image.open(_resource("finnshare.png")), APP_NAME,
+    icon_path = _resource("finnshare.png")
+    icon_image = Image.open(icon_path) if icon_path.is_file() else None
+    icon = pystray.Icon(APP_NAME, icon_image, APP_NAME,
                         menu=pystray.Menu(
                             pystray.MenuItem(f"Open {APP_NAME}", open_ui, default=True),
                             pystray.MenuItem("Received files", open_downloads),

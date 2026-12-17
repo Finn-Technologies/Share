@@ -3,24 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FinnShare – Pair browser</title>
+  <title>FinnShare: Pair browser</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header>
   <h1>FinnShare <span class="brand-sub">Browser pairing</span></h1>
-  <div id="pair-status" class="meta">Not paired</div>
+  <div id="pair-status" class="meta" role="status" aria-live="polite">Not paired</div>
 </header>
-<main>
+<main id="main">
   <section id="pair-section">
     <h2>Pair this browser with FinnShare on this device</h2>
     <p class="meta">Enter the 6-digit code shown by <code>finnshare pair</code> (or on the FinnShare computer). Access is short-lived and must be approved there.</p>
     <form id="pair-form" class="card row">
+      <label class="field-label" for="pair-code">Pairing code</label>
       <input id="pair-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required>
       <button type="submit" class="primary" id="pair-button">Pair</button>
     </form>
-    <p id="pair-error" class="warn" hidden></p>
-    <p id="pair-wait" class="meta" hidden>Waiting for confirmation on the FinnShare computer…</p>
+    <p id="pair-error" class="warn" role="alert" hidden></p>
+    <p id="pair-wait" class="meta" role="status" hidden>Waiting for confirmation on the FinnShare computer…</p>
   </section>
 
   <section id="send-section" hidden>
@@ -38,7 +40,7 @@
         <button type="button" id="bridge-refresh">Search again</button>
       </div>
     </form>
-    <p class="meta" id="send-status"></p>
+    <p class="meta" id="send-status" role="status" aria-live="polite"></p>
   </section>
 </main>
 <script src="/pair.js"></script>

@@ -154,7 +154,7 @@ tools/
   build-omdrop-owl.sh     omdrop-owl .deb without root
   dev/                    gen_proto.sh, rquickshare/LocalSend interop, UI smoke test,
                           Windows click test (win_click_test.py, run_on_hidden_desktop.py)
-data/                     icons (SVG, PNG, ICO), systemd user unit
+data/                     systemd user unit
 packaging/windows/        PyInstaller entry point, Inno Setup installer and its test
 tests/                    unit, loopback, interop and CLI tests
 ```
@@ -194,6 +194,3 @@ tests/                    unit, loopback, interop and CLI tests
   `X-FinnShare-Bridge` header, Host/Origin checks, configurable
   `daemon.bridge_origins`, no local path access. `/pair` page and web UI panel
   are served locally; admin endpoints require the normal daemon token.
-- **Branding**: logo/banner sources under `branding/` (MIT, see
-  `branding/LICENSE.md`), mirrored into `data/icons/` and the separate MIT
-  `finnos-integration/` package.

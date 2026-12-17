@@ -35,15 +35,15 @@ Konzept in konkrete, prüfbare Arbeitspakete. Der Fork liegt in `finnshare/`
 - [x] CLI/Daemon: `finnshare`, `finnshared`, `finnshare-windows`; Konfigurations-,
       State-, Runtime- und Downloadpfade auf FinnShare umstellen; Alt-Env
       `MULTIDROP_CONFIG` bleibt als Fallback lesbar.
-- [x] App-ID `org.finnos.FinnShare`, Desktop-Datei, Symbole/Icons, Web-UI-Titel,
+- [x] App-ID `org.finnos.FinnShare`, Desktop-Datei, Web-UI-Titel,
       systemd-User-Unit `finnshared.service`.
 - [x] `tools/install-desktop.sh` auf FinnShare-Pfade/Namen; Dateimanager-Aktionen
       „Mit FinnShare teilen“.
 - [x] `THIRD_PARTY_NOTICES.md` aktualisieren (MultiDrop/Herkunft erhalten, Owly MIT,
       Engine-Pinning in `packaging/engines.toml`).
-- [x] Logo/Brand-Assets (SVG/PNG/ICO, Banner) unter `branding/` und `data/icons/`.
+- [ ] Logo/Banner-Assets: vorerst entfernt; eigenes Logo/Banner folgt vom Nutzer.
 - [x] Offizielles FinnOS-Integrationspaket separat unter `finnos-integration/`
-      (MIT, nur Desktop-Unit/Icons/Installer, kein GPL-Code) plus Lizenzdoku.
+      (MIT, nur Desktop-Unit/Installer, kein GPL-Code) plus Lizenzdoku.
 - [x] Installations-/Starttest im venv, CLI-Info, Daemon-API-Smoke.
 
 ## Phase 2 – Backend-Fähigkeiten und Ereignisse
@@ -122,7 +122,7 @@ Konzept in konkrete, prüfbare Arbeitspakete. Der Fork liegt in `finnshare/`
 
 ## Phase 7 – Web/PWA & sichere Bridge
 
-- [x] Bestehende Web/PWA-Struktur (`pages/`, Daemon-Web-UI) behalten und gebrandet.
+- [x] Bestehende Web/PWA-Struktur (`pages/`, Daemon-Web-UI) behalten und auf FinnShare umbenannt.
 - [x] Bestehende Token-/Unix-Socket-/Origin-Schutzmechanismen in Audit dokumentieren;
       keine ungesicherte Localhost-API öffnen.
 - [x] QR-/One-Time-Pairing Bridge Browser ↔ Daemon: `bridge.py` (Einmalcode,
@@ -140,7 +140,7 @@ Konzept in konkrete, prüfbare Arbeitspakete. Der Fork liegt in `finnshare/`
       `docs/HARDWARE-TESTS.md`, `docs/HARDWARE-TEST-REPORT.md`,
       `docs/LICENSE-INVENTORY.md`, `THIRD_PARTY_NOTICES.md`, `README.md`.
 - [x] SBOM-/Lizenzinventar-Generator und erzeugte Dateien (`sbom/`).
-- [x] Logo/Branding entwickelt (`branding/`, Icons, Banner, `docs/banner.png`).
+- [ ] Logo/Branding: vorerst entfernt; eigenes Asset folgt vom Nutzer.
 - [x] MIT-FinnOS-Integration getrennt (`finnos-integration/`) inkl. Lizenzgrenze.
 - [x] Abschlussprüfung: `pytest` → **246 passed, 8 skipped** (17.12.2026),
       `compileall` ok, CLI-`--version`/`info`/`doctor`/`airplay receivers` ok,

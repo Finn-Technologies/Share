@@ -104,7 +104,7 @@ class OwlRadio:
                     return out
             raise TransferError(
                 "OmDrop/Owly radio backend is not installed: install the .deb "
-                "(Owly v0.5.0 or newer) — see docs/INSTALL-ROOT.md")
+                "(Owly v0.5.0 or newer); see docs/INSTALL-ROOT.md")
         data = await self._json("probe")
         if data.get("backend") != "owl":
             raise TransferError("installed radio backend is not omdrop-owl")

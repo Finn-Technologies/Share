@@ -288,6 +288,15 @@ class Daemon:
         return handle
 
     async def _handle_offer(self, protocol: str, offer: IncomingOffer) -> set[str]:
+        daemon_cfg = self.config.daemon
+        too_many = daemon_cfg.max_files > 0 and len(offer.files) > daemon_cfg.max_files
+        too_big = daemon_cfg.max_bytes > 0 and offer.total_size > daemon_cfg.max_bytes
+        if too_many or too_big:
+            reason = ("file count limit" if too_many else "size limit")
+            self.emit("offer_rejected", protocol=protocol, reason=reason,
+                      offer={"from": offer.sender_name, "protocol": protocol,
+                             "files": len(offer.files), "total_size": offer.total_size})
+            return set()
         everything = {f.id for f in offer.files}
         backend = self.backends.get(protocol)
         pending = PendingOffer(secrets.token_hex(6), protocol, offer,

@@ -16,8 +16,7 @@ P=$WORK/finnshare_${VERSION}_all
 LIB=$P/usr/lib/finnshare
 
 mkdir -p "$LIB/vendor" "$P/usr/bin" "$P/DEBIAN" "$P/usr/share/applications" \
-         "$P/etc/xdg/autostart" "$P/usr/share/icons/hicolor/scalable/apps" \
-         "$P/usr/share/icons/hicolor/symbolic/apps" "$P/usr/share/kio/servicemenus" \
+         "$P/etc/xdg/autostart" "$P/usr/share/kio/servicemenus" \
          "$P/usr/share/nemo/actions" "$P/usr/lib/systemd/user" "$P/usr/share/doc/finnshare"
 
 # Python package (no tests, no caches) and the bundled pure-Python protobuf.
@@ -72,7 +71,6 @@ Name=FinnShare
 GenericName=Nearby sharing
 Comment=AirDrop, Quick Share, LocalSend and AirPlay on Linux
 Exec=finnshare-desktop $1
-Icon=$ID
 Terminal=false
 Categories=Network;FileTransfer;
 Keywords=AirDrop;AirPlay;Quick Share;Nearby;LocalSend;share;send;
@@ -84,9 +82,6 @@ DESKTOP
   > "$P/usr/share/applications/$ID.desktop"
 { entry "--background"; echo "NoDisplay=true"; echo "X-GNOME-Autostart-enabled=true"; } \
   > "$P/etc/xdg/autostart/$ID.desktop"
-install -m 644 "$ROOT/data/icons/finnshare.svg" "$P/usr/share/icons/hicolor/scalable/apps/$ID.svg"
-install -m 644 "$ROOT/data/icons/finnshare-symbolic.svg" \
-        "$P/usr/share/icons/hicolor/symbolic/apps/$ID-symbolic.svg"
 cat > "$P/usr/share/kio/servicemenus/finnshare.desktop" <<EOF
 [Desktop Entry]
 Type=Service
@@ -96,7 +91,6 @@ Actions=send
 
 [Desktop Action send]
 Name=Send with FinnShare
-Icon=$ID
 Exec=finnshare-desktop %F
 EOF
 chmod 755 "$P/usr/share/kio/servicemenus/finnshare.desktop"
@@ -105,7 +99,6 @@ cat > "$P/usr/share/nemo/actions/finnshare.nemo_action" <<EOF
 Name=Send with FinnShare
 Comment=Send to a nearby device
 Exec=finnshare-desktop %F
-Icon-Name=$ID
 Selection=notnone
 Extensions=any;
 EOF

@@ -364,6 +364,71 @@ async def _cmd_info(args, cfg: Config) -> int:
     return 0
 
 
+async def _cmd_settings(args, cfg: Config) -> int:
+    """Read or update FinnShare settings as JSON (used by desktop integration)."""
+    from finnshare import __version__
+
+    def output() -> None:
+        data = {"version": __version__, **cfg.to_dict()}
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+            return
+        print(f"finnshare {__version__}")
+        print(f"alias:        {cfg.alias}")
+        print(f"download dir: {cfg.download_dir}")
+        print(f"prefer:       {' > '.join(cfg.prefer)}")
+        print(f"protocols:    localsend={'on' if cfg.localsend.enabled else 'off'} "
+              f"quickshare={'on' if cfg.quickshare.enabled else 'off'} "
+              f"airdrop={'on' if cfg.airdrop.enabled else 'off'}")
+        print(f"accept:       {cfg.daemon.accept}, notifications="
+              f"{'on' if cfg.daemon.notifications else 'off'}, history="
+              f"{'on' if cfg.daemon.history else 'off'}")
+
+    changed = False
+    if args.alias is not None:
+        alias = args.alias.strip()
+        if not alias:
+            print("alias must not be empty", file=sys.stderr)
+            return 2
+        cfg.alias = alias
+        changed = True
+    if args.download_dir is not None:
+        raw = args.download_dir.strip()
+        if not raw:
+            print("download dir must not be empty", file=sys.stderr)
+            return 2
+        cfg.download_dir = Path(raw).expanduser()
+        changed = True
+    if args.prefer is not None:
+        order = [p.strip().lower() for p in args.prefer.split(",") if p.strip()]
+        known = ("quickshare", "localsend", "airdrop")
+        if not order or len(set(order)) != len(order) or any(p not in known for p in order):
+            print("prefer must be a unique comma list of: quickshare, airdrop, localsend",
+                  file=sys.stderr)
+            return 2
+        for p in known:
+            if p not in order:
+                order.append(p)
+        cfg.prefer = order
+        changed = True
+    for attr, opt in (("localsend", args.localsend), ("quickshare", args.quickshare),
+                      ("airdrop", args.airdrop)):
+        if opt is not None:
+            setattr(getattr(cfg, attr), "enabled", opt == "on")
+            changed = True
+    if args.accept is not None:
+        cfg.daemon.accept = args.accept
+        changed = True
+    for attr, opt in (("notifications", args.notifications), ("history", args.history)):
+        if opt is not None:
+            setattr(cfg.daemon, attr, opt == "on")
+            changed = True
+    if changed:
+        cfg.save(Path(args.config) if getattr(args, "config", None) else None)
+    output()
+    return 0
+
+
 async def _cmd_doctor(args, cfg: Config) -> int:
     """Read-only overview: AirDrop hardware/radio policy + AirPlay engines."""
     from finnshare.airdrop_policy import format_diagnostics
@@ -467,6 +532,8 @@ async def _dispatch(args, cfg: Config) -> int:
     if args.command == "airplay":
         from finnshare.airplay_receiver import command
         return await command(args, cfg)
+    if args.command == "settings":
+        return await _cmd_settings(args, cfg)
     if args.command == "doctor":
         return await _cmd_doctor(args, cfg)
     if args.command == "pair":
@@ -528,6 +595,18 @@ def build_parser() -> argparse.ArgumentParser:
     via(r)
 
     sub.add_parser("info", help="show configuration and identity")
+
+    st = sub.add_parser("settings", help="read or change app settings (JSON with --json)")
+    st.add_argument("--json", action="store_true")
+    st.add_argument("--alias", help="name shown to nearby devices")
+    st.add_argument("--download-dir", dest="download_dir", help="folder for received files")
+    st.add_argument("--prefer", help="protocol priority: quickshare,airdrop,localsend")
+    st.add_argument("--localsend", choices=("on", "off"))
+    st.add_argument("--quickshare", choices=("on", "off"))
+    st.add_argument("--airdrop", choices=("on", "off"))
+    st.add_argument("--accept", choices=("ask", "all"))
+    st.add_argument("--notifications", choices=("on", "off"))
+    st.add_argument("--history", choices=("on", "off"))
 
     doc = sub.add_parser("doctor", help="read-only hardware/engine diagnostics "
                                         "(no Wi-Fi or radio changes)")

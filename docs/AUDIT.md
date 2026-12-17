@@ -54,8 +54,8 @@ Stand: 17. Dezember 2026. Grundlage: MultiDrop Upstream, geklont nach
    (`open-quickshare`/`rqs_lib`, LocalSend-Protokoll v2.2) waren noch nicht
    gegen reale Geräte verglichen. Umgesetzt: rqs_lib als optionaler separater
    Bridge-Prozess (experimentell), LocalSend v2.2 unverändert als Baseline.
-8. Browser↔Daemon-Pairing und eigenständige Logo-Assets ergänzt; FinnOS-
-   Integration liegt getrennt (MIT) in `../finnos-integration/`.
+8. Browser↔Daemon-Pairing ergänzt; FinnOS-Integration liegt getrennt (MIT)
+   in `../finnos-integration/`.
 
 ## 3. Baseline-Tests
 

@@ -32,7 +32,8 @@ def _icon() -> str:
     PyInstaller temp dir would be gone after exit)."""
     if getattr(sys, "frozen", False):
         return f"{sys.executable},0"
-    return f"{Path(__file__).resolve().parents[2] / 'data' / 'icons' / 'finnshare.ico'},0"
+    path = Path(__file__).resolve().parents[2] / "data" / "icons" / "finnshare.ico"
+    return f"{path},0" if path.is_file() else ""
 
 
 def _command(*extra: str) -> str:
