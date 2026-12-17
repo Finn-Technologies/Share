@@ -6,16 +6,16 @@ import sys
 
 import pytest
 
-from multidrop import config, daemon
+from finnshare import config, daemon
 
 
 def test_runtime_dir_on_windows(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "WINDOWS", True)
     monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
-    assert config.runtime_dir() == tmp_path / "multidrop" / "run"
+    assert config.runtime_dir() == tmp_path / "finnshare" / "run"
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "xdg"))
-    assert config.runtime_dir() == tmp_path / "xdg" / "multidrop"
+    assert config.runtime_dir() == tmp_path / "xdg" / "finnshare"
 
 
 def test_single_instance_by_web_port(tmp_path):
@@ -34,7 +34,7 @@ def test_single_instance_by_web_port(tmp_path):
 
 def test_windows_entry_selftest(tmp_path, monkeypatch, make_config):
     """The .exe's --selftest path: service thread, API over HTTP with token."""
-    from multidrop import windows
+    from finnshare import windows
     cfg = make_config("winpc")
     cfg.daemon.web_port = 0
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "rt"))
@@ -53,16 +53,16 @@ async def test_api_without_af_unix(monkeypatch, make_config, tmp_path):
     import socket as socket_mod
 
     monkeypatch.delattr(socket_mod, "AF_UNIX", raising=False)
-    from multidrop.daemon import api
+    from finnshare.daemon import api
     req = type("R", (), {"transport": type("T", (), {"get_extra_info": lambda self, k: object()})()})()
     assert api._via_unix_socket(req) is False
 
 
 async def test_cli_client_over_tcp(monkeypatch, make_config, tmp_path):
-    """On Windows the CLI reaches multidropd over 127.0.0.1 with the token."""
+    """On Windows the CLI reaches finnshared over 127.0.0.1 with the token."""
     import asyncio
 
-    from multidrop.daemon import client, run, socket_path
+    from finnshare.daemon import client, run, socket_path
     monkeypatch.setattr(client, "WINDOWS", True)
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "rt"))
     cfg = make_config("winpc")
@@ -85,7 +85,7 @@ def test_cli_output_is_utf8(monkeypatch):
     import io
     import sys
 
-    from multidrop import cli
+    from finnshare import cli
     out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
     monkeypatch.setattr(sys, "stdout", out)
     cli._utf8_output()
@@ -95,10 +95,10 @@ def test_cli_output_is_utf8(monkeypatch):
 
 
 def test_second_start_hands_over_files(tmp_path, monkeypatch, make_config):
-    """`MultiDrop.exe FILE` (Explorer's "Send to") while MultiDrop runs."""
-    from multidrop import windows
+    """`FinnShare.exe FILE` (Explorer's "Send to") while FinnShare runs."""
+    from finnshare import windows
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "rt"))
-    monkeypatch.setenv("MULTIDROP_CONFIG", str(tmp_path / "none.toml"))
+    monkeypatch.setenv("FINNSHARE_CONFIG", str(tmp_path / "none.toml"))
     opened = []
     monkeypatch.setattr(windows.webbrowser, "open", opened.append)
     cfg = make_config("winpc")
@@ -125,7 +125,7 @@ def test_watch_events_brings_the_window_up(tmp_path, monkeypatch, make_config):
     import threading
     import time
 
-    from multidrop import windows
+    from finnshare import windows
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "rt"))
     cfg = make_config("winpc")
     cfg.daemon.web_port = 0
@@ -158,25 +158,25 @@ def test_watch_events_brings_the_window_up(tmp_path, monkeypatch, make_config):
 def test_autostart_and_send_to(tmp_path, monkeypatch):
     import winreg
 
-    from multidrop import winshell
-    monkeypatch.setattr(winshell, "RUN_KEY", r"Software\MultiDropTest\Run")
+    from finnshare import winshell
+    monkeypatch.setattr(winshell, "RUN_KEY", r"Software\FinnShareTest\Run")
     monkeypatch.setenv("APPDATA", str(tmp_path))
     try:
         assert not winshell.autostart_enabled()
         winshell.set_autostart(True)
         assert winshell.autostart_enabled()
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, winshell.RUN_KEY) as key:
-            command = winreg.QueryValueEx(key, "MultiDrop")[0]
-        assert "multidrop.windows" in command and command.endswith("--no-browser")
+            command = winreg.QueryValueEx(key, "FinnShare")[0]
+        assert "finnshare.windows" in command and command.endswith("--no-browser")
         winshell.set_autostart(False)
         winshell.set_autostart(False)       # already off: no error
         assert not winshell.autostart_enabled()
     finally:
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, winshell.RUN_KEY)
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\MultiDropTest")
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\FinnShareTest")
 
     winshell.set_sendto(True)
-    assert winshell.sendto_link() == tmp_path / "Microsoft/Windows/SendTo/MultiDrop.lnk"
+    assert winshell.sendto_link() == tmp_path / "Microsoft/Windows/SendTo/FinnShare.lnk"
     assert winshell.sendto_enabled() and winshell.sendto_link().stat().st_size > 0
     winshell.set_sendto(False)
     assert not winshell.sendto_enabled()
@@ -184,7 +184,7 @@ def test_autostart_and_send_to(tmp_path, monkeypatch):
 
 def test_desktop_api_settings_and_welcome(tmp_path, monkeypatch):
     """What the app window's page can call (win_window.DesktopApi)."""
-    from multidrop import win_window, winshell
+    from finnshare import win_window, winshell
     state = {"autostart": False, "sendto": False}
     monkeypatch.setattr(winshell, "autostart_enabled", lambda: state["autostart"])
     monkeypatch.setattr(winshell, "sendto_enabled", lambda: state["sendto"])
@@ -200,7 +200,7 @@ def test_desktop_api_settings_and_welcome(tmp_path, monkeypatch):
 
 
 def test_desktop_api_speakers(tmp_path):
-    from multidrop import raop, win_window
+    from finnshare import raop, win_window
 
     class FakeAudio:
         receivers = [raop.Receiver("Küche", "10.0.0.2", 7000, {0}, False),
@@ -230,9 +230,9 @@ def test_desktop_api_speakers(tmp_path):
 
 
 def test_firewall_rule_any_network_local_devices_only():
-    from multidrop import winshell
+    from finnshare import winshell
     *deletes, tcp, udp = winshell.firewall_commands([53320, 53317, 53317], [5353])
-    assert [d[-1] for d in deletes] == ["name=MultiDrop (local network)", "name=MultiDrop"]
+    assert [d[-1] for d in deletes] == ["name=FinnShare (local network)", "name=FinnShare"]
     for rule in (tcp, udp):
         # Most Wi-Fis count as "public" on Windows; the subnet keeps the internet out.
         assert "profile=any" in rule and "remoteip=localsubnet" in rule and "dir=in" in rule
@@ -241,7 +241,7 @@ def test_firewall_rule_any_network_local_devices_only():
 
 
 def test_allow_network_ignores_missing_old_rules(monkeypatch):
-    from multidrop import winshell
+    from finnshare import winshell
     ran = []
 
     def run(args):
@@ -255,7 +255,7 @@ def test_allow_network_ignores_missing_old_rules(monkeypatch):
 
 
 def test_elevated_start_allows_configured_ports(monkeypatch, tmp_path):
-    from multidrop import windows, winshell
+    from finnshare import windows, winshell
     calls = []
     monkeypatch.setattr(winshell, "allow_network", lambda *a: calls.append(a) or 0)
     cfg = tmp_path / "c.toml"
@@ -265,7 +265,7 @@ def test_elevated_start_allows_configured_ports(monkeypatch, tmp_path):
 
 
 def test_network_access_asks_only_once(monkeypatch, make_config):
-    from multidrop import windows, winshell
+    from finnshare import windows, winshell
     requests = []
     monkeypatch.setattr(winshell, "firewall_rule_present", lambda: False)
     monkeypatch.setattr(winshell, "request_network_access",
@@ -277,10 +277,10 @@ def test_network_access_asks_only_once(monkeypatch, make_config):
 
 
 def test_webview2_failure_closes_the_empty_window(monkeypatch):
-    """pywebview only logs a failed WebView2 start; MultiDrop must not stay a white window."""
+    """pywebview only logs a failed WebView2 start; FinnShare must not stay a white window."""
     import logging
 
-    from multidrop import win_window
+    from finnshare import win_window
     closed = []
     handler = win_window._WebView2Failure(lambda: closed.append(True))
     log = logging.getLogger("pywebview")

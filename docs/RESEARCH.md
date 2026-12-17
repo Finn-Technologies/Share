@@ -1,11 +1,11 @@
 # Research: upstream projects and protocols
 
 Collected October 2026. Upstream sources were read as shallow clones; nothing
-from them is built into MultiDrop unless noted.
+from them is built into FinnShare unless noted.
 
 ## Overview
 
-| Project | License | Language | Send | Receive | Root / radio changes | Role for MultiDrop |
+| Project | License | Language | Send | Receive | Root / radio changes | Role for FinnShare |
 |---|---|---|---|---|---|---|
 | [t4t5/omdrop-owl](https://github.com/t4t5/omdrop-owl) | no LICENSE file; PKGBUILD names GPL-3.0-or-later (OWL), GPL-2.0-only (omdrop-awdl tools), ISC (radiotap) | shell/Python, C patches | yes (via omdrop) | yes (via omdrop) | **yes**: root helper via pkexec/polkit, monitor interface `mon0`, frame injection | AirDrop radio backend, used as installed |
 | [jedbillyb/owl](https://github.com/jedbillyb/owl) (fork of seemoo-lab/owl, "airdrop-mt7921") | GPL-3.0 | C | – | – | **yes** (monitor mode, raw injection, netlink) | AWDL implementation, separate program |
@@ -32,7 +32,7 @@ from them is built into MultiDrop unless noted.
   receiving 3–165 s after a monitor interface is deleted."* omdrop-owl reconnects
   on `stop`.
 - Speed on MT7925 (omdrop-owl README): send ≈ 490 kB/s, receive ≈ 1.3 MB/s.
-- Many networks run on 6 GHz or other channels. MultiDrop's `--switch-channel`
+- Many networks run on 6 GHz or other channels. FinnShare's `--switch-channel`
   moves the station to the same network's access point on an AirDrop channel for
   the session (temporary NetworkManager profile, BSSID pinned) and back.
 - iPhone side:
@@ -47,12 +47,12 @@ from them is built into MultiDrop unless noted.
 ### omdrop-awdl: announcement and wake-up
 
 - **License:** GPL-2.0-only – not combinable with GPL-3.0-or-later. No code is
-  taken; MultiDrop implements the protocol facts itself. omdrop-plugin (MIT) and
+  taken; FinnShare implements the protocol facts itself. omdrop-plugin (MIT) and
   opendrop (GPL-3.0) are compatible.
 - **mDNS announcement:** unsolicited responses (PTR `_airdrop._tcp.local` →
   `<id>._airdrop._tcp.local`, SRV port 8771, TXT `flags=<n>`, AAAA link-local),
   bursts of 3 copies every 3 s, flags 0x89; sharingd drops nodes without
-  PIPELINING (0x04) and MIXED_TYPES (0x08). MultiDrop repeats the same records
+  PIPELINING (0x04) and MIXED_TYPES (0x08). FinnShare repeats the same records
   through python-zeroconf's sockets (no raw socket, no root), flags 0x8B.
 - **BLE:** Apple Continuity advertisement (company 0x004C, TLV 0x05, 18 bytes).
   A Mac publishes `_airdrop._tcp` only ~1 s after seeing it. Shapes: "os26"
@@ -84,9 +84,9 @@ from them is built into MultiDrop unless noted.
     ("legacy unicast") queries from random ports on behalf of the phone; answers
     must repeat the query id and question (RFC 6762 §6.7);
   - the phone answered such gateway queries about once a minute, so a short scan
-    window misses it – MultiDrop keeps a long-lived browser;
+    window misses it – FinnShare keeps a long-lived browser;
   - a service started while Wi-Fi was still reconnecting picked `127.0.0.1` and
-    was invisible – MultiDrop now waits for a real address.
+    was invisible – FinnShare now waits for a real address.
   - rquickshare re-announces when an Android device starts sharing; Android can
     miss services announced before its discovery started.
 - **No root needed:** the BlueZ D-Bus policy lets normal users use
@@ -101,19 +101,19 @@ from them is built into MultiDrop unless noted.
 - HTTPS with a self-signed certificate; fingerprint = SHA-256 over the DER
   certificate, upper-case hex.
 - LocalSend 1.18 (Rust core) **requires a client certificate** while browser
-  sharing is off – not in the v2.2 specification. MultiDrop presents its own
+  sharing is off – not in the v2.2 specification. FinnShare presents its own
   certificate and pins the server certificate to the announced fingerprint.
 - `localsend-cli` listens only on interface addresses, not 127.0.0.1, and
-  announces on all interfaces; MultiDrop prefers the default-route network.
+  announces on all interfaces; FinnShare prefers the default-route network.
 
 ## Interop findings
 
 - **Quick Share vs rquickshare** in both directions: identical PIN on both sides
   – UKEY2, key derivation, SecureMessage, payload layer and PIN algorithm match
   an implementation that works with Android.
-- rquickshare sends no chunk at all for 0-byte files; MultiDrop still creates
+- rquickshare sends no chunk at all for 0-byte files; FinnShare still creates
   the empty file.
-- After a receive error MultiDrop sends `CANCEL`, otherwise the sender would see
+- After a receive error FinnShare sends `CANCEL`, otherwise the sender would see
   the plain disconnect as success.
 
 ## Other candidates

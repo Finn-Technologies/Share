@@ -6,8 +6,8 @@ body:
     id: system
     attributes:
       label: Your system
-      description: Linux distribution or Windows version, and how you installed MultiDrop
-      placeholder: Ubuntu 24.04, apt / Windows 11, MultiDrop-Setup.exe
+      description: Linux distribution or Windows version, and how you installed FinnShare
+      placeholder: Ubuntu 24.04, apt / Windows 11, FinnShare-Setup.exe
     validations:
       required: true
   - type: input
@@ -29,5 +29,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: "`multidrop -v …` on Linux, `%LOCALAPPDATA%\\multidrop\\multidrop.log` on Windows"
+      description: "`finnshare -v …` on Linux, `%LOCALAPPDATA%\\finnshare\\finnshare.log` on Windows"
       render: text

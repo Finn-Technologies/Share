@@ -1,4 +1,4 @@
-MultiDrop's Windows support for doubletake (https://github.com/omarroth/doubletake,
+FinnShare's Windows support for doubletake (https://github.com/omarroth/doubletake,
 LGPL-3.0), applied by CI on top of the release tools/fetch-doubletake.sh pins
 (v0.5.0, e18f85d): d3d11 screen capture, Windows hardware encoders, WASAPI
 loopback audio, job-object child lifetime and a loopback TCP control endpoint

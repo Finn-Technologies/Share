@@ -38,7 +38,7 @@ class PROCESS_INFORMATION(ctypes.Structure):
                 ("dwProcessId", wintypes.DWORD), ("dwThreadId", wintypes.DWORD)]
 
 
-def run(log: str, argv: list[str], name: str = "multidrop-click-test") -> int:
+def run(log: str, argv: list[str], name: str = "finnshare-click-test") -> int:
     os.environ["CLICK_TEST_HIDDEN_DESKTOP"] = "1"       # inherited by the child
     user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
     user32.CreateDesktopW.restype = wintypes.HANDLE

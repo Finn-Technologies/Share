@@ -6,10 +6,10 @@ import plistlib
 
 import aiohttp
 
-from multidrop.backends.airdrop import AirDropBackend, client, text_file_name
-from multidrop.backends.airdrop.server import AirDropServer
-from multidrop.backends.localsend.identity import Identity
-from multidrop.daemon.service import PendingOffer
+from finnshare.backends.airdrop import AirDropBackend, client, text_file_name
+from finnshare.backends.airdrop.server import AirDropServer
+from finnshare.backends.localsend.identity import Identity
+from finnshare.daemon.service import PendingOffer
 
 from test_airdrop_loopback import REG, Events, odc
 

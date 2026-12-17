@@ -1,8 +1,8 @@
 """Click test of the Windows app, entirely on 127.0.0.1.
 
-Starts the real tray app (python -m multidrop.windows) in a throw-away profile
+Starts the real tray app (python -m finnshare.windows) in a throw-away profile
 (own APPDATA, runtime dir, config; discovery on loopback only, no browser
-window) and a simulated "phone" (multidrop receive). Then:
+window) and a simulated "phone" (finnshare receive). Then:
 
   1. Explorer's "Send to": a second start with a file hands it over, and the
      app window (WebView2) comes up listing the file
@@ -72,7 +72,7 @@ def app_window(pid: int):
     """The visible app window, found among the app's processes."""
     from pywinauto import Desktop
     pids = set(process_tree(pid))
-    return next((w for w in Desktop(backend="uia").windows(title="MultiDrop")
+    return next((w for w in Desktop(backend="uia").windows(title="FinnShare")
                  if w.process_id() in pids), None)
 
 
@@ -83,7 +83,7 @@ def tray_menu_item(pid: int, name: str):
     from pywinauto import Desktop, findwindows
     hwnds = [h for p in process_tree(pid)
              for h in findwindows.find_windows(process=p, visible_only=False,
-                                               class_name_re=r"MultiDrop\d+SystemTrayIcon")]
+                                               class_name_re=r"FinnShare\d+SystemTrayIcon")]
     assert hwnds, "no tray icon window"
     for hwnd in hwnds:
         ctypes.windll.user32.PostMessageW(hwnd, WM_NOTIFY, 0, WM_RBUTTONUP)
@@ -94,7 +94,7 @@ def tray_menu_item(pid: int, name: str):
 
 def main(out: Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
-    root = Path(tempfile.mkdtemp(prefix="multidrop-click-"))
+    root = Path(tempfile.mkdtemp(prefix="finnshare-click-"))
     mc, pc_ls, pc_qs = free_port(socket.SOCK_DGRAM), free_port(), free_port()
     phone_ls, phone_qs = free_port(), free_port()
     cfg = root / "pc.toml"
@@ -121,30 +121,30 @@ web_port = 0
     (root / "pc-state" / "windows-network-asked").touch()
     py = sys.executable
     # A no-op "browser": the app must not open windows on the desktop.
-    env = {**os.environ, "MULTIDROP_CONFIG": str(cfg), "XDG_RUNTIME_DIR": str(root / "rt"),
+    env = {**os.environ, "FINNSHARE_CONFIG": str(cfg), "XDG_RUNTIME_DIR": str(root / "rt"),
            "XDG_DATA_HOME": str(root / "data"), "APPDATA": str(root / "appdata"),
            "BROWSER": f"{Path(py).as_posix()} -c pass",
            # WebView2 builds its UI Automation tree only on request; force it.
            "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": "--force-renderer-accessibility"}
-    phone_env = {**env, "MULTIDROP_CONFIG": str(root / "none.toml"),
+    phone_env = {**env, "FINNSHARE_CONFIG": str(root / "none.toml"),
                  "XDG_RUNTIME_DIR": str(root / "rt-phone"),
                  "XDG_DATA_HOME": str(root / "phone-data")}
     inbox = root / "phone-in"
     phone = subprocess.Popen(
-        [py, "-m", "multidrop", "--alias", "phone", "--port", str(phone_ls),
+        [py, "-m", "finnshare", "--alias", "phone", "--port", str(phone_ls),
          "--multicast-port", str(mc), "--multicast-interface", "127.0.0.1",
          "--qs-port", str(phone_qs), "--mdns-address", "127.0.0.1", "--no-ble",
          "receive", "--accept", "all", "--dir", str(inbox)],
         env=phone_env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    app = subprocess.Popen([py, "-m", "multidrop.windows", "--no-browser"], env=env)
-    url_file = root / "rt" / "multidrop" / "url"
+    app = subprocess.Popen([py, "-m", "finnshare.windows", "--no-browser"], env=env)
+    url_file = root / "rt" / "finnshare" / "url"
     try:
         url = wait(lambda: url_file.exists() and url_file.read_text().strip(), "app start")
         step("tray app started")
 
         photo = root / "Foto.jpg"
         photo.write_bytes(os.urandom(200_000))
-        second = subprocess.run([py, "-m", "multidrop.windows", str(photo)], env=env, timeout=60)
+        second = subprocess.run([py, "-m", "finnshare.windows", str(photo)], env=env, timeout=60)
         assert second.returncode == 0, f"second start: exit {second.returncode}"
         step("Send to: second start handed the file over")
 
@@ -162,7 +162,7 @@ web_port = 0
         spec.child_window(title="Got it", control_type="Button").wait("visible", 15).invoke()
         wait((root / "pc-state" / "windows-welcome-done").exists, "welcome remembered")
         step('window: "Got it" on the welcome card')
-        from multidrop import winshell
+        from finnshare import winshell
         blocked = not winshell.firewall_rule_present()
 
         def notice_shown():
@@ -171,7 +171,7 @@ web_port = 0
         wait(lambda: notice_shown() == blocked, "firewall notice matches the firewall")
         step(f"window: firewall notice {'shown' if blocked else 'hidden'} (rule "
              f"{'missing' if blocked else 'present'})")
-        link = root / "appdata" / "Microsoft" / "Windows" / "SendTo" / "MultiDrop.lnk"
+        link = root / "appdata" / "Microsoft" / "Windows" / "SendTo" / "FinnShare.lnk"
         box = wait(lambda: next((c for c in win.descendants(control_type="CheckBox")
                                  if "right-click" in c.window_text()), None),
                    '"Send to" setting in the window')
@@ -183,7 +183,7 @@ web_port = 0
         win.close()
         wait(lambda: app_window(app.pid) is None, "window hidden after closing")
         assert app.poll() is None, "closing the window ended the app"
-        step("closing the window keeps MultiDrop running")
+        step("closing the window keeps FinnShare running")
 
         from playwright.sync_api import sync_playwright
         with sync_playwright() as pw:
@@ -243,11 +243,11 @@ web_port = 0
         for p in (app, phone):
             if p.poll() is None:
                 p.kill()
-        log = root / "rt" / "multidrop.log"
+        log = root / "rt" / "finnshare.log"
         if log.exists():
-            (out / "multidrop.log").write_bytes(log.read_bytes())
+            (out / "finnshare.log").write_bytes(log.read_bytes())
 
 
 if __name__ == "__main__":
     sys.exit(main(Path(sys.argv[1]) if len(sys.argv) > 1
-                  else Path(tempfile.gettempdir()) / "multidrop-click"))
+                  else Path(tempfile.gettempdir()) / "finnshare-click"))

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from multidrop.core import (ChecksumError, IncomingFileWriter, OfferFile,
+from finnshare.core import (ChecksumError, IncomingFileWriter, OfferFile,
                             TransferError, safe_relative_path, unique_path)
 
 

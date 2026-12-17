@@ -1,4 +1,4 @@
-"""AirDrop protocol side on loopback (no AWDL radio): two multidrop
+"""AirDrop protocol side on loopback (no AWDL radio): two finnshare
 instances over HTTPS, archive formats from different senders, hostile input."""
 
 import asyncio
@@ -9,9 +9,9 @@ import zlib
 import aiohttp
 import pytest
 
-from multidrop.backends.airdrop import AirDropBackend, archive
-from multidrop.backends.airdrop.server import AirDropServer
-from multidrop.core import TransferError
+from finnshare.backends.airdrop import AirDropBackend, archive
+from finnshare.backends.airdrop.server import AirDropServer
+from finnshare.core import TransferError
 
 
 class Events(list):
@@ -98,7 +98,7 @@ async def test_sender_presents_client_certificate(airdrop, tmp_path):
 
 async def test_discover_has_own_connection_ask_and_upload_share_one(airdrop, tmp_path, monkeypatch):
     import plistlib
-    from multidrop.backends.airdrop.server import _plist
+    from finnshare.backends.airdrop.server import _plist
     seen = []
     original_ask, original_upload = AirDropServer._ask, AirDropServer._upload
 
@@ -132,8 +132,8 @@ async def test_discover_has_own_connection_ask_and_upload_share_one(airdrop, tmp
 
 async def test_send_waits_for_receiver_to_wake(make_config, tmp_path, monkeypatch):
     from conftest import free_port
-    from multidrop.backends import airdrop as ad
-    from multidrop.core import Device
+    from finnshare.backends import airdrop as ad
+    from finnshare.core import Device
     monkeypatch.setattr(ad, "WAKE_RETRY", 0.03)
     cfg = make_config("sleeping Mac")
     cfg.airdrop.bind = "127.0.0.1"
@@ -272,7 +272,7 @@ def dvzip(payload, block=1000):
 
 @pytest.fixture
 async def raw_server(tmp_path):
-    from multidrop.backends.localsend.identity import Identity
+    from finnshare.backends.localsend.identity import Identity
     ident = Identity.load_or_create(tmp_path / "id", common_name="t")
     events = Events()
     server = AirDropServer(name="PC", model="MacBookPro18,3", download_dir=tmp_path / "in",
@@ -345,7 +345,7 @@ async def test_upload_broken_archives(raw_server, monkeypatch):
     lying = odc([("./big", REG, b"C" * 10)]).replace(b"00000000012", b"00000100000", 1)
     assert await upload(lying, "application/x-cpio") == 422   # data shorter than declared
     assert not list(inbox.rglob("*.part"))
-    monkeypatch.setattr("multidrop.backends.airdrop.server.MIN_FREE", 0)
+    monkeypatch.setattr("finnshare.backends.airdrop.server.MIN_FREE", 0)
     monkeypatch.setattr("shutil.disk_usage", lambda p: type("U", (), {"free": 5000})())
     bomb = gzip.compress(odc([("./zeros", REG, bytes(100_000))]))   # tiny on the wire
     assert len(bomb) < 5000
@@ -379,7 +379,7 @@ def test_cpio_roundtrip(tmp_path):
 
 
 async def test_daemon_survives_missing_awdl(make_config, tmp_path, monkeypatch):
-    from multidrop.daemon.service import Daemon
+    from finnshare.daemon.service import Daemon
     cfg = make_config("pc")
     cfg.localsend.bind = cfg.quickshare.bind = "127.0.0.1"
     cfg.quickshare.mdns = False
@@ -389,7 +389,7 @@ async def test_daemon_survives_missing_awdl(make_config, tmp_path, monkeypatch):
     await d.start()
     try:
         assert set(d.backends) == {"localsend", "quickshare"}
-        started = d.history[-1]
+        started = next(e for e in reversed(d.history) if e["event"] == "started")
         assert "nonexistent0" in started["failed"]["airdrop"]
     finally:
         await d.stop()

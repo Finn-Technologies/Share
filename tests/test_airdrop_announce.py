@@ -13,8 +13,8 @@ from zeroconf import DNSIncoming, const
 # The BLE wake-up talks to BlueZ over D-Bus (Linux only).
 pytest.importorskip("dbus_fast")
 
-from multidrop.backends.airdrop import AirDropBackend, ble  # noqa: E402
-from multidrop.backends.airdrop.mdns import FLAGS, Publisher
+from finnshare.backends.airdrop import AirDropBackend, ble  # noqa: E402
+from finnshare.backends.airdrop.mdns import FLAGS, Publisher
 
 
 def _listener() -> socket.socket:
@@ -138,7 +138,7 @@ async def test_wake_around_send_and_discover(make_config, monkeypatch, tmp_path)
 
 
 async def test_discover_keeps_ble_awake_during_https(make_config, monkeypatch):
-    from multidrop.backends.airdrop import client, mdns
+    from finnshare.backends.airdrop import client, mdns
     cfg = make_config("pc")
     cfg.airdrop.ble = True
     cfg.airdrop.mdns_addresses = ["127.0.0.1"]

@@ -1,11 +1,11 @@
-// MultiDrop web build (GitHub Pages). The same screens as daemon/web/app.js,
+// FinnShare web build (GitHub Pages). The same screens as daemon/web/app.js,
 // on AnEntrypoint/wireweave instead of the local daemon. Peer-supplied strings
 // (device and file names, texts) are always inserted as text, never as HTML.
 import { createWire, newPairCode, loadZone, canReceiveToFolder } from "./wire.js";
 import qrcode from "qrcode-generator";
 
 const $ = (sel) => document.querySelector(sel);
-const LS_ALIAS = "multidrop-alias";
+const LS_ALIAS = "finnshare-alias";
 const jobs = new Map();        // job id -> {info, files: Map(name -> {done,size}), state, error}
 const unchecked = new Map();   // offer id -> Set of file ids the user unticked
 let offers = [];               // incoming offers, oldest first
@@ -21,7 +21,7 @@ let folderReady = false;       // true while the browser grants write access to 
 // -- receive folder: chosen once, kept in IndexedDB ------------------------
 
 const openDb = () => new Promise((res, rej) => {
-  const req = indexedDB.open("multidrop", 1);
+  const req = indexedDB.open("finnshare", 1);
   req.onupgradeneeded = () => req.result.createObjectStore("kv");
   req.onsuccess = () => res(req.result);
   req.onerror = () => rej(req.error);
@@ -56,7 +56,7 @@ async function refreshFolder() {
 async function chooseFolder() {
   let handle;
   try {
-    handle = await window.showDirectoryPicker({ mode: "readwrite", id: "multidrop-receive" });
+    handle = await window.showDirectoryPicker({ mode: "readwrite", id: "finnshare-receive" });
   } catch {
     return;                                              // cancelled
   }
@@ -246,7 +246,7 @@ async function acceptOffer(o, ids, known = null) {
   let dir = known || (folderReady ? folder : null);
   if (!dir && ids.length) {
     try {
-      dir = await window.showDirectoryPicker({ mode: "readwrite", id: "multidrop" });
+      dir = await window.showDirectoryPicker({ mode: "readwrite", id: "finnshare" });
     } catch {
       dir = null;                                         // picker cancelled
     }
@@ -644,7 +644,7 @@ function init() {
   renderJobs();
 
   wire = createWire({ alias, onEvent });
-  if (new URLSearchParams(location.search).has("debug")) window.multidrop = { wire };   // test hook
+  if (new URLSearchParams(location.search).has("debug")) window.finnshare = { wire };   // test hook
   window.addEventListener("pagehide", () => { wire.leave(); });
 
   // Keys must exist before any room is joined, so join first; a pairing link (QR code)

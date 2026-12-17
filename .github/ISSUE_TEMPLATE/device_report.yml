@@ -1,5 +1,5 @@
 name: Device report
-description: Tell us which devices work (or don't) with MultiDrop
+description: Tell us which devices work (or don't) with FinnShare
 labels: [device report]
 body:
   - type: input

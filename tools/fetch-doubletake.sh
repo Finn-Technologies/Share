@@ -2,7 +2,7 @@
 # Fetch doubletake (AirPlay screen mirroring sender for Linux, LGPL-3.0,
 # https://github.com/omarroth/doubletake) for the desktop app's "Bildschirm
 # spiegeln". Pinned release, SHA-256 checked, installed for the current user
-# only (no root): ~/.local/lib/multidrop/doubletake/.
+# only (no root): ~/.local/lib/finnshare/doubletake/.
 #
 #   tools/fetch-doubletake.sh           download the pinned release binaries
 #   tools/fetch-doubletake.sh --build   build the same tag from source instead (needs Go >= 1.25)
@@ -14,7 +14,7 @@ set -euo pipefail
 
 VERSION=v0.5.0
 REV=e18f85d                     # tag v0.5.0, 2026-10-03
-DEST=$HOME/.local/lib/multidrop/doubletake
+DEST=$HOME/.local/lib/finnshare/doubletake
 URL=https://github.com/omarroth/doubletake/releases/download/$VERSION
 
 case $(uname -m) in

@@ -6,11 +6,11 @@ import struct
 
 import pytest
 
-from multidrop.backends.quickshare import QuickShareBackend, connection, frames, outbound
-from multidrop.backends.quickshare.crypto import Ukey2Client
-from multidrop.backends.quickshare.mdns import MdnsPublisher, browse
-from multidrop.backends.quickshare.pb import ukey_pb2
-from multidrop.core import TransferError
+from finnshare.backends.quickshare import QuickShareBackend, connection, frames, outbound
+from finnshare.backends.quickshare.crypto import Ukey2Client
+from finnshare.backends.quickshare.mdns import MdnsPublisher, browse
+from finnshare.backends.quickshare.pb import ukey_pb2
+from finnshare.core import TransferError
 
 
 class Events(list):
@@ -266,7 +266,7 @@ def test_endpoint_info_and_names():
 
 def test_ble_service_data_format():
     pytest.importorskip("dbus_fast")      # BlueZ over D-Bus, Linux only
-    from multidrop.backends.quickshare import ble
+    from finnshare.backends.quickshare import ble
     data = ble.service_data()
     # NearDrop PROTOCOL.md / rquickshare: fc128e0142, 9 zero bytes, 10 random bytes.
     assert len(data) == 24
@@ -274,10 +274,10 @@ def test_ble_service_data_format():
     assert ble.service_data()[14:] != data[14:]
 
 
-@pytest.mark.skipif(os.environ.get("MULTIDROP_TEST_BLE") != "1",
-                    reason="real Bluetooth; set MULTIDROP_TEST_BLE=1")
+@pytest.mark.skipif(os.environ.get("FINNSHARE_TEST_BLE") != "1",
+                    reason="real Bluetooth; set FINNSHARE_TEST_BLE=1")
 async def test_ble_register_unregister_real_adapter():
-    from multidrop.backends.quickshare.ble import BleAdvertiser
+    from finnshare.backends.quickshare.ble import BleAdvertiser
     adv = BleAdvertiser()
     path = await adv.start()
     assert path.startswith("/org/bluez/")

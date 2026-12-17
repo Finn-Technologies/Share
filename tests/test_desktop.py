@@ -11,13 +11,13 @@ import threading
 
 import pytest
 
-from multidrop import desktop
+from finnshare import desktop
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="GTK desktop app is Linux only")
 
 
 def test_daemon_pid_needs_a_live_socket(tmp_path):
-    sock = tmp_path / "multidropd.sock"
+    sock = tmp_path / "finnshared.sock"
     assert desktop.daemon_pid(sock) is None
     with socket.socket(socket.AF_UNIX) as s:
         s.bind(str(sock))
@@ -161,3 +161,41 @@ def test_parse_sinks_finds_airplay_and_default():
     assert [d["name"] for d in sinks] == ["Entrance", "Office"]
     assert default == sinks[1]["node"]
     assert json.loads(configured) == {"name": "bluez_output.00_C5_85_E1_DC_AB.1"}
+
+
+def test_airdrop_start_never_forces_channel_switch_and_truncates_log(tmp_path):
+    class FakeProc:
+        def poll(self):
+            return None
+
+    class FakeServices(desktop.Services):
+        def __init__(self):
+            self.venv = tmp_path
+            self.sock = tmp_path / "sock"
+            self.logs = tmp_path / "logs"
+            self.daemon = None
+            self.session = None
+            self.session_end = 0.0
+            self.daemon_started = 0.0
+            self.switching = False
+            self.spawned = []
+
+        def pid(self):
+            return None
+
+        def command(self, name):
+            return name
+
+        def spawn(self, argv, log_name, append=True):
+            self.spawned.append((argv, log_name, append))
+            return FakeProc()
+
+    services = FakeServices()
+    services.logs.mkdir()
+    (services.logs / "desktop-airdrop.log").write_text("old error: stale\n")
+    services._start_airdrop(10)
+    argv, log_name, append = services.spawned[-1]
+    assert argv[:3] == ["finnshare", "airdrop", "run"]
+    assert "--switch-channel" not in argv
+    assert log_name == "desktop-airdrop.log"
+    assert append is False

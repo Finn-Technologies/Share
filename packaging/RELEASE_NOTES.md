@@ -1,33 +1,33 @@
-## MultiDrop
+## FinnShare
 
 Share files, your screen and audio with devices nearby – Linux and Windows.
 
 ### New in 0.2.1
 
 - **Windows: no more empty white window** – when the app window (WebView2)
-  fails to start, MultiDrop closes it and opens in the browser instead; the
+  fails to start, FinnShare closes it and opens in the browser instead; the
   notification area icon keeps working. When it starts with Windows, nothing
   opens.
-- **winget** – manifest in `packaging/winget/`; `winget install multidrop`
+- **winget** – manifest in `packaging/winget/`; `winget install finnshare`
   works once it is accepted into the winget catalog.
 
 ### New in 0.2.0
 
-- **Windows installer** – `MultiDrop-Setup.exe` installs just for you, no admin
+- **Windows installer** – `FinnShare-Setup.exe` installs just for you, no admin
   rights, with Start menu entry, *Send to* and *Start with Windows*.
-- **Windows app window** – MultiDrop opens in its own window, explains on first
+- **Windows app window** – FinnShare opens in its own window, explains on first
   start how phones send to it and keeps receiving in the notification area.
-- **Explorer "Send to"** – right-click files → *Send to* → *MultiDrop*, then
+- **Explorer "Send to"** – right-click files → *Send to* → *FinnShare*, then
   click a device.
 - **AirPlay on Windows** – mirror the screen to Apple TV, Macs and AirPlay
-  TVs (with `MultiDrop-Setup.exe`), and play the PC's sound on AirPlay
+  TVs (with `FinnShare-Setup.exe`), and play the PC's sound on AirPlay
   speakers.
 - **Phones reach the PC without setup** – Windows asks once for a firewall
   rule that lets in devices on your local network only (any Wi-Fi, nothing
   from the internet). Uninstalling removes it.
 - **Browser download follows the network** – the link and QR code move along
   when the PC switches Wi-Fi; optional https link.
-- **Command line on Windows** – `multidrop send/devices/receive/share` talk to
+- **Command line on Windows** – `finnshare send/devices/receive/share` talk to
   the running app; the test suite now runs on Windows in CI.
 - **Security:** received file names could point outside the download folder
   (names starting with `//`, and drive letters or network paths on Windows).
@@ -39,17 +39,17 @@ Share files, your screen and audio with devices nearby – Linux and Windows.
 - **iPhones:** use the free LocalSend app. Safari on many iPhones refuses the
   browser download on a home network.
 
-**Windows:** run `MultiDrop-Setup.exe` (per-user install, no admin rights) or
-the portable `MultiDrop.exe` (Quick Share, LocalSend, browser download,
-Explorer "Send to", AirPlay audio to speakers; no screen mirroring). MultiDrop
+**Windows:** run `FinnShare-Setup.exe` (per-user install, no admin rights) or
+the portable `FinnShare.exe` (Quick Share, LocalSend, browser download,
+Explorer "Send to", AirPlay audio to speakers; no screen mirroring). FinnShare
 opens in its own window and keeps receiving in the notification area when you
 close it. Click **Yes** when Windows asks once, so phones on your Wi-Fi can
 reach the PC.
 
-**Ubuntu/Debian:** `sudo apt install multidrop` after adding the APT repository
-(see README), or `sudo apt install ./multidrop_*_all.deb`.
+**Ubuntu/Debian:** `sudo apt install finnshare` after adding the APT repository
+(see README), or `sudo apt install ./finnshare_*_all.deb`.
 
-**Other Linux:** unpack `MultiDrop-linux-*.tar.gz` (or clone the repository) and run
+**Other Linux:** unpack `FinnShare-linux-*.tar.gz` (or clone the repository) and run
 `tools/install-desktop.sh --pin` – desktop app with Quick Share, LocalSend,
 AirDrop (supported Wi-Fi card + omdrop-owl), AirPlay mirroring and audio.
 The Python package (`.whl`/`.tar.gz`) contains the CLI and the background service.

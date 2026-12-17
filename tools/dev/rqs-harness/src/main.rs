@@ -1,4 +1,4 @@
-// Interop test peer for multidrop: drives rquickshare's core library.
+// Interop test peer for finnshare: drives rquickshare's core library.
 //   rqs-harness recv <port> <download-dir> [reject]
 //   rqs-harness send <ip:port> <file>...
 // Runs with Visibility::Invisible, so nothing is announced over mDNS.
@@ -29,8 +29,8 @@ async fn main() -> anyhow::Result<()> {
             send_ch = rqs.run().await?.0;
             send_ch
                 .send(SendInfo {
-                    id: "multidrop-test".into(),
-                    name: "multidrop".into(),
+                    id: "finnshare-test".into(),
+                    name: "finnshare".into(),
                     addr: args[2].clone(),
                     ob: OutboundPayload::Files(args[3..].to_vec()),
                 })

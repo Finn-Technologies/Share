@@ -3,7 +3,7 @@
 # NearDrop (Unlicense) collected from Chromium. Needs grpcio-tools in the venv.
 set -eu
 cd "$(dirname "$0")/../.."
-Q=src/multidrop/backends/quickshare
+Q=src/finnshare/backends/quickshare
 .venv/bin/python -m grpc_tools.protoc -I "$Q/proto" --python_out="$Q/pb" --pyi_out="$Q/pb" "$Q"/proto/*.proto
 # protoc emits top-level imports ("import securemessage_pb2"); make them package-relative.
 sed -i -E 's/^import ([a-z_]+_pb2) as/from . import \1 as/' "$Q"/pb/*_pb2.py

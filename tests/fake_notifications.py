@@ -28,7 +28,7 @@ class _Server(ServiceInterface):
 
     @method()
     def GetServerInformation(self) -> "ssss":  # noqa: N802,F821
-        return ["fake", "multidrop-tests", "1", "1.2"]
+        return ["fake", "finnshare-tests", "1", "1.2"]
 
     @signal()
     def ActionInvoked(self, nid, key) -> "us":  # noqa: N802,F821

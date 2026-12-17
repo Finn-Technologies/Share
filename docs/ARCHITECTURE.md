@@ -1,4 +1,4 @@
-# MultiDrop: architecture
+# FinnShare: architecture
 
 Goal: one tool for nearby sharing in both directions with **Quick Share**
 (Android/Samsung), **LocalSend**, **AirDrop** and **AirPlay**, a common service
@@ -9,12 +9,12 @@ and CLI, and native-feeling apps on Linux and Windows. Research notes:
 
 ```
                 ┌──────────────── user space (no root) ───────────────────────┐
- Desktop app ──►│ multidropd  (asyncio; systemd --user or started by the app)  │
+ Desktop app ──►│ finnshared  (asyncio; systemd --user or started by the app)  │
  (GTK, Linux)   │  ├─ core: config, accept policy, transfers, download folder, │
  Tray app ─────►│  │        history, desktop notifications (Linux)            │
  (Windows)      │  ├─ API: HTTP/JSON on a Unix socket (Linux) and the web UI   │
  Web UI, CLI ──►│  │       on 127.0.0.1 (token, Host and Origin checks)        │
-                │  └─ backends (common interface multidrop.core.Backend)      │
+                │  └─ backends (common interface finnshare.core.Backend)      │
                 │      ├─ localsend   UDP multicast + HTTPS                   │
                 │      ├─ quickshare  mDNS (zeroconf) + TCP/UKEY2, BLE wake-up │
                 │      └─ airdrop     HTTPS on awdl0, BLE wake-up              │
@@ -31,7 +31,7 @@ and CLI, and native-feeling apps on Linux and Windows. Research notes:
    AirPlay audio            → pipewire -c (libpipewire-module-raop-discover) + wpctl
 ```
 
-### Backend interface (`src/multidrop/core.py`)
+### Backend interface (`src/finnshare/core.py`)
 
 Every protocol implements `Backend`:
 
@@ -48,10 +48,10 @@ safety rules for AirDrop, Quick Share and LocalSend.
 
 ### Service and front ends
 
-- `multidropd` (`src/multidrop/daemon/`): `service.py` (offers, jobs, events,
+- `finnshared` (`src/finnshare/daemon/`): `service.py` (offers, jobs, events,
   devices kept for 90 s across scans), `api.py` (HTTP API), `notify.py` (D-Bus
   notifications with Accept/Decline), `web/` (browser UI).
-- The CLI talks to a running `multidropd` (`cli_daemon.py`) or runs the
+- The CLI talks to a running `finnshared` (`cli_daemon.py`) or runs the
   backends itself (`--direct`).
 - **Linux desktop app** (`desktop.py`): GTK 4/libadwaita under the system Python
   (stdlib + gi only), a StatusNotifierItem with dbusmenu in the top bar, device
@@ -73,12 +73,12 @@ safety rules for AirDrop, Quick Share and LocalSend.
   `{app}\mirror` with a private, trimmed GStreamer
   (`packaging/windows/make_mirror_pack.py`). Python has no AF_UNIX on Windows,
   so doubletake listens on loopback TCP and publishes address and token in an
-  owner-only control file; every request carries the token. Built into `MultiDrop.exe` with PyInstaller by GitHub Actions, and into
-  the per-user installer `MultiDrop-Setup.exe` with Inno Setup
-  (`packaging/windows/multidrop.iss`, checked by `test-installer.ps1`).
-- Configuration: `~/.config/multidrop/config.toml`; downloads to
-  `~/Downloads/multidrop`; keys and identities under
-  `~/.local/share/multidrop/<protocol>/` (mode 0600).
+  owner-only control file; every request carries the token. Built into `FinnShare.exe` with PyInstaller by GitHub Actions, and into
+  the per-user installer `FinnShare-Setup.exe` with Inno Setup
+  (`packaging/windows/finnshare.iss`, checked by `test-installer.ps1`).
+- Configuration: `~/.config/finnshare/config.toml`; downloads to
+  `~/Downloads/finnshare`; keys and identities under
+  `~/.local/share/finnshare/<protocol>/` (mode 0600).
 
 ### Quick Share discovery details
 
@@ -126,16 +126,16 @@ License: **GPL-3.0-or-later** – code from opendrop (GPL-3) and omdrop-plugin
   `wifi_channel.py` moves to the same network's access point on such a channel
   for the session (temporary NetworkManager profile with band/channel/BSSID
   pinned) after starting a `systemd-run --user` safety timer that restores the
-  original profile even if MultiDrop dies.
+  original profile even if FinnShare dies.
 
 ## Code layout
 
 ```
-src/multidrop/
+src/finnshare/
   core.py                 Device, IncomingOffer, Backend ABC, safe file writer
   config.py               TOML configuration
-  cli.py, cli_daemon.py   multidrop devices|send|receive|share|info|ui|airdrop
-  daemon/                 multidropd: service.py, api.py, client.py, notify.py, web/
+  cli.py, cli_daemon.py   finnshare devices|send|receive|share|info|ui|airdrop
+  daemon/                 finnshared: service.py, api.py, client.py, notify.py, web/
   desktop.py              Linux desktop app (GTK 4, tray, AirDrop, AirPlay)
   windows.py              Windows app (service, tray icon)
   win_window.py           Windows app window (WebView2) and its desktop API
@@ -158,3 +158,28 @@ data/                     icons (SVG, PNG, ICO), systemd user unit
 packaging/windows/        PyInstaller entry point, Inno Setup installer and its test
 tests/                    unit, loopback, interop and CLI tests
 ```
+
+
+## FinnShare additions (fork)
+
+- **Backend capabilities**: every backend declares `BackendCapabilities`
+  (protocol, discover/send/receive files/audio/video, transports, LAN/hardware/
+  pairing requirements, limitations, stability). Exposed via `/api/status`
+  and `finnshare info`; daemon emits `backend_started`, `backend_error`,
+  `backend_stopped`. AirPlay sender/receiver directions are separate entries.
+- **Device identity**: `device_groups()` only merges entries with the same
+  display name *and* same address (verifiable endpoint); same name on
+  different addresses stays separate.
+- **AirDrop / Owly adapter** (`airdrop_radio.py`, `airdrop_policy.py`):
+  Owly v0.5.0 via omdrop-discoverable helper or native `owly radio up`;
+  read-only diagnostics combine probe + `owly doctor --json`, classify
+  hardware support and radio mode, flag concurrent mode as experimental.
+  `finnshare airdrop doctor` and GUI "AirDrop-Diagnose" are read-only.
+  The desktop app never forces `--switch-channel`; the CLI only creates a
+  `WifiPin` when the detected mode is `shared` and the AP channel requires it.
+  `nmcli` runs with `LC_ALL=C` only in the child process.
+- **AirPlay receiver manager** (`airplay_receiver.py`): profiles `mirror`
+  (UxPlay 1.73.7) and `audio` (Shairport Sync); at most one active profile,
+  explicit start/stop only, separate process, service name from alias.
+- **Pinned engines / SBOM**: `packaging/engines.toml`, `tools/generate-sbom.py`,
+  `docs/LICENSE-INVENTORY.md`, `sbom/finnshare-sbom.json`.

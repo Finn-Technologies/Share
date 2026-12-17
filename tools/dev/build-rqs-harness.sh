@@ -1,9 +1,9 @@
 #!/bin/sh
 # Builds the rquickshare interop peer used by tests/test_quickshare_interop.py.
-# Everything lives outside the repo, in ~/multidrop-research (no root needed):
+# Everything lives outside the repo, in ~/finnshare-research (no root needed):
 #   rustup (~/.cargo), protoc from the official protobuf release, rquickshare.
 set -eu
-R="$HOME/multidrop-research"
+R="$HOME/finnshare-research"
 RQS_REV=378d8ae969941bee4bf60ad34ac9cf8bb7005eb7
 HERE="$(cd "$(dirname "$0")" && pwd)"
 [ -d "$R/Martichou_rquickshare" ] || git clone https://github.com/Martichou/rquickshare "$R/Martichou_rquickshare"

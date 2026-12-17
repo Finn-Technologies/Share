@@ -6,11 +6,11 @@ import socket
 
 import pytest
 
-from multidrop.backends.quickshare import QuickShareBackend, frames
-from multidrop.backends.quickshare.qr import URL_PREFIX, QrScan, QrSender, terminal_qr
-from multidrop.cli import _pick
-from multidrop.config import Config
-from multidrop.core import Device
+from finnshare.backends.quickshare import QuickShareBackend, frames
+from finnshare.backends.quickshare.qr import URL_PREFIX, QrScan, QrSender, terminal_qr
+from finnshare.cli import _pick
+from finnshare.config import Config
+from finnshare.core import Device
 
 
 def test_url_and_derived_keys_match():
@@ -98,7 +98,7 @@ async def test_send_via_qr_skips_prompt(make_config, tmp_path):
 
 
 async def test_send_qr_times_out(make_config):
-    from multidrop.core import TransferError
+    from finnshare.core import TransferError
     pc = QuickShareBackend(make_config("pc"))
     with pytest.raises(TransferError, match="nobody scanned"):
         await pc.send_qr([], timeout=1.0, text="hi")
@@ -120,8 +120,8 @@ async def test_wrong_qr_key_still_asks(make_config, tmp_path):
 
     await b.start(reject, lambda e, d: None)
     try:
-        from multidrop.backends.quickshare import outbound
-        from multidrop.core import TransferError
+        from finnshare.backends.quickshare import outbound
+        from finnshare.core import TransferError
         with pytest.raises(TransferError):
             await outbound.send("127.0.0.1", b.port, our_name="a", text="hi",
                                 on_event=lambda e, d: None, qr=QrSender())

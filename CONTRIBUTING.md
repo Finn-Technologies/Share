@@ -1,4 +1,4 @@
-# Contributing to MultiDrop
+# Contributing to FinnShare
 
 Thanks for helping! Bug reports, device reports and pull requests are all
 welcome.
@@ -7,10 +7,10 @@ welcome.
 
 Open an issue with:
 
-- your OS (Linux distribution or Windows version) and how you installed MultiDrop
+- your OS (Linux distribution or Windows version) and how you installed FinnShare
 - the other device (model, OS version, app: Quick Share, LocalSend, AirDrop, browser)
 - what you did, what you expected and what happened
-- the log: `multidrop -v …` on Linux, `%LOCALAPPDATA%\multidrop\multidrop.log`
+- the log: `finnshare -v …` on Linux, `%LOCALAPPDATA%\finnshare\finnshare.log`
   on Windows
 
 **Device reports** help a lot too: "Galaxy S24 → Windows 11 via Quick Share
@@ -40,4 +40,4 @@ together) and [docs/RESEARCH.md](docs/RESEARCH.md) (protocol details).
   tested in simulation.
 
 By contributing you agree that your work is licensed under
-[GPL-3.0-or-later](LICENSE), like the rest of MultiDrop.
+[GPL-3.0-or-later](LICENSE), like the rest of FinnShare.

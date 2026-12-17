@@ -1,0 +1,31 @@
+# finnshare daemon as a systemd user service. NOT installed automatically.
+#
+# Install (as the user, no root):
+#   mkdir -p ~/.config/systemd/user
+#   cp data/systemd/finnshared.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now finnshared
+#   finnshare ui --open
+#
+# ExecStart assumes the checkout in ~/finnshare with its venv; adjust if needed.
+
+[Unit]
+Description=FinnShare – LocalSend and Quick Share for Linux
+Documentation=file://%h/finnshare/README.md
+After=graphical-session.target network-online.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/finnshare/.venv/bin/finnshared
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+# Optional hardening. Needs unprivileged user namespaces for user services
+# (may be restricted on Ubuntu), and ReadWritePaths must include a custom
+# download_dir, so it is off by default:
+#ProtectSystem=strict
+#ReadWritePaths=-%h/Downloads -%h/.local/share/finnshare -%h/.local/state/finnshare %t
+
+[Install]
+WantedBy=graphical-session.target

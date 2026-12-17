@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-from multidrop import raop
+from finnshare import raop
 
 
 class FakeReceiver:
@@ -197,7 +197,7 @@ async def test_interop_shairport_sync(tmp_path, encryption):
     conf = tmp_path / "shairport.conf"
     conf.write_text("")
     proc = await asyncio.create_subprocess_exec(
-        SHAIRPORT, "-vv", "-c", str(conf), "-p", str(port), "-a", "multidrop-test", "-o", "stdout",
+        SHAIRPORT, "-vv", "-c", str(conf), "-p", str(port), "-a", "finnshare-test", "-o", "stdout",
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     out = bytearray()
 
@@ -246,7 +246,7 @@ def test_airplay_audio_controller():
     import threading
     import time
 
-    from multidrop.win_audio import AirPlayAudio
+    from finnshare.win_audio import AirPlayAudio
     loop = asyncio.new_event_loop()
     threading.Thread(target=loop.run_forever, daemon=True).start()
     receiver = FakeReceiver()
@@ -288,7 +288,7 @@ def test_airplay_audio_timeout_cancels_on_the_loop():
     cancelled on the service loop instead of running on."""
     import threading
 
-    from multidrop.win_audio import AirPlayAudio
+    from finnshare.win_audio import AirPlayAudio
     loop = asyncio.new_event_loop()
     threading.Thread(target=loop.run_forever, daemon=True).start()
     cancelled = threading.Event()

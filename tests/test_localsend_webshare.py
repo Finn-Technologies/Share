@@ -10,7 +10,7 @@ import aiohttp
 import pytest
 
 from conftest import WINDOWS
-from multidrop.backends.localsend.webshare import MAX_FAILS_PER_IP, MAX_FAILS_TOTAL, WebShare
+from finnshare.backends.localsend.webshare import MAX_FAILS_PER_IP, MAX_FAILS_TOTAL, WebShare
 
 # Markup in a file name must be escaped; Windows forbids < and > in names.
 NAME = "x&y.txt" if WINDOWS else "<i>x&y.txt"
@@ -161,7 +161,7 @@ async def test_https_share(tmp_path):
 
 async def test_share_follows_the_network(tmp_path, monkeypatch):
     """Another Wi-Fi: the link and its certificate move to the new address."""
-    from multidrop.backends.localsend import webshare
+    from finnshare.backends.localsend import webshare
     address = ["127.0.0.1"]
     monkeypatch.setattr(webshare, "_current_address", lambda: address[0])
     monkeypatch.setattr(webshare, "_throwaway_tls",
@@ -190,7 +190,7 @@ async def test_share_follows_the_network(tmp_path, monkeypatch):
 
 async def test_share_stops_if_it_cannot_move(tmp_path, monkeypatch):
     """The port is taken while moving to the new address: stop, don't pretend."""
-    from multidrop.backends.localsend import webshare
+    from finnshare.backends.localsend import webshare
     address = ["127.0.0.1"]
     monkeypatch.setattr(webshare, "_current_address", lambda: address[0])
     monkeypatch.setattr(webshare, "_throwaway_tls",

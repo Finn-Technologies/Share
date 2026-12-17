@@ -82,9 +82,9 @@ jobs:
       - name: Mirroring end to end (synthetic video, doubletake's test receiver)
         shell: pwsh
         env:
-          MULTIDROP_TEST_MIRROR_DIR: build\mirror
-          MULTIDROP_TEST_MIRROR_HWACCEL: none
-          MULTIDROP_TEST_MIRROR_EXPECT_VIDEO: "1"
+          FINNSHARE_TEST_MIRROR_DIR: build\mirror
+          FINNSHARE_TEST_MIRROR_HWACCEL: none
+          FINNSHARE_TEST_MIRROR_EXPECT_VIDEO: "1"
         run: |
           pip install -e ".[test]"
           Copy-Item build\doubletake\doubletake-test-receiver.exe build\mirror\
@@ -115,29 +115,29 @@ jobs:
           name: mirror-windows
           path: build/mirror
       - run: pip install ".[windows]" pyinstaller
-      - name: Build MultiDrop.exe
+      - name: Build FinnShare.exe
         run: >
-          pyinstaller --noconfirm --onefile --windowed --name MultiDrop
-          --icon data/icons/multidrop.ico
-          --add-data "data/icons/multidrop.png;data/icons"
-          --collect-all multidrop --collect-all zeroconf --collect-all soundcard --collect-all webview
+          pyinstaller --noconfirm --onefile --windowed --name FinnShare
+          --icon data/icons/finnshare.ico
+          --add-data "data/icons/finnshare.png;data/icons"
+          --collect-all finnshare --collect-all zeroconf --collect-all soundcard --collect-all webview
           --hidden-import pystray._win32
           packaging/windows/launch.py
       - name: Self-test (starts Quick Share + LocalSend, checks the API)
         shell: pwsh
         timeout-minutes: 3
         run: |
-          $p = Start-Process -FilePath dist\MultiDrop.exe -ArgumentList "--selftest" -PassThru
+          $p = Start-Process -FilePath dist\FinnShare.exe -ArgumentList "--selftest" -PassThru
           if (-not $p.WaitForExit(90000)) { $p.Kill(); $code = "timeout" } else { $code = $p.ExitCode }
-          Get-Content "$env:LOCALAPPDATA\multidrop\multidrop.log" -ErrorAction SilentlyContinue
+          Get-Content "$env:LOCALAPPDATA\finnshare\finnshare.log" -ErrorAction SilentlyContinue
           if ($code -ne 0) { throw "self-test failed: $code" }
-      - name: Build MultiDrop-Setup.exe (Inno Setup, per-user install)
+      - name: Build FinnShare-Setup.exe (Inno Setup, per-user install)
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-          & $iscc /Q "/DAppVersion=$version" packaging\windows\multidrop.iss
+          & $iscc /Q "/DAppVersion=$version" packaging\windows\finnshare.iss
           if ($LASTEXITCODE) { throw "iscc failed: $LASTEXITCODE" }
       - name: Install, check and uninstall
         shell: pwsh
@@ -145,27 +145,27 @@ jobs:
         run: packaging/windows/test-installer.ps1
       - uses: actions/upload-artifact@v7
         with:
-          name: MultiDrop-windows
+          name: FinnShare-windows
           path: |
-            dist/MultiDrop.exe
-            dist/MultiDrop-Setup.exe
+            dist/FinnShare.exe
+            dist/FinnShare-Setup.exe
 
   deb:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - name: Build multidrop_*_all.deb
+      - name: Build finnshare_*_all.deb
         run: packaging/deb/build-deb.sh dist
       - name: Install it and check the programs start
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y ./dist/multidrop_*_all.deb
-          multidrop --version
-          multidropd --help >/dev/null
-          python3 -I -c "import sys; sys.path[:0]=['/usr/lib/multidrop','/usr/lib/multidrop/vendor']; import multidrop.daemon, aiohttp, google.protobuf; print('aiohttp', aiohttp.__version__)"
+          sudo apt-get install -y ./dist/finnshare_*_all.deb
+          finnshare --version
+          finnshared --help >/dev/null
+          python3 -I -c "import sys; sys.path[:0]=['/usr/lib/finnshare','/usr/lib/finnshare/vendor']; import finnshare.daemon, aiohttp, google.protobuf; print('aiohttp', aiohttp.__version__)"
       - uses: actions/upload-artifact@v7
         with:
-          name: MultiDrop-deb
+          name: FinnShare-deb
           path: dist/*.deb
 
   release:
@@ -180,22 +180,22 @@ jobs:
       - run: pip install build && python -m build
       - uses: actions/download-artifact@v8
         with:
-          name: MultiDrop-deb
+          name: FinnShare-deb
           path: dist
       - uses: actions/download-artifact@v8
         with:
-          name: MultiDrop-windows
+          name: FinnShare-windows
           path: dist
       - name: Linux bundle
         run: |
-          name=MultiDrop-linux-${GITHUB_REF_NAME}
+          name=FinnShare-linux-${GITHUB_REF_NAME}
           git archive --format=tar.gz --prefix="$name/" -o "dist/$name.tar.gz" HEAD
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "$GITHUB_REF_NAME" dist/*
-          --title "MultiDrop $GITHUB_REF_NAME"
+          --title "FinnShare $GITHUB_REF_NAME"
           --notes-file packaging/RELEASE_NOTES.md
 
   pages:
@@ -254,7 +254,7 @@ jobs:
 
   apt-repo:
     # Signed APT repository on GitHub Pages (gh-pages branch):
-    #   sudo apt install multidrop   after adding it once, see README.
+    #   sudo apt install finnshare   after adding it once, see README.
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [release]
     runs-on: ubuntu-24.04
@@ -267,7 +267,7 @@ jobs:
           path: gh-pages
       - uses: actions/download-artifact@v8
         with:
-          name: MultiDrop-deb
+          name: FinnShare-deb
           path: dist
       - name: Update and sign the repository
         env:

@@ -1,0 +1,231 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "name": "FinnShare",
+  "documentNamespace": "https://finnos.invalid/sbom/finnshare-0.1.0",
+  "creationInfo": {
+    "created": "2026-12-17T15:30:10Z",
+    "creators": [
+      "Tool: finnshare tools/generate-sbom.py"
+    ]
+  },
+  "packages": [
+    {
+      "name": "FinnShare",
+      "version": "0.1.0",
+      "license": "GPL-3.0-or-later",
+      "type": "application",
+      "upstream": "https://github.com/digitaldanis/multidrop",
+      "upstreamCommit": "60119f5d32ae2c68ca755c04776e0d62b6a43489",
+      "downloadLocation": "https://github.com/digitaldanis/multidrop"
+    },
+    {
+      "name": "owly",
+      "version": "v0.5.0",
+      "license": "MIT",
+      "type": "external-engine",
+      "role": "AirDrop / AWDL radio service (owlyd + owly CLI, optional omdrop hooks)",
+      "downloadLocation": "https://github.com/t4t5/owly",
+      "commit": "9d4b0fe23ba0625922eb500115093a0d738da749",
+      "note": "Concurrent mode is only built in for Intel 8086:51f0; other concurrent profiles (e.g. RTL8922AE) are experimental and need transfer tests in both directions."
+    },
+    {
+      "name": "doubletake",
+      "version": "v0.5.0",
+      "license": "LGPL-3.0-or-later (repository also carries GPL-3.0 terms; review per release)",
+      "type": "external-engine",
+      "role": "AirPlay sender (screen + audio), separate process",
+      "downloadLocation": "https://github.com/omarroth/doubletake",
+      "commit": "e18f85d",
+      "note": "Maintainer warns the code is largely LLM-written and not production/security-critical hardened. v0.7.0 exists but stays a review candidate until device tests compare it."
+    },
+    {
+      "name": "uxplay",
+      "version": "v1.73.7",
+      "license": "GPL-3.0",
+      "type": "external-engine",
+      "role": "AirPlay receiver (screen mirroring + audio), separate process",
+      "downloadLocation": "https://github.com/FDH2/UxPlay",
+      "commit": null,
+      "note": "Pin stable release; do not enable experimental mDNS mode by default."
+    },
+    {
+      "name": "shairport-sync",
+      "version": "5.8.2 (latest at planning time; pin distribution package at release)",
+      "license": "mixed open-source licenses (review package notices per distribution)",
+      "type": "external-engine",
+      "role": "Optional AirPlay audio-only receiver",
+      "downloadLocation": "https://github.com/mikebrady/shairport-sync",
+      "commit": null,
+      "note": "Never run simultaneously with UxPlay (conflicting AirPlay service ports); receiver manager enforces one active profile."
+    },
+    {
+      "name": "open-quickshare",
+      "version": "v0.21.0",
+      "license": "GPL-3.0",
+      "type": "external-engine",
+      "role": "Quick Share candidate core (rqs_lib), not enabled yet",
+      "downloadLocation": "https://github.com/ignotusbucius/open-quickshare",
+      "commit": "112495ebb0dc",
+      "note": "Device tests (Pixel/Xiaomi/Samsung/Windows 11) required before changing preference."
+    },
+    {
+      "name": "localsend_protocol",
+      "version": "v2.2",
+      "license": "Apache-2.0 (reference app); specification repository has no license file",
+      "type": "external-engine",
+      "role": "LocalSend protocol specification and interop reference",
+      "downloadLocation": "https://github.com/localsend/protocol",
+      "commit": "62bd3406ec80",
+      "note": ""
+    },
+    {
+      "name": "wireweave",
+      "version": "pinned submodule",
+      "license": "MIT",
+      "type": "external-engine",
+      "role": "Web edition transport submodule",
+      "downloadLocation": "https://github.com/AnEntrypoint/wireweave",
+      "commit": "a71f179cc5352964bc014deea166969938705e61",
+      "note": ""
+    },
+    {
+      "name": "aiohappyeyeballs",
+      "version": "2.7.1",
+      "license": "PSF-2.0",
+      "type": "python-dependency"
+    },
+    {
+      "name": "aiohttp",
+      "version": "3.14.5",
+      "license": "Apache-2.0 AND MIT",
+      "type": "python-dependency"
+    },
+    {
+      "name": "aiosignal",
+      "version": "1.4.0",
+      "license": "Apache 2.0",
+      "type": "python-dependency"
+    },
+    {
+      "name": "attrs",
+      "version": "26.1.0",
+      "license": "MIT",
+      "type": "python-dependency"
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "license": "MIT-0",
+      "type": "python-dependency"
+    },
+    {
+      "name": "cryptography",
+      "version": "51.0.1",
+      "license": "Apache-2.0 OR BSD-3-Clause",
+      "type": "python-dependency"
+    },
+    {
+      "name": "dbus-fast",
+      "version": "5.2.0",
+      "license": "MIT",
+      "type": "python-dependency"
+    },
+    {
+      "name": "frozenlist",
+      "version": "1.8.0",
+      "license": "Apache-2.0",
+      "type": "python-dependency"
+    },
+    {
+      "name": "idna",
+      "version": "3.22",
+      "license": "BSD-3-Clause",
+      "type": "python-dependency"
+    },
+    {
+      "name": "ifaddr",
+      "version": "0.2.0",
+      "license": "MIT",
+      "type": "python-dependency"
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.3.1",
+      "license": "MIT",
+      "type": "python-dependency"
+    },
+    {
+      "name": "multidict",
+      "version": "7.3.0",
+      "license": "Apache-2.0",
+      "type": "python-dependency"
+    },
+    {
+      "name": "packaging",
+      "version": "26.4",
+      "license": "Apache-2.0 OR BSD-2-Clause",
+      "type": "python-dependency"
+    },
+    {
+      "name": "pluggy",
+      "version": "1.7.0",
+      "license": "MIT",
+      "type": "python-dependency"
+    },
+    {
+      "name": "propcache",
+      "version": "0.5.4",
+      "license": "Apache-2.0",
+      "type": "python-dependency"
+    },
+    {
+      "name": "protobuf",
+      "version": "7.37.0",
+      "license": "BSD-3-Clause",
+      "type": "python-dependency"
+    },
+    {
+      "name": "pycparser",
+      "version": "3.12",
+      "license": "BSD-3-Clause",
+      "type": "python-dependency"
+    },
+    {
+      "name": "Pygments",
+      "version": "2.21.0",
+      "license": "BSD-2-Clause",
+      "type": "python-dependency"
+    },
+    {
+      "name": "pytest",
+      "version": "9.2.0",
+      "license": "MIT",
+      "type": "python-dependency"
+    },
+    {
+      "name": "pytest-asyncio",
+      "version": "1.5.0",
+      "license": "Apache-2.0",
+      "type": "python-dependency"
+    },
+    {
+      "name": "segno",
+      "version": "1.6.6",
+      "license": "License :: OSI Approved :: BSD License",
+      "type": "python-dependency"
+    },
+    {
+      "name": "yarl",
+      "version": "1.25.1",
+      "license": "Apache-2.0",
+      "type": "python-dependency"
+    },
+    {
+      "name": "zeroconf",
+      "version": "0.154.1",
+      "license": "LGPL-2.1-or-later",
+      "type": "python-dependency"
+    }
+  ]
+}

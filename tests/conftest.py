@@ -4,7 +4,7 @@ import socket
 import aiohttp
 import pytest
 
-from multidrop.config import Config
+from finnshare.config import Config
 
 WINDOWS = os.name == "nt"
 posix_only = pytest.mark.skipif(WINDOWS, reason="POSIX only (Unix socket, modes, signals)")
@@ -48,8 +48,8 @@ def make_config(tmp_path):
 def api_session(cfg: Config) -> aiohttp.ClientSession:
     """Session on the daemon's local API: the Unix socket, on Windows
     127.0.0.1 with the token from the url file."""
-    from multidrop.daemon import socket_path
-    from multidrop.daemon.api import TOKEN_HEADER
+    from finnshare.daemon import socket_path
+    from finnshare.daemon.api import TOKEN_HEADER
     sock = socket_path(cfg)
     if WINDOWS:
         base, _, token = (sock.parent / "url").read_text().strip().partition("/#t=")

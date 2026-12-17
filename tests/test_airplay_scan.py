@@ -1,4 +1,4 @@
-from multidrop.airplay_scan import describe, parse_features
+from finnshare.airplay_scan import describe, parse_features
 
 
 def test_parse_features():

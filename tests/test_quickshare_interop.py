@@ -1,5 +1,5 @@
 """Interop with rquickshare (an independent implementation known to work with
-Android). Needs the harness from ~/multidrop-research/rqs-harness, built with
+Android). Needs the harness from ~/finnshare-research/rqs-harness, built with
 cargo; skipped otherwise. The harness runs invisible: no mDNS, no BLE.
 """
 
@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from multidrop.backends.quickshare import QuickShareBackend
-from multidrop.core import TransferError
+from finnshare.backends.quickshare import QuickShareBackend
+from finnshare.core import TransferError
 
 HARNESS = Path(os.environ.get(
     "RQS_HARNESS",
-    Path.home() / "multidrop-research/rqs-target/release/rqs-harness"))
+    Path.home() / "finnshare-research/rqs-target/release/rqs-harness"))
 
 pytestmark = pytest.mark.skipif(not HARNESS.exists(), reason="rqs-harness not built")
 
@@ -65,7 +65,7 @@ async def _harness_output(proc) -> str:
     return out.decode()
 
 
-async def test_multidrop_sends_to_rquickshare(make_config, tmp_path):
+async def test_finnshare_sends_to_rquickshare(make_config, tmp_path):
     port, inbox = _port(), tmp_path / "rqs-in"
     inbox.mkdir()
     proc = await _run_harness("recv", port, inbox)
@@ -75,7 +75,7 @@ async def test_multidrop_sends_to_rquickshare(make_config, tmp_path):
         assert (await proc.stdout.readline()).strip() == b"READY"
         src = tmp_path / "foto.jpg"
         src.write_bytes(os.urandom(1_300_000))
-        sender = _qs(make_config, "multidrop")
+        sender = _qs(make_config, "finnshare")
         ev = Events()
         await sender.send(await sender.resolve("127.0.0.1", port), [src], ev)
         out = await _harness_output(proc)
@@ -94,7 +94,7 @@ async def test_rquickshare_rejects(make_config, tmp_path):
         assert (await proc.stdout.readline()).strip() == b"READY"
         src = tmp_path / "x.txt"
         src.write_text("x")
-        sender = _qs(make_config, "multidrop")
+        sender = _qs(make_config, "finnshare")
         with pytest.raises(TransferError, match="rejected"):
             await sender.send(await sender.resolve("127.0.0.1", port), [src], Events())
     finally:
@@ -102,8 +102,8 @@ async def test_rquickshare_rejects(make_config, tmp_path):
         await proc.wait()
 
 
-async def test_rquickshare_sends_to_multidrop(make_config, tmp_path):
-    receiver = _qs(make_config, "multidrop")
+async def test_rquickshare_sends_to_finnshare(make_config, tmp_path):
+    receiver = _qs(make_config, "finnshare")
     ev = Events()
     done = asyncio.Event()
 

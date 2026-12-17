@@ -1,4 +1,4 @@
-"""End to end through the real `multidrop` command: two processes on loopback.
+"""End to end through the real `finnshare` command: two processes on loopback.
 
 Discovery stays on 127.0.0.1 (LocalSend multicast and Quick Share mDNS) and
 Bluetooth is off, so nothing leaves the machine.
@@ -12,13 +12,13 @@ import time
 
 from conftest import free_port
 
-CMD = [sys.executable, "-m", "multidrop"]
+CMD = [sys.executable, "-m", "finnshare"]
 
 
 def _common(tmp_path, name, port, qs_port, mc_port):
-    # Own runtime dir: a multidropd running on this machine must not be used.
+    # Own runtime dir: a finnshared running on this machine must not be used.
     env = {**os.environ, "XDG_DATA_HOME": str(tmp_path / name / "data"),
-           "MULTIDROP_CONFIG": str(tmp_path / "none.toml"),
+           "FINNSHARE_CONFIG": str(tmp_path / "none.toml"),
            "XDG_RUNTIME_DIR": str(tmp_path / "rt")}
     args = ["--alias", name, "--port", str(port), "--multicast-port", str(mc_port),
             "--multicast-interface", "127.0.0.1", "--qs-port", str(qs_port),

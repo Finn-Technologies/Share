@@ -1,4 +1,4 @@
-"""multidropd on loopback: API (Unix socket and 127.0.0.1 with token),
+"""finnshared on loopback: API (Unix socket and 127.0.0.1 with token),
 offers answered through the API, sending uploaded files and folders, events,
 and desktop notifications against a fake notification server on a private
 session bus."""
@@ -13,8 +13,8 @@ import aiohttp
 import pytest
 
 from conftest import WINDOWS, api_session, posix_only
-from multidrop.backends.quickshare import QuickShareBackend, outbound
-from multidrop.daemon import AlreadyRunning, run, socket_path
+from finnshare.backends.quickshare import QuickShareBackend, outbound
+from finnshare.daemon import AlreadyRunning, run, socket_path
 
 
 @pytest.fixture
@@ -87,9 +87,9 @@ async def test_web_guard(daemon):
             assert token not in await r.text()
         async with s.get(base + "/api/status") as r:
             assert r.status == 401
-        async with s.get(base + "/api/status", headers={"X-Multidrop-Token": "wrong"}) as r:
+        async with s.get(base + "/api/status", headers={"X-FinnShare-Token": "wrong"}) as r:
             assert r.status == 401
-        ok = {"X-Multidrop-Token": token}
+        ok = {"X-FinnShare-Token": token}
         async with s.get(base + "/api/status", headers=ok) as r:
             assert r.status == 200
         async with s.get(base + "/api/status", headers={**ok, "Host": f"evil.example:{port}"}) as r:

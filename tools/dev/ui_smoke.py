@@ -1,4 +1,4 @@
-"""Browser smoke test of the multidropd web UI, entirely on 127.0.0.1.
+"""Browser smoke test of the finnshared web UI, entirely on 127.0.0.1.
 
 Starts a daemon (no notifications, discovery only on lo) and a Quick Share
 "phone", then runs tools/dev/ui_smoke.mjs in headless Chromium. The page and this
@@ -20,10 +20,10 @@ from pathlib import Path
 
 import aiohttp
 
-from multidrop.backends.localsend import LocalSendBackend
-from multidrop.backends.quickshare import QuickShareBackend, outbound
-from multidrop.config import Config
-from multidrop.daemon import run
+from finnshare.backends.localsend import LocalSendBackend
+from finnshare.backends.quickshare import QuickShareBackend, outbound
+from finnshare.config import Config
+from finnshare.daemon import run
 
 
 def config(root: Path, alias: str) -> Config:
@@ -47,7 +47,7 @@ def config(root: Path, alias: str) -> Config:
 
 
 async def daemon_port(pc: Config, protocol: str) -> int:
-    from multidrop.daemon import socket_path
+    from finnshare.daemon import socket_path
     async with aiohttp.ClientSession(
             connector=aiohttp.UnixConnector(str(socket_path(pc)))) as s:
         async with s.get("http://localhost/api/status") as r:
@@ -55,7 +55,7 @@ async def daemon_port(pc: Config, protocol: str) -> int:
 
 
 async def main(shots: str) -> int:
-    root = Path(tempfile.mkdtemp(prefix="multidrop-ui-"))
+    root = Path(tempfile.mkdtemp(prefix="finnshare-ui-"))
     os.environ["XDG_RUNTIME_DIR"] = str(root / "rt")
     (root / "rt").mkdir(mode=0o700)
     pc, phone_cfg = config(root, "pc"), config(root, "phone")

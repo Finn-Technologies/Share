@@ -6,8 +6,8 @@ import sys
 
 import pytest
 
-from multidrop import airdrop_radio as radio
-from multidrop.core import TransferError
+from finnshare import airdrop_radio as radio
+from finnshare.core import TransferError
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="AirDrop radio (omdrop-owl) is Linux only")
 
@@ -90,7 +90,7 @@ def test_session_matches_upstream_announcements(make_config):
 
 
 async def test_receiver_failure_stops_owned_radio(helper, make_config, monkeypatch):
-    from multidrop import daemon
+    from finnshare import daemon
     monkeypatch.setattr(daemon, "_check_not_running", lambda p: None)
 
     async def fail(*a, **kw):
@@ -102,12 +102,12 @@ async def test_receiver_failure_stops_owned_radio(helper, make_config, monkeypat
 
 
 async def test_existing_daemon_does_not_start_radio(helper, make_config, monkeypatch):
-    from multidrop import daemon
+    from finnshare import daemon
 
     def fail(path):
         raise daemon.AlreadyRunning("already running")
     monkeypatch.setattr(daemon, "_check_not_running", fail)
-    with pytest.raises(TransferError, match="stop multidropd"):
+    with pytest.raises(TransferError, match="stop finnshared"):
         await radio.run_session(make_config("laptop"), 10)
     assert not helper[0].exists()
 
@@ -119,7 +119,7 @@ async def test_radio_expiry_ends_session(helper):
 
 
 async def test_full_session_serves_and_cleans_up(helper, make_config, monkeypatch, tmp_path, capsys):
-    from multidrop.daemon import socket_path
+    from finnshare.daemon import socket_path
     cfg = make_config("AirDrop session")
     cfg.localsend.enabled = cfg.quickshare.enabled = False
     cfg.airdrop.enabled = True
@@ -139,7 +139,7 @@ async def test_full_session_serves_and_cleans_up(helper, make_config, monkeypatc
 
 async def test_wifi_switched_before_radio_and_restored_after_failure(helper, make_config,
                                                                      monkeypatch):
-    from multidrop import daemon
+    from finnshare import daemon
     monkeypatch.setattr(daemon, "_check_not_running", lambda p: None)
     order = []
 
@@ -157,3 +157,57 @@ async def test_wifi_switched_before_radio_and_restored_after_failure(helper, mak
     with pytest.raises(TransferError):
         await radio.run_session(make_config("laptop"), 10, wifi=FakeWifi())
     assert order == [("prepare", 10, False), ("restore", "stop")]
+
+
+def _install_fake_owly(tmp_path, monkeypatch):
+    script = tmp_path / "owly"
+    script.write_text('''#!/usr/bin/env python3
+import sys, os, json, time
+if sys.argv[1:] == ["--version"]:
+    print("owly " + os.environ.get("OWLY_FAKE_VERSION", "0.5.0"))
+    sys.exit(0)
+if sys.argv[1:3] == ["doctor", "--json"]:
+    print(json.dumps({"station": "wlo1", "driver": "mt7925e", "device": "14c3:0717",
+                      "status": "tested", "mode": "shared", "channel": 44,
+                      "card": {"phy": "phy0", "channels": [{"channel": 44}]},
+                      "hardware": True, "missing": [], "issues": []}))
+    sys.exit(0)
+if sys.argv[1:3] == ["radio", "up"]:
+    if os.environ.get("OWLY_FAKE_FAIL"):
+        print("radio busy", file=sys.stderr)
+        sys.exit(4)
+    open(os.environ["OWLY_FAKE_AWDL"], "w").write("up")
+    time.sleep(60)
+    sys.exit(0)
+sys.exit(2)
+''')
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    monkeypatch.setattr(radio, "HELPER", tmp_path / "missing-helper")
+    awdl = tmp_path / "awdl0-sysfs"
+    monkeypatch.setattr(radio, "AWDL_SYSFS", awdl)
+    monkeypatch.setenv("OWLY_FAKE_AWDL", str(awdl))
+    return awdl
+
+
+async def test_native_owly_cli_probe_diagnose_start_stop(tmp_path, monkeypatch):
+    _install_fake_owly(tmp_path, monkeypatch)
+    owl = radio.OwlRadio()
+    assert owl.use_native_cli()
+    probe = await owl.probe()
+    assert probe["backend"] == "owl" and probe["version"] == "0.5.0"
+    assert probe["hardware"] is True and probe["missing"] == []
+    diag = await owl.diagnose()
+    assert diag["mode"] == "shared" and diag["hardware_status"] == "supported"
+    await owl.start(600)
+    assert owl.owned
+    assert (await owl.status())["visible"] is True
+    await owl.stop()
+    assert owl.owned is False
+
+
+async def test_native_owly_old_version_is_rejected(tmp_path, monkeypatch):
+    _install_fake_owly(tmp_path, monkeypatch)
+    monkeypatch.setenv("OWLY_FAKE_VERSION", "0.4.3")
+    with pytest.raises(TransferError, match="older than the required v0.5.0"):
+        await radio.OwlRadio().start(600)

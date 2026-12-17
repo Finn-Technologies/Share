@@ -2,8 +2,8 @@
 
 import pytest
 
-from multidrop import wifi_channel as wc
-from multidrop.core import TransferError
+from finnshare import wifi_channel as wc
+from finnshare.core import TransferError
 
 SCAN = "\n".join([
     r"no:HomeWiFi:AA\:BB\:CC\:00\:00\:B6:2437 MHz:70",
@@ -66,12 +66,12 @@ async def test_prepare_and_restore_sequence():
     await pin.restore()
     cmds = [" ".join(c) for c in run.calls]
     assert cmds[0].endswith("connection up uuid 11111111-2222-3333-4444-555555555555")
-    assert any("delete id multidrop-airdrop-session" in c for c in cmds)
-    assert any("stop multidrop-wifi-restore.timer" in c for c in cmds)
+    assert any("delete id finnshare-airdrop-session" in c for c in cmds)
+    assert any("stop finnshare-wifi-restore.timer" in c for c in cmds)
 
 
 async def test_failed_switch_restores_and_raises():
-    run = FakeRun(fail=("connection up multidrop-airdrop-session",))
+    run = FakeRun(fail=("connection up finnshare-airdrop-session",))
     pin = wc.WifiPin(run)
     with pytest.raises(TransferError):
         await pin.prepare(10)
@@ -86,7 +86,7 @@ async def test_failed_restore_keeps_safety_timer():
     run.fail = ("up uuid",)
     run.calls.clear()
     await pin.restore()
-    assert not any("stop multidrop-wifi-restore.timer" in " ".join(c) for c in run.calls)
+    assert not any("stop finnshare-wifi-restore.timer" in " ".join(c) for c in run.calls)
 
 
 async def test_no_change_when_already_on_channel_6():
@@ -95,3 +95,39 @@ async def test_no_change_when_already_on_channel_6():
     run = FakeRun(scan)
     assert await wc.WifiPin(run).prepare(10) is None
     assert len(run.calls) == 1
+
+
+def test_parse_scan_accepts_localized_active_values():
+    scan = SCAN.replace("yes:", "oui:", 1)
+    current, target = wc.choose(wc.parse_scan(scan))
+    assert current.freq == 6375 and target is not None
+
+
+async def test_nmcli_subprocess_gets_c_locale_only(monkeypatch):
+    import os
+    calls = []
+
+    class FakeProc:
+        returncode = 0
+
+        async def communicate(self):
+            return b"", b""
+
+    async def fake_exec(*argv, **kwargs):
+        calls.append((argv, kwargs.get("env")))
+        return FakeProc()
+
+    monkeypatch.setattr(wc.asyncio, "create_subprocess_exec", fake_exec)
+    before = dict(os.environ)
+    await wc._run(["nmcli", "-t", "-f", "ACTIVE", "dev", "wifi", "list"], 5)
+    await wc._run(["systemctl", "--user", "list-units"], 5)
+    assert calls[0][1]["LC_ALL"] == "C"
+    assert calls[1][1] is None
+    assert dict(os.environ) == before
+
+
+def test_restore_script_forces_c_locale_for_nmcli():
+    pin = wc.WifiPin()
+    pin.original = "11111111-2222-3333-4444-555555555555"
+    script = pin.restore_script()
+    assert script.count("LC_ALL=C nmcli") == 2

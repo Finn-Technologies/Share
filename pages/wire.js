@@ -1,4 +1,4 @@
-// Browser transport for the MultiDrop web app and its desktop launcher.
+// Browser transport for the FinnShare web app and its desktop launcher.
 // AnEntrypoint/wireweave carries presence and WebRTC signalling over nostr relays.
 //
 // Three ways a file can move, chosen per device:
@@ -28,7 +28,7 @@ import { createDataSession, setIceServers } from "./vendor/wireweave/src/data.js
 import * as NostrTools from "nostr-tools";
 import * as xstate from "xstate";
 
-const NAMESPACE = "multidrop";
+const NAMESPACE = "finnshare";
 const RELAYS = [
   "wss://relay.primal.net",
   "wss://nos.lol",
@@ -37,9 +37,9 @@ const RELAYS = [
   "wss://relay.snort.social",
 ];
 const STUN = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }];
-const ANON = "MultiDrop";                // the name relays see in presence events
+const ANON = "FinnShare";                // the name relays see in presence events
 setIceServers(STUN);                     // instead of wireweave's shared public TURN credentials
-const ZONE_KEY = "multidrop-zone";
+const ZONE_KEY = "finnshare-zone";
 const CHUNK = 64 * 1024;                 // direct chunk; well under the message limit browsers accept
 const WINDOW = 8 * CHUNK;                // unacknowledged bytes a direct sender may have in flight
 const MAX_BUFFERED = 4 * 1024 * 1024;    // pause direct sending while the channel is this full

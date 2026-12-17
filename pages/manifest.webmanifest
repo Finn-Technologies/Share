@@ -1,6 +1,6 @@
 {
-  "name": "MultiDrop Web",
-  "short_name": "MultiDrop",
+  "name": "FinnShare Web",
+  "short_name": "FinnShare",
   "description": "Send files, text and links between devices on the same Wi-Fi, browser to browser. No account, the receiver accepts every transfer.",
   "id": "./",
   "start_url": "./",

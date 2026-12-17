@@ -1,6 +1,6 @@
 #!/bin/bash
-# Install multidrop as a desktop app for the current user (no root): window,
-# top bar icon, launcher, autostart, "send with multidrop" in the file manager.
+# Install finnshare as a desktop app for the current user (no root): window,
+# top bar icon, launcher, autostart, "send with finnshare" in the file manager.
 # Works on Ubuntu/Debian, Fedora, Arch/Manjaro, openSUSE and others with
 # GTK 4 + libadwaita; missing system packages are listed with the command for
 # this distribution (run those yourself, this script never uses sudo).
@@ -12,19 +12,19 @@
 
 set -euo pipefail
 
-ID=org.multidrop.Multidrop
+ID=org.finnos.FinnShare
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
 APPS=$DATA/applications
 ICONS=$DATA/icons/hicolor
 AUTOSTART=$CONFIG/autostart
-NAUTILUS="$DATA/nautilus/scripts/Send with MultiDrop"
-CAJA="$CONFIG/caja/scripts/Send with MultiDrop"
-NEMO=$DATA/nemo/actions/multidrop.nemo_action
-DOLPHIN=$DATA/kio/servicemenus/multidrop.desktop
+NAUTILUS="$DATA/nautilus/scripts/Send with FinnShare"
+CAJA="$CONFIG/caja/scripts/Send with FinnShare"
+NEMO=$DATA/nemo/actions/finnshare.nemo_action
+DOLPHIN=$DATA/kio/servicemenus/finnshare.desktop
 PY=/usr/bin/python3
-EXEC="$PY $ROOT/src/multidrop/desktop.py --venv $ROOT/.venv"
+EXEC="$PY $ROOT/src/finnshare/desktop.py --venv $ROOT/.venv"
 
 have() { command -v "$1" >/dev/null 2>&1; }
 gnome() { have gsettings && gsettings list-schemas 2>/dev/null | grep -qx org.gnome.shell; }
@@ -104,8 +104,8 @@ if [ ${#missing[@]} -gt 0 ]; then
   case " ${missing[*]} " in *" gtk "*|*" python "*|*" venv "*) exit 1 ;; esac
 fi
 
-# --- venv with multidrop ------------------------------------------------------
-if [ ! -x "$ROOT/.venv/bin/multidropd" ]; then
+# --- venv with finnshare ------------------------------------------------------
+if [ ! -x "$ROOT/.venv/bin/finnshared" ]; then
   echo "creating $ROOT/.venv"
   $PY -m venv "$ROOT/.venv"
   "$ROOT/.venv/bin/pip" install -q -e "$ROOT"
@@ -113,14 +113,14 @@ fi
 
 # --- launcher, autostart, icons ------------------------------------------------
 mkdir -p "$APPS" "$ICONS/scalable/apps" "$ICONS/symbolic/apps" "$AUTOSTART"
-install -m 644 "$ROOT/data/icons/multidrop.svg" "$ICONS/scalable/apps/$ID.svg"
-install -m 644 "$ROOT/data/icons/multidrop-symbolic.svg" "$ICONS/symbolic/apps/$ID-symbolic.svg"
+install -m 644 "$ROOT/data/icons/finnshare.svg" "$ICONS/scalable/apps/$ID.svg"
+install -m 644 "$ROOT/data/icons/finnshare-symbolic.svg" "$ICONS/symbolic/apps/$ID-symbolic.svg"
 
 entry() {  # $1 = extra Exec arguments
   cat <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=MultiDrop
+Name=FinnShare
 GenericName=Nearby sharing
 Comment=AirDrop, Quick Share, LocalSend and AirPlay on Linux
 Exec=$EXEC $1
@@ -137,7 +137,7 @@ entry "%F" > "$APPS/$ID.desktop"
 { entry "--background"; echo "X-GNOME-Autostart-enabled=true"; echo "NoDisplay=true"; } \
   | grep -v '^MimeType=' > "$AUTOSTART/$ID.desktop"
 
-# --- "send with multidrop" in file managers -----------------------------------
+# --- "send with finnshare" in file managers -----------------------------------
 script() {  # path
   mkdir -p "$(dirname "$1")"
   printf '#!/bin/sh\nexec %s "$@"\n' "$EXEC" > "$1"
@@ -148,7 +148,7 @@ have caja && script "$CAJA"                          # Caja (MATE)
 mkdir -p "$(dirname "$NEMO")" "$(dirname "$DOLPHIN")"
 cat > "$NEMO" <<NEMO
 [Nemo Action]
-Name=Send with MultiDrop
+Name=Send with FinnShare
 Comment=Send to a nearby device (AirDrop, Quick Share, LocalSend)
 Exec=$EXEC %F
 Icon-Name=$ID
@@ -163,7 +163,7 @@ X-KDE-ServiceTypes=KonqPopupMenu/Plugin
 Actions=send
 
 [Desktop Action send]
-Name=Send with MultiDrop
+Name=Send with FinnShare
 Icon=$ID
 Exec=$EXEC %F
 DOLPHIN
@@ -188,17 +188,18 @@ if gnome && have gnome-extensions; then
     echo "      Without it the window works, closing it ends the app."
   fi
 fi
-if [ ! -x /usr/lib/omdrop/omdrop-discoverable ]; then
-  echo "note: AirDrop needs omdrop-owl (root install, see docs/INSTALL-ROOT.md)."
+if [ ! -x /usr/lib/omdrop/omdrop-discoverable ] && ! have owly; then
+  echo "note: AirDrop needs Owly v0.5.0 (root install, see docs/INSTALL-ROOT.md)."
   case $family in
-    debian) echo "      tools/build-omdrop-owl.sh, then: sudo apt install ./build/airdrop/omdrop-owl_*.deb" ;;
-    *) echo "      Build from https://github.com/t4t5/omdrop-owl (its README)." ;;
+    debian) echo "      tools/build-owly.sh, then: sudo apt install ./build/airdrop/owly_*_amd64.deb" ;;
+    fedora) echo "      tools/build-owly.sh, then: sudo dnf install ./build/airdrop/owly-*.rpm" ;;
+    *) echo "      Build Owly from https://github.com/t4t5/owly (README)." ;;
   esac
   echo "      Quick Share and LocalSend work without it."
 fi
 
 # AirPlay screen mirroring engine (download ~10 MB, checksum pinned).
-if [ ! -x "$HOME/.local/lib/multidrop/doubletake/doubletake" ] && ! have doubletake; then
+if [ ! -x "$HOME/.local/lib/finnshare/doubletake/doubletake" ] && ! have doubletake; then
   if [ "${NO_AIRPLAY:-}" = 1 ]; then
     echo "note: screen mirroring needs doubletake: tools/fetch-doubletake.sh"
   else

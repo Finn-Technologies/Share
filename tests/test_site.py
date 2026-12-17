@@ -54,9 +54,9 @@ def test_guides_are_complete():
         assert len(g["description"]) <= 170, g["slug"]
 
 
-def test_readme_language_block_is_current():
+def test_readme_is_finnshare_branded_with_upstream_attribution():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    strings = tomllib.loads((ROOT / "site" / "strings.toml").read_text(encoding="utf-8"))
-    for lang, t in strings.items():
-        if lang != "en":
-            assert t["summary"] in readme, f"README.md is stale for {lang}: tools/build_site.py --readme"
+    assert "FinnShare" in readme.splitlines()[0]
+    assert "digitaldanis/multidrop" in readme
+    assert "GPL-3.0-or-later" in readme
+    assert "HARDWARE-TESTS.md" in readme

@@ -4,7 +4,7 @@
                                           English, one folder per language, one per
                                           guide (site/guides.toml), llms.txt,
                                           robots.txt, sitemap.xml, 404.html
-    python3 tools/build_site.py --readme  refresh "MultiDrop in your language" in README.md
+    python3 tools/build_site.py --readme  refresh "FinnShare in your language" in README.md
 
 The APT repository (dists/, pool/, keyrings) lives on the same gh-pages
 branch; CI copies these files next to it without touching it.
@@ -23,13 +23,13 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://digitaldanis.github.io/multidrop/"
 REPO = "https://github.com/digitaldanis/multidrop"
 RELEASES = REPO + "/releases/latest"
-BANNER = "https://raw.githubusercontent.com/digitaldanis/multidrop/main/docs/banner.png"
-APT = """curl -fsSL https://digitaldanis.github.io/multidrop/multidrop-archive-keyring.gpg \\
-  | sudo tee /usr/share/keyrings/multidrop-archive-keyring.gpg >/dev/null
-echo "deb [signed-by=/usr/share/keyrings/multidrop-archive-keyring.gpg] https://digitaldanis.github.io/multidrop stable main" \\
-  | sudo tee /etc/apt/sources.list.d/multidrop.list
-sudo apt update && sudo apt install multidrop"""
-ICON = "https://raw.githubusercontent.com/digitaldanis/multidrop/main/data/icons/multidrop.svg"
+BANNER = "https://raw.githubusercontent.com/digitaldanis/finnshare/main/docs/banner.png"
+APT = """curl -fsSL https://digitaldanis.github.io/multidrop/finnshare-archive-keyring.gpg \\
+  | sudo tee /usr/share/keyrings/finnshare-archive-keyring.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/finnshare-archive-keyring.gpg] https://digitaldanis.github.io/finnshare stable main" \\
+  | sudo tee /etc/apt/sources.list.d/finnshare.list
+sudo apt update && sudo apt install finnshare"""
+ICON = "https://raw.githubusercontent.com/digitaldanis/finnshare/main/data/icons/finnshare.svg"
 KEY_FINGERPRINT = "93249FD950BF046802D087C2FE64BBDE5A1E946F"
 
 CSS = """
@@ -103,7 +103,7 @@ def meta(lang: str, title: str, description: str, canonical: str) -> str:
 <meta name="description" content="{e(description)}">
 <link rel="canonical" href="{canonical}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="MultiDrop">
+<meta property="og:site_name" content="FinnShare">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(description)}">
 <meta property="og:url" content="{canonical}">
@@ -125,7 +125,7 @@ def guide_cards(guides: list[dict]) -> str:
 
 def header(lang_menu: str = "") -> str:
     return f"""<header class="top"><div class="bar">
-<a class="brand" href="{BASE}"><img src="{ICON}" alt="" width="26" height="26">MultiDrop</a>
+<a class="brand" href="{BASE}"><img src="{ICON}" alt="" width="26" height="26">FinnShare</a>
 <nav><a href="{BASE}#guides" class="hide-sm">Guides</a><a href="{BASE}web/">Web app</a><a href="{RELEASES}" class="hide-sm">Download</a><a href="{REPO}">GitHub</a>{lang_menu}</nav>
 </div></header>"""
 
@@ -138,8 +138,8 @@ def ld(*items: dict) -> str:
 
 def json_ld(lang: str, t: dict) -> str:
     app = {
-        "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MultiDrop",
-        "alternateName": ["MultiDrop for Windows", "MultiDrop for Linux"],
+        "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "FinnShare",
+        "alternateName": ["FinnShare for Windows", "FinnShare for Linux"],
         "applicationCategory": "UtilitiesApplication",
         "applicationSubCategory": "File transfer",
         "operatingSystem": "Windows 10, Windows 11, Linux",
@@ -232,14 +232,14 @@ def guide_page(g: dict, en: dict, guides: list[dict]) -> str:
     data = [{
         "@context": "https://schema.org", "@type": "TechArticle", "headline": g["h1"],
         "description": g["description"], "inLanguage": "en", "url": canonical, "image": BANNER,
-        "author": {"@type": "Organization", "name": "MultiDrop", "url": REPO},
-        "about": {"@type": "SoftwareApplication", "name": "MultiDrop", "url": BASE,
+        "author": {"@type": "Organization", "name": "FinnShare", "url": REPO},
+        "about": {"@type": "SoftwareApplication", "name": "FinnShare", "url": BASE,
                   "applicationCategory": "UtilitiesApplication",
                   "operatingSystem": "Windows 10, Windows 11, Linux",
                   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
     }, {
         "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "MultiDrop", "item": BASE},
+            {"@type": "ListItem", "position": 1, "name": "FinnShare", "item": BASE},
             {"@type": "ListItem", "position": 2, "name": g["h1"], "item": canonical}],
     }]
     if g.get("steps"):
@@ -283,9 +283,9 @@ def guide_page(g: dict, en: dict, guides: list[dict]) -> str:
 
 def llms_txt(en: dict, guides: list[dict]) -> str:
     faq = "\n".join(f"- **{q}** {a}" for q, a in en["faq"])
-    return f"""# MultiDrop
+    return f"""# FinnShare
 
-> MultiDrop is a free, open-source (GPL-3.0) desktop app for Windows 10/11 and Linux that combines AirDrop, Google and Samsung Quick Share (Nearby Share), LocalSend and AirPlay in one app. It sends and receives files between a PC and iPhones, iPads, Macs, Android and Samsung phones over the local network, without cable, cloud or account, and mirrors the PC screen or plays its audio on AirPlay devices.
+> FinnShare is a free, open-source (GPL-3.0) desktop app for Windows 10/11 and Linux that combines AirDrop, Google and Samsung Quick Share (Nearby Share), LocalSend and AirPlay in one app. It sends and receives files between a PC and iPhones, iPads, Macs, Android and Samsung phones over the local network, without cable, cloud or account, and mirrors the PC screen or plays its audio on AirPlay devices.
 
 ## Facts
 
@@ -300,7 +300,7 @@ def llms_txt(en: dict, guides: list[dict]) -> str:
 - Privacy: transfers are local and device to device; no server, no account, no telemetry. Incoming transfers must be accepted.
 - License: GPL-3.0-or-later. Not affiliated with Apple, Google or Samsung.
 
-## Typical questions MultiDrop answers
+## Typical questions FinnShare answers
 
 - AirDrop for Linux; AirDrop on Ubuntu, Fedora, Arch
 - Send files from iPhone to Windows PC wirelessly; iPhone to PC without iTunes or cable

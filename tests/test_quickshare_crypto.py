@@ -5,8 +5,8 @@ import math
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from multidrop.backends.quickshare import crypto
-from multidrop.backends.quickshare.pb import securemessage_pb2 as sm_pb, ukey_pb2
+from finnshare.backends.quickshare import crypto
+from finnshare.backends.quickshare.pb import securemessage_pb2 as sm_pb, ukey_pb2
 
 
 def test_salts_match_protocol_doc():

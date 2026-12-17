@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "multidrop"
-version = "0.2.1"
-description = "AirDrop, Quick Share, LocalSend and AirPlay in one app for Windows and Linux"
+name = "finnshare"
+version = "0.1.0"
+description = "FinnShare: AirDrop, Quick Share, LocalSend and AirPlay in one app for FinnOS"
 requires-python = ">=3.11"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -45,15 +45,15 @@ Issues = "https://github.com/digitaldanis/multidrop/issues"
 Changelog = "https://github.com/digitaldanis/multidrop/releases"
 
 [project.scripts]
-multidrop = "multidrop.cli:main"
-multidropd = "multidrop.daemon:main"
-multidrop-windows = "multidrop.windows:main"
+finnshare = "finnshare.cli:main"
+finnshared = "finnshare.daemon:main"
+finnshare-windows = "finnshare.windows:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-multidrop = ["daemon/web/*", "backends/quickshare/proto/*"]
+finnshare = ["daemon/web/*", "backends/quickshare/proto/*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -61,7 +61,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["src/multidrop/backends/quickshare/pb"]   # generated protobuf code
+extend-exclude = ["src/finnshare/backends/quickshare/pb"]   # generated protobuf code
 
 [tool.ruff.lint]
 select = ["F", "E9"]          # real bugs: undefined names, unused imports, syntax errors

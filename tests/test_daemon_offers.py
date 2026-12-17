@@ -1,4 +1,4 @@
-"""multidropd: accepting single files of an offer, LocalSend PIN when sending,
+"""finnshared: accepting single files of an offer, LocalSend PIN when sending,
 history kept across restarts (all on loopback)."""
 
 import asyncio
@@ -8,12 +8,12 @@ import os
 import pytest
 
 from conftest import WINDOWS, api_session
-from multidrop.backends.localsend import LocalSendBackend
-from multidrop.backends.quickshare import outbound
-from multidrop.cli import _choose
-from multidrop.core import IncomingOffer, OfferFile
-from multidrop.daemon import run
-from multidrop.daemon.service import HISTORY, Daemon, PendingOffer
+from finnshare.backends.localsend import LocalSendBackend
+from finnshare.backends.quickshare import outbound
+from finnshare.cli import _choose
+from finnshare.core import IncomingOffer, OfferFile
+from finnshare.daemon import run
+from finnshare.daemon.service import HISTORY, Daemon, PendingOffer
 
 from test_daemon import daemon, daemon_cfg, get, post, wait_until  # noqa: F401 (fixtures)
 
@@ -209,8 +209,8 @@ def test_cli_choose(monkeypatch):
 
 
 def test_devices_survive_a_missed_scan(make_config):
-    from multidrop.core import Device
-    from multidrop.daemon.service import DEVICE_TTL, Daemon
+    from finnshare.core import Device
+    from finnshare.daemon.service import DEVICE_TTL, Daemon
     d = Daemon(make_config("pc"))
     phone = Device(protocol="quickshare", id="abcd", name="Galaxy", address="10.0.0.5", port=4000)
     mac = Device(protocol="airdrop", id="m1", name="Mac", address="fe80::1", port=8770)

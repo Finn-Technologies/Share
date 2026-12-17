@@ -1,0 +1,66 @@
+# Pinned external engines and protocol references for FinnShare.
+# Never build from an unpinned main/master at release time.
+
+[finnshare]
+version = "0.1.0"
+license = "GPL-3.0-or-later"
+upstream = "https://github.com/digitaldanis/multidrop"
+upstream_commit = "60119f5d32ae2c68ca755c04776e0d62b6a43489"
+
+[owly]
+role = "AirDrop / AWDL radio service (owlyd + owly CLI, optional omdrop hooks)"
+version = "v0.5.0"
+commit = "9d4b0fe23ba0625922eb500115093a0d738da749"
+repo = "https://github.com/t4t5/owly"
+license = "MIT"
+adapter = "src/finnshare/airdrop_radio.py (helper or native owly CLI)"
+note = "Concurrent mode is only built in for Intel 8086:51f0; other concurrent profiles (e.g. RTL8922AE) are experimental and need transfer tests in both directions."
+
+[doubletake]
+role = "AirPlay sender (screen + audio), separate process"
+version = "v0.5.0"
+commit = "e18f85d"
+repo = "https://github.com/omarroth/doubletake"
+license = "LGPL-3.0-or-later (repository also carries GPL-3.0 terms; review per release)"
+adapter = "tools/fetch-doubletake.sh + desktop.py"
+note = "Maintainer warns the code is largely LLM-written and not production/security-critical hardened. v0.7.0 exists but stays a review candidate until device tests compare it."
+
+[uxplay]
+role = "AirPlay receiver (screen mirroring + audio), separate process"
+version = "v1.73.7"
+repo = "https://github.com/FDH2/UxPlay"
+license = "GPL-3.0"
+adapter = "src/finnshare/airplay_receiver.py"
+note = "Pin stable release; do not enable experimental mDNS mode by default."
+
+[shairport-sync]
+role = "Optional AirPlay audio-only receiver"
+version = "5.8.2 (latest at planning time; pin distribution package at release)"
+repo = "https://github.com/mikebrady/shairport-sync"
+license = "mixed open-source licenses (review package notices per distribution)"
+adapter = "src/finnshare/airplay_receiver.py"
+note = "Never run simultaneously with UxPlay (conflicting AirPlay service ports); receiver manager enforces one active profile."
+
+[open-quickshare]
+role = "Quick Share candidate core (rqs_lib), not enabled yet"
+version = "v0.21.0"
+commit = "112495ebb0dc"
+repo = "https://github.com/ignotusbucius/open-quickshare"
+license = "GPL-3.0"
+adapter = "planned separate process adapter; baseline Quick Share backend stays default"
+note = "Device tests (Pixel/Xiaomi/Samsung/Windows 11) required before changing preference."
+
+[localsend_protocol]
+role = "LocalSend protocol specification and interop reference"
+version = "v2.2"
+commit = "62bd3406ec80"
+repo = "https://github.com/localsend/protocol"
+license = "Apache-2.0 (reference app); specification repository has no license file"
+adapter = "src/finnshare/backends/localsend/"
+
+[wireweave]
+role = "Web edition transport submodule"
+version = "pinned submodule"
+commit = "a71f179cc5352964bc014deea166969938705e61"
+repo = "https://github.com/AnEntrypoint/wireweave"
+license = "MIT"

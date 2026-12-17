@@ -6,8 +6,8 @@ import os
 import aiohttp
 import pytest
 
-from multidrop.backends.localsend import API, LocalSendBackend
-from multidrop.core import TransferError
+from finnshare.backends.localsend import API, LocalSendBackend
+from finnshare.core import TransferError
 
 
 async def accept_all(offer):

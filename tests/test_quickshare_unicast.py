@@ -3,8 +3,8 @@
 from zeroconf import DNSIncoming, DNSOutgoing, DNSQuestion, const
 from zeroconf.asyncio import AsyncServiceInfo
 
-from multidrop.backends.quickshare import frames
-from multidrop.backends.quickshare.mdns import UnicastResponder
+from finnshare.backends.quickshare import frames
+from finnshare.backends.quickshare.mdns import UnicastResponder
 
 
 class FakeTransport:
@@ -19,7 +19,7 @@ def make_responder():
     instance = frames.mdns_instance_name("AbCd")
     info = AsyncServiceInfo(frames.SERVICE_TYPE, f"{instance}.{frames.SERVICE_TYPE}", port=4321,
                             properties={"n": "BhVj"}, parsed_addresses=["10.0.0.2"],
-                            server="multidrop-abcd.local.")
+                            server="finnshare-abcd.local.")
     r = UnicastResponder(info, "10.0.0.2")
     r.transport = FakeTransport()
     return r, info
@@ -80,7 +80,7 @@ def test_router_gateway_query_gets_legacy_unicast_answer():
 
 
 async def test_publisher_reports_services_heard_between_scans(monkeypatch):
-    from multidrop.backends.quickshare import mdns
+    from finnshare.backends.quickshare import mdns
     pub = mdns.MdnsPublisher(["10.0.0.2"])
     pub._zc = object()
     name = f"{frames.mdns_instance_name('Ph0n')}.{frames.SERVICE_TYPE}"
@@ -96,7 +96,7 @@ async def test_publisher_reports_services_heard_between_scans(monkeypatch):
 
 async def test_loopback_adverts_are_not_peers():
     from zeroconf import IPVersion
-    from multidrop.backends.quickshare import mdns
+    from finnshare.backends.quickshare import mdns
 
     class Info:
         port = 33575
@@ -123,7 +123,7 @@ async def test_loopback_adverts_are_not_peers():
 async def test_waits_for_a_real_address_and_follows_changes(make_config, monkeypatch):
     """Started while Wi-Fi reconnects (after AirDrop) the daemon announced
     127.0.0.1 and was invisible; now it waits and re-announces on change."""
-    from multidrop.backends.quickshare import QuickShareBackend, mdns
+    from finnshare.backends.quickshare import QuickShareBackend, mdns
     cfg = make_config("pc")
     cfg.quickshare.mdns_addresses = []
     address = {"now": "127.0.0.1"}

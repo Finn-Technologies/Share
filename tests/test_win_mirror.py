@@ -1,11 +1,11 @@
 """AirPlay screen mirroring on Windows (win_mirror.py). Runs on Linux too:
 the control protocol is loopback TCP with a token on every platform.
 
-MULTIDROP_TEST_MIRROR_DIR=<dir with doubletake and doubletake-test-receiver>
+FINNSHARE_TEST_MIRROR_DIR=<dir with doubletake and doubletake-test-receiver>
 also runs the real engine against doubletake's in-process test receiver,
 with synthetic video instead of screen capture (encoder:
-MULTIDROP_TEST_MIRROR_HWACCEL, default openh264;
-MULTIDROP_TEST_MIRROR_EXPECT_VIDEO=1 where that encoder works)."""
+FINNSHARE_TEST_MIRROR_HWACCEL, default openh264;
+FINNSHARE_TEST_MIRROR_EXPECT_VIDEO=1 where that encoder works)."""
 
 import json
 import os
@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from multidrop import win_mirror
-from multidrop.win_mirror import MirrorError, ScreenMirror
+from finnshare import win_mirror
+from finnshare.win_mirror import MirrorError, ScreenMirror
 
 
 class FakeDoubletake:
@@ -68,11 +68,11 @@ def engine(tmp_path):
 
 
 def test_engine_dir_from_environment_or_next_to_the_exe(tmp_path, monkeypatch, engine):
-    monkeypatch.setenv("MULTIDROP_MIRROR_DIR", str(engine))
+    monkeypatch.setenv("FINNSHARE_MIRROR_DIR", str(engine))
     assert win_mirror.engine_dir() == engine
-    monkeypatch.setenv("MULTIDROP_MIRROR_DIR", str(tmp_path / "missing"))
+    monkeypatch.setenv("FINNSHARE_MIRROR_DIR", str(tmp_path / "missing"))
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(sys, "executable", str(tmp_path / "MultiDrop.exe"))
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "FinnShare.exe"))
     assert win_mirror.engine_dir() == engine
 
 
@@ -172,7 +172,7 @@ def test_engine_that_exits_reports_its_log(tmp_path):
 
 
 def test_desktop_api_mirroring(tmp_path, monkeypatch):
-    from multidrop import win_window, winshell
+    from finnshare import win_window, winshell
     monkeypatch.setattr(winshell, "autostart_enabled", lambda: False)
     monkeypatch.setattr(winshell, "sendto_enabled", lambda: False)
 
@@ -203,12 +203,12 @@ def test_desktop_api_mirroring(tmp_path, monkeypatch):
                             ("stop", None)]
 
 
-@pytest.mark.skipif(not os.environ.get("MULTIDROP_TEST_MIRROR_DIR"),
-                    reason="MULTIDROP_TEST_MIRROR_DIR not set")
+@pytest.mark.skipif(not os.environ.get("FINNSHARE_TEST_MIRROR_DIR"),
+                    reason="FINNSHARE_TEST_MIRROR_DIR not set")
 def test_real_engine_mirrors_to_test_receiver_with_pin(tmp_path):
-    engine = Path(os.environ["MULTIDROP_TEST_MIRROR_DIR"]).resolve()
+    engine = Path(os.environ["FINNSHARE_TEST_MIRROR_DIR"]).resolve()
     receiver_exe = engine / ("doubletake-test-receiver" + (".exe" if os.name == "nt" else ""))
-    hwaccel = os.environ.get("MULTIDROP_TEST_MIRROR_HWACCEL", "openh264")
+    hwaccel = os.environ.get("FINNSHARE_TEST_MIRROR_HWACCEL", "openh264")
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -238,7 +238,7 @@ def test_real_engine_mirrors_to_test_receiver_with_pin(tmp_path):
         # library); then the state stays "streaming".
         log = (tmp_path / "logs" / "doubletake.log").read_text()
         assert "streaming to Test TV (127.0.0.1)" in log, log
-        if os.environ.get("MULTIDROP_TEST_MIRROR_EXPECT_VIDEO"):
+        if os.environ.get("FINNSHARE_TEST_MIRROR_EXPECT_VIDEO"):
             time.sleep(3)               # a broken encoder ends the stream within this
             assert [s["state"] for s in m.snapshot()["streams"]] == ["streaming"], log
         if m.snapshot()["streams"]:

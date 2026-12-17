@@ -1,6 +1,6 @@
-"""`multidrop` as a client of a running multidropd (real processes, loopback).
+"""`finnshare` as a client of a running finnshared (real processes, loopback).
 
-The daemon "pc" holds the ports; a direct-mode `multidrop receive` "bob" in
+The daemon "pc" holds the ports; a direct-mode `finnshare receive` "bob" in
 another runtime directory is the peer. Bluetooth is off, discovery stays on
 127.0.0.1.
 """
@@ -17,13 +17,13 @@ import urllib.request
 import pytest
 
 from conftest import free_port
-from multidrop import cli_daemon
-from multidrop.backends.quickshare import outbound
-from multidrop.daemon import run, socket_path
-from multidrop.daemon.client import DaemonClient
+from finnshare import cli_daemon
+from finnshare.backends.quickshare import outbound
+from finnshare.daemon import run, socket_path
+from finnshare.daemon.client import DaemonClient
 
-CLI = [sys.executable, "-m", "multidrop"]
-DAEMON = [sys.executable, "-c", "import sys; from multidrop.daemon import main; sys.exit(main())"]
+CLI = [sys.executable, "-m", "finnshare"]
+DAEMON = [sys.executable, "-c", "import sys; from finnshare.daemon import main; sys.exit(main())"]
 
 
 def _wait_for(pred, timeout=15):
@@ -72,9 +72,9 @@ notifications = false
 ''')
     (tmp_path / "rt-pc").mkdir(mode=0o700)
     (tmp_path / "rt-bob").mkdir(mode=0o700)
-    pc_env = {**os.environ, "MULTIDROP_CONFIG": str(cfg), "XDG_RUNTIME_DIR": str(tmp_path / "rt-pc"),
+    pc_env = {**os.environ, "FINNSHARE_CONFIG": str(cfg), "XDG_RUNTIME_DIR": str(tmp_path / "rt-pc"),
               "XDG_STATE_HOME": str(tmp_path / "pc-xdgstate")}
-    bob_env = {**os.environ, "MULTIDROP_CONFIG": str(tmp_path / "none.toml"),
+    bob_env = {**os.environ, "FINNSHARE_CONFIG": str(tmp_path / "none.toml"),
                "XDG_RUNTIME_DIR": str(tmp_path / "rt-bob"),
                "XDG_DATA_HOME": str(tmp_path / "bob-data")}
     bob_args = ["--alias", "bob", "--port", str(bob_ls), "--multicast-port", str(mc),
@@ -87,7 +87,7 @@ notifications = false
                            env=bob_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                            text=True)
     try:
-        url = tmp_path / "rt-pc" / "multidrop" / "url"     # written once the API is up
+        url = tmp_path / "rt-pc" / "finnshare" / "url"     # written once the API is up
         _wait_for(lambda: url.exists() and _port_open(pc_qs))
         _wait_for(lambda: _port_open(bob_ls) and _port_open(bob_qs))
         yield dict(tmp=tmp_path, pc_env=pc_env, bob_env=bob_env, bob_args=bob_args,
@@ -114,7 +114,7 @@ def test_cli_through_daemon(setup):
     doc.write_bytes(os.urandom(200_000))
     r = _run(CLI + ["send", str(doc), "--to", "bob", "--timeout", "2"], env)
     assert r.returncode == 0
-    assert "(via multidropd)" in r.stdout and "[quickshare]" in r.stdout
+    assert "(via finnshared)" in r.stdout and "[quickshare]" in r.stdout
     assert "Quick Share code" in r.stdout and "sent Bericht.pdf" in r.stdout
     _wait_for(lambda: (tmp / "bob-in" / "Bericht.pdf").exists())
     assert (tmp / "bob-in" / "Bericht.pdf").read_bytes() == doc.read_bytes()
@@ -122,7 +122,7 @@ def test_cli_through_daemon(setup):
     # By address, without --via: tried as LocalSend first.
     r = _run(CLI + ["send", "--text", "hello bob", "--to", "127.0.0.1:" + str(s["bob_qs"]),
                     "--via", "quickshare"], env)
-    assert r.returncode == 0 and "(via multidropd)" in r.stdout
+    assert r.returncode == 0 and "(via finnshared)" in r.stdout
 
     # Errors come back from the daemon's job.
     r = _run(CLI + ["send", "--to", "127.0.0.1:1", "--via", "quickshare", "--text", "x"], env)
@@ -153,7 +153,7 @@ def test_cli_through_daemon(setup):
         recv.kill()
     print(out)
     assert recv.returncode == 0
-    assert "multidropd is running: receiving through it as 'pc'" in out
+    assert "finnshared is running: receiving through it as 'pc'" in out
     assert "accepting 1 item(s) from bob" in out and "received foto.jpg" in out
     assert (tmp / "pc-in" / "foto.jpg").read_bytes() == photo.read_bytes()
 
@@ -174,13 +174,13 @@ def test_cli_through_daemon(setup):
         assert proc.wait(20) == 0
     finally:
         proc.kill()
-    assert "shared by multidropd" in out
+    assert "shared by finnshared" in out
     assert "share stopped (expired" in out and "opened by 127.0.0.1" in out
 
     # --direct bypasses the daemon (here: its ports are taken, so this fails).
     r = _run(CLI + ["--direct", "--port", str(s["pc_ls"]), "receive", "--accept", "all",
                     "--via", "localsend"], env)
-    assert r.returncode == 1 and "(via multidropd)" not in r.stdout
+    assert r.returncode == 1 and "(via finnshared)" not in r.stdout
 
 
 @pytest.fixture

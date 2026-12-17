@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Interop check against the official LocalSend CLI (localsend-cli, v1.18.x).
 
-Drives localsend-cli through a pseudo terminal and multidrop through its CLI.
+Drives localsend-cli through a pseudo terminal and finnshare through its CLI.
 Discovery uses the real LAN (multicast on the default interface); transfers
 go over 127.0.0.1. Usage:
 
-    .venv/bin/python tools/dev/localsend_interop.py ~/multidrop-research/localsend-app/cli/localsend-cli
+    .venv/bin/python tools/dev/localsend_interop.py ~/finnshare-research/localsend-app/cli/localsend-cli
 """
 
 import fcntl
@@ -24,7 +24,7 @@ import termios
 import time
 from pathlib import Path
 
-MULTIDROP = [sys.executable, "-m", "multidrop"]
+FINNSHARE = [sys.executable, "-m", "finnshare"]
 # localsend-cli listens on the interface addresses only, not on 127.0.0.1.
 HOST = None
 ANSI = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]")
@@ -75,8 +75,8 @@ def check(name, ok, detail=""):
     print(f"[{'PASS' if ok else 'FAIL'}] {name} {detail}", flush=True)
 
 
-def multidrop(args, env, timeout=60, background=False):
-    argv = MULTIDROP + ["--alias", "multidrop-interop", "--no-ble",
+def finnshare(args, env, timeout=60, background=False):
+    argv = FINNSHARE + ["--alias", "finnshare-interop", "--no-ble",
                         "--mdns-address", "127.0.0.1"] + args
     if background:
         return subprocess.Popen(argv, env=env, stdout=subprocess.PIPE,
@@ -86,14 +86,14 @@ def multidrop(args, env, timeout=60, background=False):
 
 def main(cli: str) -> int:
     global HOST
-    from multidrop.backends.quickshare.mdns import default_address
+    from finnshare.backends.quickshare.mdns import default_address
     HOST = default_address()
     work = Path(tempfile.mkdtemp(prefix="ls-interop-"))
     ls_in, md_in = work / "ls-in", work / "md-in"
     ls_in.mkdir()
     env_ls = {**os.environ, "XDG_CONFIG_HOME": str(work / "ls-cfg"), "TERM": "xterm"}
     env_md = {**os.environ, "XDG_DATA_HOME": str(work / "md-data"),
-              "MULTIDROP_CONFIG": str(work / "none.toml")}
+              "FINNSHARE_CONFIG": str(work / "none.toml")}
     photo = work / "Urlaub Foto.jpg"
     photo.write_bytes(os.urandom(4_000_000))
     note = work / "note.txt"
@@ -106,8 +106,8 @@ def main(cli: str) -> int:
     ls = Pty(ls_argv, env_ls)
     try:
         ls.expect(r"Ready to accept requests")
-        r = multidrop(["devices", "--via", "localsend", "--timeout", "4"], env_md)
-        check("multidrop devices finds official CLI (LAN multicast)",
+        r = finnshare(["devices", "--via", "localsend", "--timeout", "4"], env_md)
+        check("finnshare devices finds official CLI (LAN multicast)",
               "LS-Official-CLI" in r.stdout, r.stdout.strip().replace("\n", " | "))
 
         # Our fingerprint assumption: SHA-256 over the DER certificate, uppercase.
@@ -115,13 +115,13 @@ def main(cli: str) -> int:
         cert_pem = re.search(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----",
                              pem, re.S).group(0)
         fp = hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert_pem)).hexdigest().upper()
-        info = subprocess.run(["curl", "-sk", f"https://{HOST}:{LS_PORT}/api/localsend/v2/info", "--cert", str(work / "md-data/multidrop/localsend/cert.pem"), "--key", str(work / "md-data/multidrop/localsend/key.pem")],
+        info = subprocess.run(["curl", "-sk", f"https://{HOST}:{LS_PORT}/api/localsend/v2/info", "--cert", str(work / "md-data/finnshare/localsend/cert.pem"), "--key", str(work / "md-data/finnshare/localsend/key.pem")],
                               capture_output=True, text=True).stdout
         check("fingerprint = SHA-256(DER) uppercase", fp in info, info[:200])
 
         # Send by name: discovery + certificate pinning against the announced fingerprint.
         mark = len(ls.text)
-        p = multidrop(["send", str(photo), str(note), "--to", "LS-Official-CLI",
+        p = finnshare(["send", str(photo), str(note), "--to", "LS-Official-CLI",
                        "--via", "localsend", "--timeout", "4"], env_md, background=True)
         ls.expect(r"(?i)accept|\[y/n", start=mark, timeout=30)
         ls.send("y")
@@ -129,48 +129,48 @@ def main(cli: str) -> int:
         ok = (p.returncode == 0 and (ls_in / photo.name).exists()
               and (ls_in / photo.name).read_bytes() == photo.read_bytes()
               and (ls_in / note.name).read_text() == note.read_text())
-        check("multidrop -> official CLI (2 files, by name, pinned TLS)", ok,
+        check("finnshare -> official CLI (2 files, by name, pinned TLS)", ok,
               out.strip().splitlines()[-1] if out.strip() else "")
 
         mark = len(ls.text)
-        r = multidrop(["send", "--text", "Text message äöü", "--to", f"{HOST}:{LS_PORT}",
+        r = finnshare(["send", "--text", "Text message äöü", "--to", f"{HOST}:{LS_PORT}",
                        "--via", "localsend"], env_md)
         try:
             ls.expect(r"Message received\s+Text message äöü", start=mark, timeout=10)
             seen = True
         except TimeoutError:
             seen = False
-        check("multidrop -> official CLI (text message)", r.returncode == 0 and seen,
+        check("finnshare -> official CLI (text message)", r.returncode == 0 and seen,
               f"exit={r.returncode} shown={seen}")
 
         mark = len(ls.text)
-        p = multidrop(["send", str(note), "--to", f"{HOST}:{LS_PORT}", "--via", "localsend"],
+        p = finnshare(["send", str(note), "--to", f"{HOST}:{LS_PORT}", "--via", "localsend"],
                       env_md, background=True)
         ls.expect(r"(?i)accept|\[y/n", start=mark, timeout=30)
         ls.send("n")
         out, _ = p.communicate(timeout=30)
-        check("official CLI declines -> multidrop reports it",
+        check("official CLI declines -> finnshare reports it",
               p.returncode == 1 and "rejected" in out, out.strip().splitlines()[-1])
     finally:
         ls.close()
 
     # -- official CLI sends ---------------------------------------------
-    rcv = multidrop(["--port", str(MD_PORT), "receive", "--via", "localsend",
+    rcv = finnshare(["--port", str(MD_PORT), "receive", "--via", "localsend",
                      "--accept", "all", "--once", "--dir", str(md_in)], env_md, background=True)
     time.sleep(1.5)
     ls = Pty(ls_argv + ["-f", str(photo), "-f", str(note)], env_ls)
     try:
         # Full-screen device list: the first discovered entry is selected.
-        ls.expect(r"\[1\] multidrop-interop", timeout=20)
+        ls.expect(r"\[1\] finnshare-interop", timeout=20)
         ls.send("\r")
         out, _ = rcv.communicate(timeout=60)
         ok = (rcv.returncode == 0 and (md_in / photo.name).read_bytes() == photo.read_bytes()
               and (md_in / note.name).read_text() == note.read_text())
-        check("official CLI -> multidrop (2 files, discovered via multicast)", ok,
+        check("official CLI -> finnshare (2 files, discovered via multicast)", ok,
               " | ".join(out.strip().splitlines()[-3:]))
     except Exception as e:
         rcv.kill()
-        check("official CLI -> multidrop", False, str(e)[-600:])
+        check("official CLI -> finnshare", False, str(e)[-600:])
     finally:
         ls.close()
         if rcv.poll() is None:
