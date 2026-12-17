@@ -33,7 +33,7 @@ def test_service_worker_shell_exists():
         assert path == "./" or (PAGES / path).is_file(), path
 
 
-def test_ci_publishes_every_page_file():
+def test_pre_production_workflow_skips_legacy_pages_publish():
     workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
-    for needed in ("pages/index.html", "pages/*.js", "pages/style.css", "pages/manifest.webmanifest", "pages/icons"):
-        assert needed in workflow, needed
+    for job in ("pages:", "web:", "apt-repo:"):
+        assert f"\n  {job}" not in workflow, job
