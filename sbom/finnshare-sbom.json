@@ -2,9 +2,9 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "name": "FinnShare",
-  "documentNamespace": "https://finnos.invalid/sbom/finnshare-0.1.0",
+  "documentNamespace": "https://github.com/Finn-Technologies/Share/sbom/finnshare-0.1.0",
   "creationInfo": {
-    "created": "2026-12-17T20:08:30Z",
+    "created": "2026-12-17T20:36:32Z",
     "creators": [
       "Tool: finnshare tools/generate-sbom.py"
     ]
@@ -15,9 +15,9 @@
       "version": "0.1.0",
       "license": "GPL-3.0-or-later",
       "type": "application",
-      "upstream": "https://github.com/digitaldanis/multidrop",
+      "upstream": "https://github.com/Finn-Technologies/Share",
       "upstreamCommit": "60119f5d32ae2c68ca755c04776e0d62b6a43489",
-      "downloadLocation": "https://github.com/digitaldanis/multidrop"
+      "downloadLocation": "https://github.com/Finn-Technologies/Share"
     },
     {
       "name": "owly",

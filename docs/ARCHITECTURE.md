@@ -1,196 +1,135 @@
-# FinnShare: architecture
+# FinnShare architecture
 
-Goal: one tool for nearby sharing in both directions with **Quick Share**
-(Android/Samsung), **LocalSend**, **AirDrop** and **AirPlay**, a common service
-and CLI, and native-feeling apps on Linux and Windows. Research notes:
-[RESEARCH.md](RESEARCH.md).
+FinnShare provides nearby file sharing and AirPlay through one daemon, a CLI,
+a web/PWA UI and the native FinnUI dialog `finn-share-ui`.
 
-## Overview
+## Components
 
-```
-                ┌──────────────── user space (no root) ───────────────────────┐
- Desktop app ──►│ finnshared  (asyncio; systemd --user or started by the app)  │
- (GTK, Linux)   │  ├─ core: config, accept policy, transfers, download folder, │
- Tray app ─────►│  │        history, desktop notifications (Linux)            │
- (Windows)      │  ├─ API: HTTP/JSON on a Unix socket (Linux) and the web UI   │
- Web UI, CLI ──►│  │       on 127.0.0.1 (token, Host and Origin checks)        │
-                │  └─ backends (common interface finnshare.core.Backend)      │
-                │      ├─ localsend   UDP multicast + HTTPS                   │
-                │      ├─ quickshare  mDNS (zeroconf) + TCP/UKEY2, BLE wake-up │
-                │      └─ airdrop     HTTPS on awdl0, BLE wake-up              │
-                └───────────────────────────────┬─────────────────────────────┘
-                                                │ pkexec / polkit, fixed argv
-                ┌───────────────────────────────▼─────────────────────────────┐
-                │ root: omdrop-owl's omdrop-discoverable start|stop|status|probe│
-                │   OWL (AWDL in software) on a monitor interface → awdl0      │
-                │   restores Wi-Fi itself after every session                  │
-                └─────────────────────────────────────────────────────────────┘
+- `finnshared` (Python asyncio daemon) owns transfer state, incoming offers,
+  history, paired devices, notifications, the local HTTP/JSON API, the web UI
+  and the browser pairing bridge.
+- `finnshare` (CLI) talks to the running daemon through the local API and
+  falls back to a direct run with `--direct`.
+- Backends implement `finnshare.core.Backend` with `start(on_offer, on_event)`,
+  `stop()`, `discover(timeout)` and `send(...)`. They report
+  `BackendCapabilities` through `/api/status` and CLI `info`.
+- `finn-share-ui` is the Qt 6, C++20 and QML desktop window. It links the MIT
+  FinnUI SDK, talks to the daemon API over the Unix socket and hosts a hidden
+  Qt WebEngine page for Wireweave Internet P2P.
+- The FinnOS Settings page, Quick Settings actions and Finn Files action speak
+  to the daemon API and start `finn-share-ui`. They live in the separate MIT
+  FinnOS integration tree and do not link GPL code.
 
- Linux desktop app, separate engines (own processes, user space):
-   AirPlay screen mirroring → doubletake (-daemonize, JSON socket)
-   AirPlay audio            → pipewire -c (libpipewire-module-raop-discover) + wpctl
-```
+## Daemon API and settings
 
-### Backend interface (`src/finnshare/core.py`)
+The API listens on a user-private Unix socket
+`$XDG_RUNTIME_DIR/finnshare/finnshared.sock` and on 127.0.0.1 with a token in
+`$XDG_RUNTIME_DIR/finnshare/web-token` or the state directory. It checks the
+Host header, Origin and CSRF rules and sets `Cache-Control: no-store`.
 
-Every protocol implements `Backend`:
+Important endpoints:
 
-- `start(on_offer, on_event)`: become visible and accept transfers.
-  `on_offer(IncomingOffer) -> set[file_id]` decides (dialog, auto-accept, PIN …).
-- `discover(timeout) -> list[Device]`
-- `send(device, paths, on_event)`
-- `stop()`
+- `GET /api/status`, `GET /api/capabilities`
+- `GET /api/settings`, `PATCH /api/settings`
+- `GET /api/diagnostics`, `DELETE /api/history`
+- `GET/POST/DELETE /api/paired`
+- `GET /api/devices`, `GET /api/offers`, `POST /api/offer/...`
+- `POST /api/send`, `GET /api/jobs`, `POST /api/job/...`
+- AirPlay sender and receiver endpoints
+- browser bridge endpoints under `/api/bridge/` and `/pair`
 
-Protocol-independent rules live in the core: `IncomingFileWriter` writes to
-`*.part`, checks announced size and SHA-256, prevents path traversal
-(`safe_relative_path`), never overwrites and renames only at the end – the same
-safety rules for AirDrop, Quick Share and LocalSend.
+The daemon is the only writer for `~/.config/finnshare/config.toml`.
+`PATCH /api/settings` validates the fields, writes atomically and restarts only
+the backends affected by the change. Active transfers block conflicting
+changes.
 
-### Service and front ends
+V1 settings include `enabled`, `visible_at_lock_screen`,
+`background_receive`, `start_at_login`, `internet_p2p`, `browser_download_qr`,
+`relay_fallback` (`ask`, `never`, `paired`), `auto_accept_paired` (off by
+default, cryptographic fingerprints only), `open_download_after_transfer` and
+history persistence. `GET /api/diagnostics` returns redacted JSON and a text
+`report` without keys, tokens, pairing codes, paths or file names.
 
-- `finnshared` (`src/finnshare/daemon/`): `service.py` (offers, jobs, events,
-  devices kept for 90 s across scans), `api.py` (HTTP API), `notify.py` (D-Bus
-  notifications with Accept/Decline), `web/` (browser UI).
-- The CLI talks to a running `finnshared` (`cli_daemon.py`) or runs the
-  backends itself (`--direct`).
-- **Linux desktop app** (`desktop.py`): GTK 4/libadwaita under the system Python
-  (stdlib + gi only), a StatusNotifierItem with dbusmenu in the top bar, device
-  bubbles with drag and drop, AirDrop sessions, AirPlay mirroring and audio.
-  Fallbacks for GTK ≥ 4.6 / libadwaita ≥ 1.1.
-- **Windows app** (`windows.py`): the service on a thread, a pystray tray icon,
-  the web UI in its own window (`win_window.py`, Edge WebView2 via pywebview;
-  the page gets settings, AirPlay audio and a first-start welcome through
-  `window.pywebview.api`; browser as fallback), Windows notifications for incoming offers.
-  `winshell.py`: per-user autostart (HKCU Run key) and the Explorer "Send to"
-  shortcut; a second start with files hands them to the running instance
-  (`/api/selection`), where the UI sends them on a click. The CLI reaches the
-  service over 127.0.0.1 with the token (no Unix socket on Windows).
-  AirPlay audio: `raop.py` speaks RAOP (AirPlay 1) itself, `win_audio.py`
-  records the default output with WASAPI loopback (window or tray *Play audio
-  on*). Screen mirroring: `win_mirror.py` runs doubletake's Windows build
-  (`packaging/windows/doubletake/windows-support.patch`: d3d11 desktop capture,
-  Quick Sync/AMF/NVENC/Media Foundation encoders, WASAPI loopback audio) from
-  `{app}\mirror` with a private, trimmed GStreamer
-  (`packaging/windows/make_mirror_pack.py`). Python has no AF_UNIX on Windows,
-  so doubletake listens on loopback TCP and publishes address and token in an
-  owner-only control file; every request carries the token. Built into `FinnShare.exe` with PyInstaller by GitHub Actions, and into
-  the per-user installer `FinnShare-Setup.exe` with Inno Setup
-  (`packaging/windows/finnshare.iss`, checked by `test-installer.ps1`).
-- Configuration: `~/.config/finnshare/config.toml`; downloads to
-  `~/Downloads/finnshare`; keys and identities under
-  `~/.local/share/finnshare/<protocol>/` (mode 0600).
+## Backends
 
-### Quick Share discovery details
+### LocalSend
 
-- The service announces `_FC9F5ED42C8A._tcp` only on a real network address,
-  waits while Wi-Fi reconnects and re-announces when the address changes.
-- A long-lived browser on the announcement socket hears phones between scans
-  (some phones answer only when a router's mDNS gateway asks).
-- Queries are additionally answered by unicast, and one-shot queries from
-  mDNS gateways get RFC 6762 §6.7 legacy-unicast answers (same id, question
-  repeated, TTL ≤ 10 s); the service re-announces when a phone starts searching.
-- Samsung phones ignore the BLE wake-up, so sending to them uses the QR-code
-  flow (the phone scans, then advertises a token from the code).
+Protocol v2.2 over UDP multicast and HTTPS, with mDNS discovery, `.part`
+writes, announced-size checks and SHA-256 verification. It stays the LAN
+fallback.
 
-## Language: Python 3.11+ (asyncio)
+### Quick Share
 
-- Templates and specs are Python or language-neutral: opendrop (GPL-3),
-  omdrop-plugin (MIT), NearDrop's Quick Share spec (Unlicense).
-- Everything installs without root as wheels: `aiohttp`, `cryptography`,
-  `protobuf`, `zeroconf`, `dbus-fast` (Linux only).
-- Python is fast enough here: AirDrop over OWL ≈ 0.5–1.3 MB/s, LAN transfers
-  tens of MB/s.
-- OWL stays C and runs as a separate program from the omdrop-owl package.
+The baseline from MultiDrop uses mDNS/zeroconf, TCP/UKEY2, BLE wake-up and a
+QR flow. An optional separate Rust bridge process
+(`tools/rqs-bridge`, pinned open-quickshare v0.21.0) can be enabled with
+`quickshare.engine = "rqs"` or `"auto"`. The baseline remains the default and
+fallback until real-device comparisons pass.
 
-License: **GPL-3.0-or-later** – code from opendrop (GPL-3) and omdrop-plugin
-(MIT) can be used; GPL-2.0-only tools are only ever run as separate programs.
+### AirDrop
 
-## Upstream
+`airdrop_radio.py` drives Owly v0.5.0 through
+`/usr/lib/omdrop/omdrop-discoverable` when present or through the native `owly`
+CLI. `airdrop_policy.py` reads `owly doctor --json` or a probe and classifies
+the radio mode: shared, concurrent, exclusive or active-monitor. It explains
+whether Wi-Fi stays connected and marks concurrent mode experimental.
+`finnshare airdrop doctor [--json]` is read-only. The GUI never forces
+`--switch-channel`; only shared mode can request a channel switch when the
+access point is outside channels 6, 44 and 149.
 
-| Upstream | Use |
-|---|---|
-| LocalSend protocol | own implementation from the specification |
-| NearDrop `PROTOCOL.md` + `.proto` | `.proto` files (Unlicense), generated `_pb2.py`, own implementation |
-| rquickshare | reference (BLE wake-up, re-announce, edge cases) |
-| omdrop-plugin | basis of the AirDrop backend (MIT, attributed) |
-| opendrop | reference for sending via AirDrop |
-| omdrop-owl | radio backend contract `omdrop-discoverable start/stop/status/peers/probe`, used as installed |
-| doubletake | AirPlay mirroring engine, driven over its daemon socket; Windows build from a patch in `packaging/windows/doubletake/` |
+### AirPlay
 
-## Privileged part (AWDL), kept separate
+Send runs doubletake v0.5.0 as a separate process and uses PipeWire RAOP for
+audio. Receive uses `airplay_receiver.py` with one active profile at a time:
+UxPlay 1.73.7 for screen mirroring and audio, or Shairport Sync for audio only.
+The profiles conflict on ports, so the manager never starts both.
 
-- The **only** root component is omdrop-owl's helper at a fixed path, reached
-  through its polkit action; it takes fixed commands only.
-- The service speaks AirDrop itself (HTTPS on `awdl0`) as a normal user.
-- AWDL shares the station's channel (6, 44 or 149). With `--switch-channel`,
-  `wifi_channel.py` moves to the same network's access point on such a channel
-  for the session (temporary NetworkManager profile with band/channel/BSSID
-  pinned) after starting a `systemd-run --user` safety timer that restores the
-  original profile even if FinnShare dies.
+## Native UI and Wireweave
 
-## Code layout
+`finn-share-ui` has Share and AirPlay modes, a file picker and drag-and-drop,
+grouped devices, transfer progress, cancel, incoming-offer windows, relay
+consent, Quick Share QR, browser-download QR/PIN and AirPlay controls. A
+single-instance socket at `$XDG_RUNTIME_DIR/finnshare/ui.sock` sends later
+activations to the running process. Closing the window leaves the daemon and
+active transfers running.
 
-```
-src/finnshare/
-  core.py                 Device, IncomingOffer, Backend ABC, safe file writer
-  config.py               TOML configuration
-  cli.py, cli_daemon.py   finnshare devices|send|receive|share|info|ui|airdrop
-  daemon/                 finnshared: service.py, api.py, client.py, notify.py, web/
-  desktop.py              Linux desktop app (GTK 4, tray, AirDrop, AirPlay)
-  windows.py              Windows app (service, tray icon)
-  win_window.py           Windows app window (WebView2) and its desktop API
-  winshell.py             Windows autostart and Explorer "Send to"
-  raop.py, win_audio.py   AirPlay audio sender (RAOP) and Windows loopback capture
-  airdrop_radio.py        timed AirDrop sessions with omdrop-owl
-  wifi_channel.py         temporary Wi-Fi channel move for AirDrop
-  airplay_scan.py         AirPlay receiver capabilities from mDNS (features bits)
-  backends/localsend/     identity, protocol, discovery, server, client, webshare
-  backends/quickshare/    proto/pb, crypto (UKEY2, SecureMessage), frames,
-                          connection, inbound, outbound, mdns, ble, qr
-  backends/airdrop/       server, client, archive, http, mdns, ble
-tools/
-  install-desktop.sh      Linux install (venv, launcher, autostart, file managers)
-  fetch-doubletake.sh     pinned doubletake download (SHA-256) or source build
-  build-omdrop-owl.sh     omdrop-owl .deb without root
-  dev/                    gen_proto.sh, rquickshare/LocalSend interop, UI smoke test,
-                          Windows click test (win_click_test.py, run_on_hidden_desktop.py)
-data/                     systemd user unit
-packaging/windows/        PyInstaller entry point, Inno Setup installer and its test
-tests/                    unit, loopback, interop and CLI tests
-```
+Internet P2P uses an invisible local `QWebEngineView` page
+(`pages/native-wire.html`) with Wireweave 0.3.64 and locally bundled
+`nostr-tools`, `xstate` and `qrcode-generator`. The QWebChannel bridge is
+limited to status, pairing, file metadata, opaque file ids, chunks up to
+256 KiB, accept/decline and relay consent. JavaScript cannot run shell
+commands or choose arbitrary URLs or local paths. Receive writes chunks
+through native C++ into `.part` files with unique names and SHA-256. Direct
+WebRTC is preferred; relay fallback asks for consent according to
+`relay_fallback`.
 
+## Browser bridge
 
-## FinnShare additions (fork)
+The browser sends a pairing request with a single-use 6-digit code (2 minute
+TTL, rate-limited). The local user approves or declines in the CLI or UI. The
+bridge issues a short-lived token (default 10 minutes) that can list devices,
+upload files to send and poll its own jobs. It cannot request local paths or
+raw protocol actions. Loopback origins are allowed by default; other origins
+must be listed in `daemon.bridge_origins`.
 
-- **Backend capabilities**: every backend declares `BackendCapabilities`
-  (protocol, discover/send/receive files/audio/video, transports, LAN/hardware/
-  pairing requirements, limitations, stability). Exposed via `/api/status`
-  and `finnshare info`; daemon emits `backend_started`, `backend_error`,
-  `backend_stopped`. AirPlay sender/receiver directions are separate entries.
-- **Device identity**: `device_groups()` only merges entries with the same
-  display name *and* same address (verifiable endpoint); same name on
-  different addresses stays separate.
-- **AirDrop / Owly adapter** (`airdrop_radio.py`, `airdrop_policy.py`):
-  Owly v0.5.0 via omdrop-discoverable helper or native `owly radio up`;
-  read-only diagnostics combine probe + `owly doctor --json`, classify
-  hardware support and radio mode, flag concurrent mode as experimental.
-  `finnshare airdrop doctor` and GUI "AirDrop-Diagnose" are read-only.
-  The desktop app never forces `--switch-channel`; the CLI only creates a
-  `WifiPin` when the detected mode is `shared` and the AP channel requires it.
-  `nmcli` runs with `LC_ALL=C` only in the child process.
-- **AirPlay receiver manager** (`airplay_receiver.py`): profiles `mirror`
-  (UxPlay 1.73.7) and `audio` (Shairport Sync); at most one active profile,
-  explicit start/stop only, separate process, service name from alias.
-- **Pinned engines / SBOM**: `packaging/engines.toml`, `tools/generate-sbom.py`,
-  `docs/LICENSE-INVENTORY.md`, `sbom/finnshare-sbom.json`.
+## Paths and service
 
-- **Quick Share rqs_lib bridge**: optional `quickshare.engine = "rqs"|"auto"`
-  runs `finnshare-rqs-bridge` (Rust, open-quickshare v0.21.0 `rqs_lib`) as a
-  JSON-lines subprocess (`backends/quickshare_rqs.py`); baseline stays default.
-- **Browser pairing bridge** (`bridge.py`, `/pair` page, `finnshare pair`):
-  single-use 6-digit code (2 min, rate-limited) → pending request → explicit
-  local allow/deny → in-memory session token (default 10 min). Bridge endpoints
-  are scoped to device list, multipart file upload send and own job status;
-  `X-FinnShare-Bridge` header, Host/Origin checks, configurable
-  `daemon.bridge_origins`, no local path access. `/pair` page and web UI panel
-  are served locally; admin endpoints require the normal daemon token.
+- Config: `~/.config/finnshare/config.toml`
+- State and keys: `~/.local/share/finnshare/`
+- Runtime socket and activation socket: `$XDG_RUNTIME_DIR/finnshare/`
+- Downloads: `~/Downloads/finnshare`
+- Legacy `MULTIDROP_CONFIG` is still read as a fallback
+- Systemd user unit: `data/systemd/finnshared.service` and the hardened copy
+  in the MIT integration tree
+
+## Security model
+
+Incoming files go to `*.part`, are checked for announced size and SHA-256 and
+are renamed atomically. Existing files are never overwritten. Path traversal,
+absolute paths, `..`, control characters and Windows device names are
+sanitized. Nothing is opened or executed automatically. The local API uses a
+0700 Unix socket and a 0600 token. Incoming offers need explicit approval;
+auto-accept is off by default and only available for cryptographically paired
+peers. Locked-screen and background-disabled offers are rejected with a
+reason. External engines run as separate processes; the core keeps
+confirmation, download folder and security policy.

@@ -1,58 +1,59 @@
-# FinnShare – Hardware-Test-Report
+# FinnShare hardware test report
 
-Alle Einträge stehen auf **NOT RUN – awaiting user hardware validation**,
-bis der Nutzer die Tests aus `docs/HARDWARE-TESTS.md` durchführt und
-Ergebnisse zurückmeldet. Der Entwicklungsagent hat keinen physischen Zugriff
-auf Apple-, Android- oder Windows-Geräte.
+Every physical-device row stays at `NOT RUN - awaiting user hardware
+validation` until someone runs `docs/HARDWARE-TESTS.md` and reports the
+result. The development agent has no physical access to Apple, Android or
+Windows devices.
 
-| Test | Status | Gerät/Hardware | Ergebnis |
+| Test | Status | Device or hardware | Result |
 |---|---|---|---|
-| WLAN-Chipsatz identifizieren | NOT RUN – awaiting user | noch unbekannt (`lspci -nnk`, `lsusb`, `iw`) | Nutzer führt Diagnose aus |
-| `finnshare airdrop doctor` (read-only) | NOT RUN – awaiting user | Ziel-Hardware | Nutzer führt Befehl aus |
-| AirDrop iPad → FinnOS | NOT RUN – awaiting user | iPad Air (M3) | Nutzer führt Test A aus |
-| AirDrop FinnOS → iPad | NOT RUN – awaiting user | iPad Air (M3) | Nutzer führt Test B aus |
-| AirDrop + normales WLAN (Shared/Concurrent) | NOT RUN – awaiting user | WLAN-Chipsatz noch zu identifizieren | Nutzer führt Test C aus |
-| AirDrop große Datei (50–200 MB) | NOT RUN – awaiting user | iPad Air (M3) | Nutzer führt Test D aus |
-| AirDrop RTL8922AE Concurrent (Discovery) | NOT RUN – awaiting user | Lenovo Yoga 7 16AGP11 / `rtw89_8922ae` (Referenzprofil) | nur falls Hardware vorhanden |
-| AirDrop RTL8922AE Concurrent (Transfer beide Richtungen) | NOT RUN – awaiting user / **unresolved im Issue** | RTL8922AE | bleibt experimentell, bis PASS |
-| LocalSend ↔ FinnShare (Android/iOS/Windows/Linux) | NOT RUN – awaiting user | diverse | Nutzer führt Tests aus |
-| Quick Share ↔ FinnShare (Pixel/Xiaomi/Samsung/Windows 11) | NOT RUN – awaiting user | diverse | Nutzer führt Tests aus |
-| FinnShare ↔ FinnShare (LAN, 1 GB, Ordner, Unicode) | NOT RUN – awaiting user | zwei Linux-Rechner | Nutzer führt Tests aus |
-| AirPlay senden (Apple TV / AirPlay-Empfänger) | NOT RUN – awaiting user | Apple TV / Drittanbieter | Nutzer führt Tests aus |
-| AirPlay empfangen (iPhone/iPad/Mac → FinnOS, UxPlay) | NOT RUN – awaiting user | iPad Air (M3), UxPlay 1.73.7 | Nutzer führt Tests aus |
-| AirPlay Audio-only empfangen (Shairport Sync) | NOT RUN – awaiting user | iPad/Mac, Shairport Sync | Nutzer führt Tests aus |
-| Browser ↔ Browser (Chrome/Edge/Firefox/Safari) | NOT RUN – awaiting user | Desktop + Mobil | Nutzer führt Tests aus |
-| Browser ↔ FinnShare Bridge (Pairing, Upload-Send) | Implementiert; Hardware-/Browser-Smoke-Test NOT RUN – awaiting user | lokaler Browser | Unit-/API-Tests PASS; manueller Browser-Test ausstehend |
+| Identify Wi-Fi chipset | NOT RUN - awaiting user | unknown (`lspci -nnk`, `lsusb`, `iw`) | user runs the diagnostic |
+| `finnshare airdrop doctor` (read-only) | NOT RUN - awaiting user | target hardware | user runs the command |
+| AirDrop iPad to FinnOS | NOT RUN - awaiting user | iPad Air (M3) | user runs test A |
+| AirDrop FinnOS to iPad | NOT RUN - awaiting user | iPad Air (M3) | user runs test B |
+| AirDrop with normal Wi-Fi (shared/concurrent) | NOT RUN - awaiting user | Wi-Fi chipset unknown | user runs test C |
+| AirDrop large file (50 to 200 MB) | NOT RUN - awaiting user | iPad Air (M3) | user runs test D |
+| AirDrop RTL8922AE concurrent (discovery) | NOT RUN - awaiting user | Lenovo Yoga 7 16AGP11 / `rtw89_8922ae` reference profile | only if hardware is available |
+| AirDrop RTL8922AE concurrent (transfer both directions) | NOT RUN - awaiting user / unresolved in issue | RTL8922AE | stays experimental until PASS |
+| LocalSend with FinnShare (Android, iOS, Windows, Linux) | NOT RUN - awaiting user | various | user runs the tests |
+| Quick Share with FinnShare (Pixel, Xiaomi, Samsung, Windows 11) | NOT RUN - awaiting user | various | user runs the tests |
+| FinnShare to FinnShare (LAN, 1 GB, folder, Unicode) | NOT RUN - awaiting user | two Linux machines | user runs the tests |
+| AirPlay send (Apple TV or AirPlay receiver) | NOT RUN - awaiting user | Apple TV or third-party receiver | user runs the tests |
+| AirPlay receive (iPhone, iPad or Mac to FinnOS, UxPlay) | NOT RUN - awaiting user | iPad Air (M3), UxPlay 1.73.7 | user runs the tests |
+| AirPlay audio-only receive (Shairport Sync) | NOT RUN - awaiting user | iPad or Mac, Shairport Sync | user runs the tests |
+| Browser to browser (Chrome, Edge, Firefox, Safari) | NOT RUN - awaiting user | desktop and mobile | user runs the tests |
+| Browser to FinnShare bridge (pairing, upload send) | implemented; browser smoke test NOT RUN - awaiting user | local browser | unit and API tests PASS; manual browser test open |
 
-## V1-Systemintegration und native UI (VM-Tests, keine Gerätehardware)
+## V1 system integration and native UI (VM tests, no device hardware)
 
-Diese Tests liefen in der libvirt-VM `finnos` (Ultramarine, Wayland/FinnOS-
-Session, Ethernet `enp2s0`, kein WLAN/AWDL, kein Bluetooth). Sie belegen die
-Systemintegration, ersetzen aber keine echten Geräte- oder Funk-Tests.
+These tests ran in the libvirt VM `finnos` (Ultramarine, Wayland FinOS
+session, Ethernet `enp2s0`, no Wi-Fi/AWDL, no Bluetooth). They show that the
+system integration works, but they do not replace device or radio tests.
 
-| Test | Status | Ergebnis / Umgebung |
+| Test | Status | Result and environment |
 |---|---|---|
-| Settings → FinnShare über Daemon-API (Save, Alias, `enabled`, `background_receive`, `start_at_login`, History löschen, Paired CRUD) | PASS | Werte persistiert, betroffene Backends neu gestartet, `systemctl --user` enabled/disabled |
-| Diagnosebericht (redigiert) + Export in `~/Downloads/finnshare-diagnostics.txt` | PASS | Textbericht ohne Pfade/Dateinamen/Geheimnisse über UI-Button exportiert |
-| AirDrop-Hardwarestatus in Settings | PASS (VM) | read-only Check meldet auf Ethernet-Hardware `unsupported`; Schalter bleibt aus |
-| Quick Settings: „Share“ (Symbol-Icon) und „AirPlay“ | PASS | Beide Aktionen starten bzw. aktivieren `finn-share-ui` im richtigen Modus |
-| Single-Instance-Aktivierung (Quick Settings/Files/CLI) | PASS | Zweiter Aufruf beendet sich mit Code 0, ein UI-Prozess wechselt Modus und übernimmt Dateipfade |
-| Natives Teilen-Fenster (FinnUI-Glasfenster, Dateien, Geräte, Fortschritt) | PASS | Fenster 720×640, Symbol im Header, Dateiübergabe mit Unicode/mehreren Dateien |
-| Incoming Offer → natives Offer-Fenster (Daemon-Aktivierung) | PASS | `finnshared` startet `finn-share-ui --offer <id>` als Kindprozess (PPID geprüft); Annehmen schreibt Datei in Empfangsordner; Ablehnen beendet Offer-only-Prozess sauber; kein Main-Fenster im Offer-only-Modus |
-| Quick Share QR-Fallback im nativen UI | PASS | QR vollständig sichtbar, Job startet; Abbrechen beendet Job (`job_cancelled`) |
-| Browser-Download-QR/PIN und Browser-Pairing | PASS (API/UI-Panel) | bestehende Bridge-API; manueller Browser-Smoke bleibt unten `NOT RUN` |
-| Internet-P2P-Transport (versteckte WebEngine, lokale Bundles) | PASS (Bridge) | Wireweave lädt, verbindet 3–5 Nostr-Relays, keine CDN-Imports; `wire-transport.json` geschrieben |
-| Wireweave Zwei-Geräte-Pairing/WebRTC/Relay-Transfer | NOT TESTED | nur ein VM-Gerät; physischer Zweit-PC/-Browser nötig |
-| AirPlay-Modus UI (Sende-/Empfangsstatus, UxPlay/Shairport/doubletake/RAOP) | PASS (UI) | getrennte Richtungen, nicht installierte Engines klar angezeigt; echte Wiedergabe `NOT RUN` |
-| AirPlay echte Spiegelung/Audio (Apple TV, iPhone/iPad) | NOT RUN | awaiting user hardware |
-| Finn Files „Share with FinnShare“ | PASS (VM) | Rechtsklick-Kontextmenü zeigt die Aktion; Klick öffnet `finn-share-ui --share /home/finn/Downloads/offer-test.txt`. Zuvor behobener Startfehler: Session-`QT_STYLE_OVERRIDE=finn` ließ `QtQuick.Controls` ein QML-Modul `finn` suchen; `FinnQmlApp::configureEnvironment` entfernt die Variable für QML-Apps (Regressionstest in `tests/test_qml_app_dialogs.py`). |
-| Lizenz-/SBOM-Update (FinnUI, Qt, Wireweave/npm-Bundles, Symbol) | PASS | `docs/LICENSE-INVENTORY.md`, `sbom/finnshare-sbom.json`, `THIRD_PARTY_NOTICES.md` |
+| Settings -> FinnShare over the daemon API (save, alias, `enabled`, `background_receive`, `start_at_login`, clear history, paired CRUD) | PASS | values persisted, affected backends restarted, `systemctl --user` enabled and disabled |
+| Diagnostics report (redacted) and export to `~/Downloads/finnshare-diagnostics.txt` | PASS | text report without paths, file names or secrets exported through the UI button |
+| AirDrop hardware status in Settings | PASS (VM) | read-only check reports `unsupported` on Ethernet hardware; toggle stays off |
+| Quick Settings: Share (symbol icon) and AirPlay | PASS | both actions start or activate `finn-share-ui` in the correct mode |
+| Single-instance activation (Quick Settings, Files, CLI) | PASS | second invocation exits with code 0; one UI process switches mode and receives file paths |
+| Native share window (FinnUI glass window, files, devices, progress) | PASS | window 720x640, symbol in the header, Unicode and multi-file transfer |
+| Incoming offer to native offer window (daemon activation) | PASS | `finnshared` starts `finn-share-ui --offer <id>` as a child process (PPID checked); accept writes the file to the download folder; decline closes the offer-only process; no main window in offer-only mode |
+| Quick Share QR fallback in the native UI | PASS | QR fully visible, job starts; cancel ends the job (`job_cancelled`) |
+| Browser download QR/PIN and browser pairing | PASS (API and UI panel) | existing bridge API; manual browser smoke test remains NOT RUN below |
+| Internet P2P transport (hidden WebEngine, local bundles) | PASS (bridge) | Wireweave loads, connects 3 to 5 Nostr relays, no CDN imports; writes `wire-transport.json` |
+| Wireweave two-device pairing, WebRTC and relay transfer | NOT TESTED | single VM device; a second physical machine or browser is needed |
+| AirPlay mode UI (send and receive status, UxPlay, Shairport, doubletake, RAOP) | PASS (UI) | separate directions, missing engines shown clearly; real playback NOT RUN |
+| AirPlay real mirroring and audio (Apple TV, iPhone, iPad) | NOT RUN | awaiting user hardware |
+| Finn Files "Share with FinnShare" | PASS (VM) | context menu shows the action; clicking it opens `finn-share-ui --share /home/finn/Downloads/offer-test.txt`. Earlier start failure fixed: session `QT_STYLE_OVERRIDE=finn` made `QtQuick.Controls` look for a QML module `finn`; `FinnQmlApp::configureEnvironment` removes the variable for QML apps (regression test in `tests/test_qml_app_dialogs.py`) |
+| License and SBOM update (FinnUI, Qt, Wireweave and npm bundles, symbol) | PASS | `docs/LICENSE-INVENTORY.md`, `sbom/finnshare-sbom.json`, `THIRD_PARTY_NOTICES.md` |
 
-## Automatisierte Tests (nicht Hardware)
+## Automated tests (not hardware)
 
-Loopback-, Unit-, Mock- und CI-Tests ersetzen **keine** Hardwarevalidierung.
-Automatisierter Stand (17.12.2026): `262 passed, 8 skipped`; `compileall` ok;
-FinnOS `tests/test_settings_pages.py` 17 Tests ok und
-`tests/test_qml_app_dialogs.py` 2 Tests ok; CMake-Builds von
-`finn-share-ui`, `finn-settings` und `finn-shell` in der VM ok; CLI-/Daemon-
-Smoke ok. Details: `../PLAN.md`, `AUDIT.md`.
+Loopback, unit, mock and CI tests do not replace hardware validation. Status
+on 2026-12-17: `262 passed, 8 skipped`; `compileall` ok. In the FinnOS test
+tree, `tests/test_settings_pages.py` passed 17 tests and
+`tests/test_qml_app_dialogs.py` passed 2 tests. CMake builds of
+`finn-share-ui`, `finn-settings`, `finn-files` and `finn-shell` succeeded in
+the VM, and CLI and daemon smoke tests passed. Details are in `PLAN.md` and
+`AUDIT.md`.

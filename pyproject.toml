@@ -39,10 +39,10 @@ windows = ["pystray>=0.19", "pillow>=10", "soundcard>=0.4.3; sys_platform == 'wi
            "pywebview>=5.0; sys_platform == 'win32'"]
 
 [project.urls]
-Homepage = "https://digitaldanis.github.io/multidrop/"
-Repository = "https://github.com/digitaldanis/multidrop"
-Issues = "https://github.com/digitaldanis/multidrop/issues"
-Changelog = "https://github.com/digitaldanis/multidrop/releases"
+Homepage = "https://github.com/Finn-Technologies/Share"
+Repository = "https://github.com/Finn-Technologies/Share"
+Issues = "https://github.com/Finn-Technologies/Share/issues"
+Changelog = "https://github.com/Finn-Technologies/Share/releases"
 
 [project.scripts]
 finnshare = "finnshare.cli:main"

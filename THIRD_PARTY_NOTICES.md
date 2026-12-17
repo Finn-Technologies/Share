@@ -8,7 +8,7 @@ notices are retained. It contains or builds on the following third-party work.
 
 ## Included in this repository
 
-### omdrop-plugin (MIT) – AirDrop backend
+### omdrop-plugin (MIT): AirDrop backend
 
 The AirDrop receiver/sender in `src/finnshare/backends/airdrop/` is based on
 [omdrop-plugin](https://github.com/brentkearney/omdrop-plugin).
@@ -37,7 +37,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### NearDrop (Unlicense) and Google (Apache-2.0) – Quick Share protocol definitions
+### NearDrop (Unlicense) and Google (Apache-2.0): Quick Share protocol definitions
 
 The `.proto` files in `src/finnshare/backends/quickshare/proto/` were collected by
 [NearDrop](https://github.com/grishka/NearDrop) (Unlicense, see
@@ -46,7 +46,7 @@ The `.proto` files in `src/finnshare/backends/quickshare/proto/` were collected 
 (<https://www.apache.org/licenses/LICENSE-2.0>). The generated `pb/*_pb2.py`
 files are derived from them.
 
-### wireweave (MIT) – web and native P2P transport
+### wireweave (MIT): web and native P2P transport
 
 The web edition and the hidden native transport in `finn-share-ui` use
 [wireweave](https://github.com/AnEntrypoint/wireweave) **0.3.64**, source
@@ -64,19 +64,19 @@ Copyright (c) 2026 AnEntrypoint
 The browser and native pages load locally bundled copies of the following
 packages; there are no runtime CDN/`esm.sh` imports:
 
-- **nostr-tools 2.25.2** (MIT) – `pages/vendor/nostr-tools.js`
-- **xstate 5.33.3** (MIT) – `pages/vendor/xstate.js`
-- **qrcode-generator 1.4.4** (MIT) – `pages/vendor/qrcode-generator.js`
+- **nostr-tools 2.25.2** (MIT): `pages/vendor/nostr-tools.js`
+- **xstate 5.33.3** (MIT): `pages/vendor/xstate.js`
+- **qrcode-generator 1.4.4** (MIT): `pages/vendor/qrcode-generator.js`
 
-### FinnUI (MIT) – linked into `finn-share-ui`
+### FinnUI (MIT): linked into `finn-share-ui`
 
 The visible native FinnShare dialog is built with the FinnOS FinnUI QML/SDK
 library, which is MIT-licensed by the FinnOS contributors. FinnUI is linked as
 a permissive library into the GPL-3.0-or-later `finn-share-ui` executable; the
 combined executable is offered under GPL-3.0-or-later, while FinnUI keeps its
 own MIT license and copyright notice (`src/ui` in the FinnOS repository). The
-MIT bridge files in `../finnos-integration/` remain a separate process-boundary
-integration and contain no GPL code.
+MIT integration files remain a separate process-boundary integration tree and
+contain no GPL code.
 
 ### Qt 6 and Qt WebEngine (system libraries)
 
@@ -94,12 +94,12 @@ this repository; distributions provide their license texts.
 
 ## Separate programs (not included, run as their own processes)
 
-- [omdrop-owl](https://github.com/t4t5/omdrop-owl) / [OWL](https://github.com/seemoo-lab/owl)
-  (GPL-3.0-or-later; omdrop-awdl tools GPL-2.0-only) – AirDrop radio helper,
-  installed by the user.
-- [doubletake](https://github.com/omarroth/doubletake) (LGPL-3.0-or-later) –
+- [Owly](https://github.com/t4t5/owly) v0.5.0 (MIT) is the AirDrop/AWDL radio
+  service, installed by the user. The optional omdrop help contract and the
+  earlier OWL-based helper are separate programs and are not bundled.
+- [doubletake](https://github.com/omarroth/doubletake) (LGPL-3.0-or-later):
   AirPlay mirroring, downloaded by `tools/fetch-doubletake.sh`.
-- PipeWire (MIT) – AirPlay audio via `libpipewire-module-raop-discover`.
+- PipeWire (MIT): AirPlay audio via `libpipewire-module-raop-discover`.
 
 ## Bundled in FinnShare.exe (Windows build)
 
@@ -145,7 +145,7 @@ Samsung Electronics. FinnShare is not affiliated with or endorsed by them.
 ## FinnShare additions (pinned versions in `packaging/engines.toml`)
 
 - [Owly](https://github.com/t4t5/owly) v0.5.0, commit
-  `9d4b0fe23ba0625922eb500115093a0d738da749` – MIT License. Used as a
+  `9d4b0fe23ba0625922eb500115093a0d738da749`: MIT License. Used as a
   separately installed radio service/CLI (`owlyd`, `owly`, optional omdrop
   hooks); FinnShare drives it via documented CLI/helper contracts and does not
   embed its source.
@@ -174,20 +174,20 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-- [doubletake](https://github.com/omarroth/doubletake) v0.5.0 (`e18f85d`) –
+- [doubletake](https://github.com/omarroth/doubletake) v0.5.0 (`e18f85d`):
   separate AirPlay sender process (download via `tools/fetch-doubletake.sh`);
-  LGPL-3.0-or-later / repository also carries GPL-3.0 terms – review per
+  LGPL-3.0-or-later / repository also carries GPL-3.0 terms: review per
   release. v0.7.0 is a review candidate, not adopted without device tests.
-- [UxPlay](https://github.com/FDH2/UxPlay) v1.73.7 – GPL-3.0; separate AirPlay
+- [UxPlay](https://github.com/FDH2/UxPlay) v1.73.7: GPL-3.0; separate AirPlay
   receiver process, not bundled.
-- [Shairport Sync](https://github.com/mikebrady/shairport-sync) 5.8.2 –
+- [Shairport Sync](https://github.com/mikebrady/shairport-sync) 5.8.2:
   optional separate audio-only receiver; mixed open-source licenses, check
   distribution package notices.
 - [open-quickshare](https://github.com/ignotusbucius/open-quickshare) v0.21.0
-  (`112495ebb0dc`) – GPL-3.0; evaluation candidate (`rqs_lib`), not integrated
+  (`112495ebb0dc`): GPL-3.0; evaluation candidate (`rqs_lib`), not integrated
   or enabled yet.
 - [LocalSend protocol](https://github.com/localsend/protocol) v2.2
-  (`62bd3406ec80`) – reference specification; LocalSend app is Apache-2.0.
+  (`62bd3406ec80`): reference specification; LocalSend app is Apache-2.0.
 
 Generated license inventory: `docs/LICENSE-INVENTORY.md`; SBOM:
 `sbom/finnshare-sbom.json` (`tools/generate-sbom.py`).

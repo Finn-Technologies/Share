@@ -1,3 +1,7 @@
+> Historical research notes from October 2026. The current AirDrop
+> implementation uses Owly v0.5.0; omdrop-owl appears here as the earlier
+> candidate that was evaluated at the time.
+
 # Research: upstream projects and protocols
 
 Collected October 2026. Upstream sources were read as shallow clones; nothing
@@ -8,15 +12,15 @@ from them is built into FinnShare unless noted.
 | Project | License | Language | Send | Receive | Root / radio changes | Role for FinnShare |
 |---|---|---|---|---|---|---|
 | [t4t5/omdrop-owl](https://github.com/t4t5/omdrop-owl) | no LICENSE file; PKGBUILD names GPL-3.0-or-later (OWL), GPL-2.0-only (omdrop-awdl tools), ISC (radiotap) | shell/Python, C patches | yes (via omdrop) | yes (via omdrop) | **yes**: root helper via pkexec/polkit, monitor interface `mon0`, frame injection | AirDrop radio backend, used as installed |
-| [jedbillyb/owl](https://github.com/jedbillyb/owl) (fork of seemoo-lab/owl, "airdrop-mt7921") | GPL-3.0 | C | – | – | **yes** (monitor mode, raw injection, netlink) | AWDL implementation, separate program |
-| [seemoo-lab/owl](https://github.com/seemoo-lab/owl) | GPL-3.0 | C | – | – | yes | original, reference |
-| brentkearney/omdrop-awdl | GPL-2.0-only | C/shell | – | – | yes (brcmfmac) | its radio-independent tools are used by omdrop-owl only |
+| [jedbillyb/owl](https://github.com/jedbillyb/owl) (fork of seemoo-lab/owl, "airdrop-mt7921") | GPL-3.0 | C |: |: | **yes** (monitor mode, raw injection, netlink) | AWDL implementation, separate program |
+| [seemoo-lab/owl](https://github.com/seemoo-lab/owl) | GPL-3.0 | C |: |: | yes | original, reference |
+| brentkearney/omdrop-awdl | GPL-2.0-only | C/shell |: |: | yes (brcmfmac) | its radio-independent tools are used by omdrop-owl only |
 | [brentkearney/omdrop-plugin](https://github.com/brentkearney/omdrop-plugin) | **MIT** | Python + QML | yes, to "Everyone"; to "Contacts Only" only with an Apple identity extracted from a Mac | yes, "Everyone" and "Contacts Only" | receiver runs as a user on `awdl0` TCP 8771 | basis of the AirDrop backend |
 | [seemoo-lab/opendrop](https://github.com/seemoo-lab/opendrop) | GPL-3.0 | Python | yes ("Everyone") | yes | needs AWDL (OWL) | AirDrop protocol reference |
 | [Martichou/rquickshare](https://github.com/Martichou/rquickshare) | GPL-3.0 | Rust (Tauri) | yes | yes | **no root**; BLE advertising via BlueZ | Quick Share reference incl. BLE trigger and re-announce |
 | [grishka/NearDrop](https://github.com/grishka/NearDrop) | **Unlicense** | Swift | yes (QR code) | yes | no root | `PROTOCOL.md` + `.proto` files |
-| [localsend/protocol](https://github.com/localsend/protocol) | specification (app: Apache-2.0) | – | – | – | no root | open REST specification v2.2 |
-| [omarroth/doubletake](https://github.com/omarroth/doubletake) | LGPL-3.0 | Go | AirPlay mirroring | – | no root | screen mirroring engine (separate process) |
+| [localsend/protocol](https://github.com/localsend/protocol) | specification (app: Apache-2.0) |: |: |: | no root | open REST specification v2.2 |
+| [omarroth/doubletake](https://github.com/omarroth/doubletake) | LGPL-3.0 | Go | AirPlay mirroring |: | no root | screen mirroring engine (separate process) |
 
 ## AirDrop (iPhone/Mac ↔ Linux)
 
@@ -29,7 +33,7 @@ from them is built into FinnShare unless noted.
     The access point must be on **channel 6, 44 or 149**.
   - **Exclusive**: Wi-Fi is off while visible (Intel cards).
 - MT7925 quirk (owl-profiles): *"Without a reconnect, the station stops
-  receiving 3–165 s after a monitor interface is deleted."* omdrop-owl reconnects
+  receiving 3-165 s after a monitor interface is deleted."* omdrop-owl reconnects
   on `stop`.
 - Speed on MT7925 (omdrop-owl README): send ≈ 490 kB/s, receive ≈ 1.3 MB/s.
 - Many networks run on 6 GHz or other channels. FinnShare's `--switch-channel`
@@ -46,7 +50,7 @@ from them is built into FinnShare unless noted.
 
 ### omdrop-awdl: announcement and wake-up
 
-- **License:** GPL-2.0-only – not combinable with GPL-3.0-or-later. No code is
+- **License:** GPL-2.0-only: not combinable with GPL-3.0-or-later. No code is
   taken; FinnShare implements the protocol facts itself. omdrop-plugin (MIT) and
   opendrop (GPL-3.0) are compatible.
 - **mDNS announcement:** unsolicited responses (PTR `_airdrop._tcp.local` →
@@ -76,7 +80,7 @@ from them is built into FinnShare unless noted.
 - **Sending PC → Android:** Android publishes its mDNS service only after seeing
   a BLE advertisement (service UUID `FE2C`, service data
   `fc128e0142000000000000000000` + 10 random bytes). Linux can send it (BlueZ, as
-  a normal user). **Samsung phones do not react to it** (NearDrop) – the QR code
+  a normal user). **Samsung phones do not react to it** (NearDrop): the QR code
   (`https://quickshare.google/qrcode#key=…`) is the reliable way there.
 - **Receiving Android → PC:** Android sees the PC once its mDNS service runs.
   Observed in the field:
@@ -84,9 +88,9 @@ from them is built into FinnShare unless noted.
     ("legacy unicast") queries from random ports on behalf of the phone; answers
     must repeat the query id and question (RFC 6762 §6.7);
   - the phone answered such gateway queries about once a minute, so a short scan
-    window misses it – FinnShare keeps a long-lived browser;
+    window misses it: FinnShare keeps a long-lived browser;
   - a service started while Wi-Fi was still reconnecting picked `127.0.0.1` and
-    was invisible – FinnShare now waits for a real address.
+    was invisible: FinnShare now waits for a real address.
   - rquickshare re-announces when an Android device starts sharing; Android can
     miss services announced before its discovery started.
 - **No root needed:** the BlueZ D-Bus policy lets normal users use
@@ -101,7 +105,7 @@ from them is built into FinnShare unless noted.
 - HTTPS with a self-signed certificate; fingerprint = SHA-256 over the DER
   certificate, upper-case hex.
 - LocalSend 1.18 (Rust core) **requires a client certificate** while browser
-  sharing is off – not in the v2.2 specification. FinnShare presents its own
+  sharing is off: not in the v2.2 specification. FinnShare presents its own
   certificate and pins the server certificate to the announced fingerprint.
 - `localsend-cli` listens only on interface addresses, not 127.0.0.1, and
   announces on all interfaces; FinnShare prefers the default-route network.
@@ -109,7 +113,7 @@ from them is built into FinnShare unless noted.
 ## Interop findings
 
 - **Quick Share vs rquickshare** in both directions: identical PIN on both sides
-  – UKEY2, key derivation, SecureMessage, payload layer and PIN algorithm match
+ : UKEY2, key derivation, SecureMessage, payload layer and PIN algorithm match
   an implementation that works with Android.
 - rquickshare sends no chunk at all for 0-byte files; FinnShare still creates
   the empty file.

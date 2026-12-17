@@ -1,29 +1,30 @@
-# FinnShare – Komponentenentscheidungen
+# FinnShare component decisions
 
-Leitregel: **Erst messen/interoperabel testen, dann austauschen.** Bestehende
-Backends bleiben Fallback, bis ein Ersatz auf realer Hardware nachweisbar
-mindestens dieselbe Interoperabilität erreicht.
+Rule: measure and test interoperability first, then replace a component.
+Existing backends stay as the fallback until a replacement proves at least the
+same interoperability on real hardware.
 
-| Funktion | Entscheidung jetzt | Fallback / Kandidat | Begründung |
+| Feature | Current decision | Fallback or candidate | Reason |
 |---|---|---|---|
-| AirDrop | Owly v0.5.0 Adapter (omdrop-discoverable Helper oder native `owly radio up`), Modus-/Hardware-Diagnose | alter Helper-Vertrag bleibt nutzbar; alte `omdrop-owl 0.1.0`-Paketierung entfernt | Owly 0.5.0 ist aktuelles stabiles Release (2026-12-02), MIT, unterstützt Shared/Exclusive/Active-Monitor/Concurrent und echtes `owly doctor` |
-| Quick Share | MultiDrop-Backend bleibt Standard; `open-quickshare`/`rqs_lib` v0.21.0 als optionaler separater Bridge-Prozess (`engine = rqs/auto`) implementiert | Baseline-Fallback bleibt | Samsung-Sonderfälle/mDNS/BLE/QR der Baseline erhalten; rqs_lib ist experimentell und braucht erst Hardwaretests (Pixel/Xiaomi/Samsung/Windows 11) |
-| LocalSend | eigenes Backend nach Protokoll v2.2 | offizielle App als Interop-Referenz | kein zweites App-Frontend; LAN-Fallback ohne Spezialhardware |
-| AirPlay senden | doubletake v0.5.0 (separater Prozess) + PipeWire-RAOP | doubletake v0.7.0 / ThrowBeam alsEvaluationskandidaten | bestehender stabiler Pfad bleibt; Maintainer-Sicherheitshinweis dokumentiert |
-| AirPlay empfangen | UxPlay 1.73.7 (Bild+Ton), Shairport Sync 5.8.2 optional (Audio) | – | Receiver-Manager erzwingt ein aktives Profil (Port-/Dienstkonflikt) |
-| Web/PWA | vorhandene Web-Edition/Web-UI behalten | PairDrop/FilePizza als UX-Referenz | Browser-Bridge/TURN später mit eigener Sicherheitsprüfung |
-| Geräte-Identität | Gruppierung nur bei gleichem Name **und** gleicher Adresse; sonst getrennte Einträge | spätere verifizierte Identität via Protokoll-ID | verhindert Versehen-Mergen zweier Geräte |
-| AirDrop-Firewall | `tools/finnshare-firewall-awdl.sh`: nur TCP 8771 auf `awdl0` | manuelle nftables-Regel | kein pauschales Deaktivieren der Firewall |
-| Übersetzung/Locale | `LC_ALL=C` nur im `nmcli`-Kindprozess + tolerantes Parsen | NetworkManager-D-Bus (spätere Option) | globale Prozessumgebung bleibt unverändert (Issue #39 / PR #38) |
+| AirDrop | Owly v0.5.0 adapter (omdrop-discoverable helper or native `owly radio up`), mode and hardware diagnostics | old helper contract still works; old omdrop-owl 0.1.0 packaging removed | Owly 0.5.0 is the current stable release (2026-12-02), MIT licensed, supports shared, exclusive, active-monitor and concurrent modes, and provides `owly doctor` |
+| Quick Share | MultiDrop backend stays default; open-quickshare/rqs_lib v0.21.0 runs as an optional separate bridge process (`engine = rqs` or `auto`) | baseline fallback stays default | keeps the Samsung edge cases, mDNS, BLE and QR behavior of the baseline; rqs_lib is experimental and needs device tests first (Pixel, Xiaomi, Samsung, Windows 11) |
+| LocalSend | own backend based on protocol v2.2 | official app as interoperability reference | no second app frontend; LAN fallback without special hardware |
+| AirPlay send | doubletake v0.5.0 as a separate process plus PipeWire RAOP | doubletake v0.7.0 and ThrowBeam as evaluation candidates | keeps the existing stable path; the maintainer security note is documented |
+| AirPlay receive | UxPlay 1.73.7 (video and audio), Shairport Sync 5.8.2 optional (audio only) | none | the receiver manager allows one active profile because the profiles conflict on ports |
+| Web and PWA | keep the existing web edition and web UI | PairDrop and FilePizza as UX references | browser bridge and TURN fallback need their own security review later |
+| Device identity | group only when name and address both match; otherwise keep separate entries | later verified identity through a protocol id | avoids merging two devices by display name alone |
+| AirDrop firewall | `tools/finnshare-firewall-awdl.sh`: only TCP 8771 on `awdl0` | manual nftables rule | no blanket firewall shutdown |
+| Translation and locale | `LC_ALL=C` only in the `nmcli` child process plus tolerant parsing | NetworkManager D-Bus API as a later option | keeps the global process environment unchanged (Issue #39 and PR #38) |
 
-## Bewusst zurückgestellte Punkte
+## Deliberately deferred
 
-- **`rqs_lib`-Hardwarevergleich**: Adapter/Bridge sind eingebunden, aber ohne
-  reale Gerätevergleichstests bleibt die Baseline Standard.
-- **TURN/Relay-Fallback der Webedition**: nur mit sichtbarer Zustimmung/Kosten;
-  Browser↔FinnShare-Pairing ist dagegen umgesetzt (Einmalcode, Bestätigung,
-  kurzlebiges Token, Upload-only-Sendepfad, `/pair`-Seite, CLI `finnshare pair`).
-- **Kontakt-/Google-Konto-Vertrauensmodi**: nicht implementiert, keine
-  Identität vortäuschen.
-- **AirPlay Mehrfachziele**: deaktiviert, bis Synchronisation/Stabilität real
-  getestet ist.
+- `rqs_lib` hardware comparison: the adapter and bridge are integrated, but the
+  baseline stays default until real-device comparison tests pass.
+- TURN and relay fallback for the web edition: only with visible consent and
+  cost information. Browser to FinnShare pairing is implemented (one-time
+  code, confirmation, short-lived token, upload-only send path, `/pair` page,
+  CLI `finnshare pair`).
+- Contact and Google account trust modes: not implemented, and the project
+  does not pretend to use those identities.
+- AirPlay multi-target output: disabled until synchronization and stability are
+  tested on real devices.

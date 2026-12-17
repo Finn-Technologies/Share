@@ -107,7 +107,7 @@ sed 's|^ExecStart=.*|ExecStart=/usr/bin/finnshared|; /^#.*cp \|^#   systemctl\|^
 cat > "$P/usr/share/doc/finnshare/copyright" <<EOF
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: FinnShare
-Source: https://github.com/digitaldanis/multidrop (FinnShare GPL-3.0-or-later fork)
+Source: https://github.com/Finn-Technologies/Share (FinnShare GPL-3.0-or-later fork)
 
 Files: *
 License: GPL-3.0-or-later
@@ -132,7 +132,7 @@ Maintainer: FinnShare Maintainers <finnshare@localhost>
 Installed-Size: $SIZE
 Section: net
 Priority: optional
-Homepage: https://github.com/digitaldanis/multidrop
+Homepage: https://github.com/Finn-Technologies/Share
 Depends: python3 (>= 3.11), python3-cryptography, python3-zeroconf (>= 0.130),
  python3-dbus-fast, python3-segno, python3-attr, python3-idna,
  python3-typing-extensions, python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1

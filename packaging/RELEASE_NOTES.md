@@ -1,57 +1,25 @@
-## FinnShare
+# FinnShare release notes
 
-Share files, your screen and audio with devices nearby – Linux and Windows.
+FinnShare is in pre-production testing. The files in this repository are the
+GPL-3.0-or-later application and native UI. The MIT FinnOS integration files
+stay in a separate FinnOS integration tree.
 
-### New in 0.2.1
+## Current status
 
-- **Windows: no more empty white window** – when the app window (WebView2)
-  fails to start, FinnShare closes it and opens in the browser instead; the
-  notification area icon keeps working. When it starts with Windows, nothing
-  opens.
-- **winget** – manifest in `packaging/winget/`; `winget install finnshare`
-  works once it is accepted into the winget catalog.
+- Daemon and CLI with LocalSend, Quick Share, AirDrop through Owly v0.5.0,
+  AirPlay send and receive, browser pairing and the local settings API.
+- Native `finn-share-ui` for FinnOS with Share and AirPlay modes, incoming
+  offer windows, Quick Share QR, browser QR/PIN and the hidden Wireweave
+  transport.
+- Pre-production FinnOS integration for Settings, Quick Settings and Finn
+  Files, verified in a VM. Not part of the official FinnOS release.
+- Hardware tests with Apple, Android and Windows devices are `NOT RUN` until
+  the user runs the procedure in `docs/HARDWARE-TESTS.md`.
 
-### New in 0.2.0
+## Earlier upstream notes
 
-- **Windows installer** – `FinnShare-Setup.exe` installs just for you, no admin
-  rights, with Start menu entry, *Send to* and *Start with Windows*.
-- **Windows app window** – FinnShare opens in its own window, explains on first
-  start how phones send to it and keeps receiving in the notification area.
-- **Explorer "Send to"** – right-click files → *Send to* → *FinnShare*, then
-  click a device.
-- **AirPlay on Windows** – mirror the screen to Apple TV, Macs and AirPlay
-  TVs (with `FinnShare-Setup.exe`), and play the PC's sound on AirPlay
-  speakers.
-- **Phones reach the PC without setup** – Windows asks once for a firewall
-  rule that lets in devices on your local network only (any Wi-Fi, nothing
-  from the internet). Uninstalling removes it.
-- **Browser download follows the network** – the link and QR code move along
-  when the PC switches Wi-Fi; optional https link.
-- **Command line on Windows** – `finnshare send/devices/receive/share` talk to
-  the running app; the test suite now runs on Windows in CI.
-- **Security:** received file names could point outside the download folder
-  (names starting with `//`, and drive letters or network paths on Windows).
-  They now always stay inside it. Please update.
-- Fixes: AirPlay calls that time out are cancelled cleanly; the browser
-  download stops reliably after it expires or after too many wrong PINs;
-  file names Windows doesn't allow (`CON`, `a?.txt`) no longer fail; the
-  local API answers bad input with 400 instead of a server error.
-- **iPhones:** use the free LocalSend app. Safari on many iPhones refuses the
-  browser download on a home network.
-
-**Windows:** run `FinnShare-Setup.exe` (per-user install, no admin rights) or
-the portable `FinnShare.exe` (Quick Share, LocalSend, browser download,
-Explorer "Send to", AirPlay audio to speakers; no screen mirroring). FinnShare
-opens in its own window and keeps receiving in the notification area when you
-close it. Click **Yes** when Windows asks once, so phones on your Wi-Fi can
-reach the PC.
-
-**Ubuntu/Debian:** `sudo apt install finnshare` after adding the APT repository
-(see README), or `sudo apt install ./finnshare_*_all.deb`.
-
-**Other Linux:** unpack `FinnShare-linux-*.tar.gz` (or clone the repository) and run
-`tools/install-desktop.sh --pin` – desktop app with Quick Share, LocalSend,
-AirDrop (supported Wi-Fi card + omdrop-owl), AirPlay mirroring and audio.
-The Python package (`.whl`/`.tar.gz`) contains the CLI and the background service.
-
-Test status and limitations: see the README.
+Earlier 0.2.x notes came from the MultiDrop-based Windows build and describe
+the legacy `FinnShare-Setup.exe`, Explorer "Send to", winget and GTK fallback
+features. They do not describe the current FinnOS native integration. See
+`README.md`, `docs/HARDWARE-TEST-REPORT.md` and
+`docs/FINNOS-TESTING.md` for the current state.

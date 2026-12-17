@@ -1,43 +1,69 @@
 # Contributing to FinnShare
 
-Thanks for helping! Bug reports, device reports and pull requests are all
-welcome.
+Bug reports, device reports and pull requests are welcome.
 
-## Reporting a bug
+## Reporting a bug or a device result
 
-Open an issue with:
+Open an issue at
+<https://github.com/Finn-Technologies/Share/issues> and include:
 
-- your OS (Linux distribution or Windows version) and how you installed FinnShare
-- the other device (model, OS version, app: Quick Share, LocalSend, AirDrop, browser)
+- your OS and how you installed FinnShare (checkout, package or binary)
+- the other device: model, OS version and app (Quick Share, LocalSend,
+  AirDrop, browser or AirPlay)
 - what you did, what you expected and what happened
-- the log: `finnshare -v …` on Linux, `%LOCALAPPDATA%\finnshare\finnshare.log`
-  on Windows
+- relevant logs: `finnshare -v ...` on Linux, or
+  `%LOCALAPPDATA%\finnshare\finnshare.log` on Windows
 
-**Device reports** help a lot too: "Galaxy S24 → Windows 11 via Quick Share
-works" is useful information, because we can't test every phone.
+Device reports help because the project cannot test every phone or Wi-Fi
+card. Say whether a result comes from a physical device, a VM or a unit test.
 
 ## Development setup
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e ".[test]"
+.venv/bin/pip install -e '.[test]'
 .venv/bin/pytest -q
 ```
 
-The test suite runs on Linux and Windows (CI runs both). Tests that need
-real hardware or Linux-only parts (AirDrop radio, GTK, BlueZ) are skipped
+The Python test suite runs on Linux and Windows in CI. Tests that need real
+hardware or Linux-only parts (AirDrop radio, BlueZ, GTK, a display) are skipped
 elsewhere.
 
-Design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how the parts fit
-together) and [docs/RESEARCH.md](docs/RESEARCH.md) (protocol details).
+The native UI needs the FinnOS FinnSDK and Qt 6 WebEngine/WebChannel:
+
+```bash
+cmake -S apps/finn-share-ui -B build/finn-share-ui
+cmake --build build/finn-share-ui -j2
+```
+
+Before opening a pull request, run the tests that match your change:
+
+```bash
+.venv/bin/python -m compileall -q src/finnshare
+.venv/bin/pytest -q
+```
+
+## Documentation and language
+
+Write user-facing text and documentation in English. Keep it direct: say what
+the code does, what was tested and what is still open. Do not claim hardware
+support from a VM, mock or loopback test. Update the relevant file in `docs/`
+when behavior, licenses, test results or the integration layout changes.
+
+Design notes start in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), protocol
+notes in [docs/RESEARCH.md](docs/RESEARCH.md) and the integration setup in
+[docs/FINNOS-TESTING.md](docs/FINNOS-TESTING.md).
 
 ## Pull requests
 
-- Keep a pull request to one topic; smaller ones get reviewed faster.
-- Add or update tests for behaviour changes.
-- Match the surrounding code: plain names, short comments that explain *why*.
-- Describe what you tested, and on which devices. Say so if something is only
-  tested in simulation.
+- Keep one pull request to one topic.
+- Add or update tests for behavior changes.
+- Match the surrounding code: plain names, short comments that explain why.
+- Describe what you tested and on which devices. Say when a result is only
+  from simulation or a VM.
+- Avoid generated filler and comments that restate the code.
+- Do not add MIT FinnOS integration files to this repository. They belong in
+  the separate FinnOS integration tree so the GPL/MIT boundary stays clear.
 
 By contributing you agree that your work is licensed under
 [GPL-3.0-or-later](LICENSE), like the rest of FinnShare.

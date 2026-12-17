@@ -4,7 +4,7 @@
 [finnshare]
 version = "0.1.0"
 license = "GPL-3.0-or-later"
-upstream = "https://github.com/digitaldanis/multidrop"
+upstream = "https://github.com/Finn-Technologies/Share"
 upstream_commit = "60119f5d32ae2c68ca755c04776e0d62b6a43489"
 
 [owly]

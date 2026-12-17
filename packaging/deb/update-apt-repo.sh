@@ -6,7 +6,7 @@
 #   GNUPGHOME=… APT_KEY_ID=<fingerprint> packaging/deb/update-apt-repo.sh SITE pkg.deb…
 #
 # Users add the repository once:
-#   curl -fsSL https://digitaldanis.github.io/multidrop/finnshare-archive-keyring.gpg \
+#   curl -fsSL https://github.com/Finn-Technologies/Share/finnshare-archive-keyring.gpg \
 #     | sudo tee /usr/share/keyrings/finnshare-archive-keyring.gpg >/dev/null
 #   echo "deb [signed-by=/usr/share/keyrings/finnshare-archive-keyring.gpg] \
 #     https://digitaldanis.github.io/finnshare stable main" \

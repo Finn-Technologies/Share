@@ -4,11 +4,11 @@ PackageVersion: 0.2.0
 PackageLocale: en-US
 Publisher: FinnShare
 PublisherUrl: https://github.com/digitaldanis
-PublisherSupportUrl: https://github.com/digitaldanis/multidrop/issues
+PublisherSupportUrl: https://github.com/Finn-Technologies/Share/issues
 PackageName: FinnShare
-PackageUrl: https://github.com/digitaldanis/multidrop
+PackageUrl: https://github.com/Finn-Technologies/Share
 License: GPL-3.0-or-later
-LicenseUrl: https://github.com/digitaldanis/multidrop/blob/main/LICENSE
+LicenseUrl: https://github.com/Finn-Technologies/Share/blob/main/LICENSE
 ShortDescription: AirDrop, Quick Share, LocalSend and AirPlay in one app for Windows and Linux
 Description: |-
   Share files with phones and computers nearby: Quick Share (Android, Samsung),
@@ -21,6 +21,6 @@ Tags:
   - file-sharing
   - localsend
   - quick-share
-ReleaseNotesUrl: https://github.com/digitaldanis/multidrop/releases/tag/v0.2.0
+ReleaseNotesUrl: https://github.com/Finn-Technologies/Share/releases/tag/v0.2.0
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0

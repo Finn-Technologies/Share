@@ -1,354 +1,217 @@
-# FinnShare – Umsetzungsplan
+# FinnShare implementation plan and status
 
-Grundlage: `FinnShare_Konzept_KI-Agent.md` (Version 1.0). Dieser Plan übersetzt das
-Konzept in konkrete, prüfbare Arbeitspakete. Der Fork liegt in `finnshare/`
-(Basis: MultiDrop `60119f5d32ae2c68ca755c04776e0d62b6a43489`, GPL-3.0-or-later);
-`upstream/multidrop/` ist die unveränderte Audit-Kopie.
+Basis: `FinnShare_Konzept_KI-Agent.md` (version 1.0) and
+`FinnShare_Konzepterweiterung_V1_Systemintegration.md` (version 1.0,
+2026-12-17). The fork is based on MultiDrop commit
+`60119f5d32ae2c68ca755c04776e0d62b6a43489` (GPL-3.0-or-later).
 
-## Leitprinzipien
+## Principles
 
-- Erst messen/prüfen, dann ändern: bestehende Backends bleiben als Fallback erhalten.
-- Keine Hardware-Kompatibilität behaupten, die nicht auf realer Hardware getestet wurde.
-- Keine erfundenen Erfolge: alle physischen Gerätetests stehen auf
-  `NOT RUN – awaiting user hardware validation`, bis der Nutzer sie zurückmeldet.
-- Kleine, testbare Schritte; bestehende Testsuite bleibt durchgehend grün.
-- Lizenzen und Herkunft jeder übernommenen Komponente dokumentieren.
+- Measure and test interoperability first. Existing backends stay as the
+  fallback until a replacement proves at least the same result on real
+  hardware.
+- Do not claim hardware compatibility without a physical test.
+- Every physical device test stays `NOT RUN - awaiting user hardware
+  validation` until the user reports results.
+- Keep steps small and keep the existing test suite green.
+- Document the license and origin of every component.
 
-## Phase 0 – Audit (abgeschlossen)
+## Phase 0: audit (done)
 
-- [x] MultiDrop klonen (inkl. Submodul `pages/vendor/wireweave`, gepinnt auf `a71f179`).
-- [x] Commit `60119f5` dokumentieren; Upstream-Stand ist älter als Issue #39 / PR #38
-      (beide noch offen, nicht upstream gemergt).
-- [x] Architektur, Backend-Schnittstelle, lokale API, Sicherheitsmodell, systemd-Unit,
-      Desktop-App und CLI gelesen.
-- [x] Baseline-Tests: `212 passed, 8 skipped` (Python 3.14, venv).
-- [x] Abhängigkeiten/Lizenzen erfassen (`docs/AUDIT.md`, `docs/LICENSE-INVENTORY.md`,
-      SBOM-Generator `tools/generate-sbom.py`).
-- [x] Owly-Version recherchiert und gepinnt: **v0.5.0**, Commit
-      `9d4b0fe23ba0625922eb500115093a0d738da749` (nicht 0.5.0 starr aus dem Issue,
-      sondern aktuelles stabiles Release zum Implementierungszeitpunkt).
-- [x] Hardwarekontext des Nutzers (iPad Air M3) als manuellen Testablauf vorbereiten.
+- [x] Clone MultiDrop, including the `pages/vendor/wireweave` submodule at
+      `a71f179`.
+- [x] Document commit `60119f5`; upstream predates Issue #39 and PR #38, both
+      still open upstream.
+- [x] Read architecture, backend interface, local API, security model,
+      systemd unit, desktop app and CLI.
+- [x] Baseline tests: `212 passed, 8 skipped` in a Python 3.14 venv.
+- [x] Record dependencies and licenses in `docs/AUDIT.md`,
+      `docs/LICENSE-INVENTORY.md` and `tools/generate-sbom.py`.
+- [x] Research and pin Owly v0.5.0, commit
+      `9d4b0fe23ba0625922eb500115093a0d738da749`.
+- [x] Prepare the manual Apple/iPad test procedure.
 
-## Phase 1 – FinnShare-Fork, Branding, Paketierung
+## Phase 1: FinnShare fork, identity and packaging (done)
 
-- [x] Fork `finnshare/` mit Upstream-Remote; Paket/Importe auf `finnshare` umbenennen.
-- [x] CLI/Daemon: `finnshare`, `finnshared`, `finnshare-windows`; Konfigurations-,
-      State-, Runtime- und Downloadpfade auf FinnShare umstellen; Alt-Env
-      `MULTIDROP_CONFIG` bleibt als Fallback lesbar.
-- [x] App-ID `org.finnos.FinnShare`, Desktop-Datei, Web-UI-Titel,
-      systemd-User-Unit `finnshared.service`.
-- [x] `tools/install-desktop.sh` auf FinnShare-Pfade/Namen; Dateimanager-Aktionen
-      „Mit FinnShare teilen“.
-- [x] `THIRD_PARTY_NOTICES.md` aktualisieren (MultiDrop/Herkunft erhalten, Owly MIT,
-      Engine-Pinning in `packaging/engines.toml`).
-- [ ] Logo/Banner-Assets: vorerst entfernt; eigenes Logo/Banner folgt vom Nutzer.
-- [x] Offizielles FinnOS-Integrationspaket separat unter `finnos-integration/`
-      (MIT, nur Desktop-Unit/Installer, kein GPL-Code) plus Lizenzdoku.
-- [x] Installations-/Starttest im venv, CLI-Info, Daemon-API-Smoke.
-
-## Phase 2 – Backend-Fähigkeiten und Ereignisse
-
-- [x] `BackendCapabilities`-Datenmodell gemäß Konzept (Protokoll, Discover/Send/Receive,
-      Audio/Video, Transports, LAN-/Hardware-/Pairing-Anforderungen, Einschränkungen).
-- [x] Fähigkeiten an LocalSend, Quick Share, AirDrop deklarieren und über
-      `/api/status` sowie CLI `info` ausgeben.
-- [x] Daemon-Ereignisse `backend_started`, `backend_error`, `backend_stopped`
-      ergänzen; ein fehlerhaftes Backend stoppt die anderen nicht.
-- [x] AirPlay-Engine-Status (Sender: DoubleTake/RAOP; Empfänger: UxPlay/Shairport Sync)
-      mit expliziten Stabilitäts-/Teststatus deklarieren.
-- [x] Tests für Capabilities und Ereignisse.
-
-## Phase 3 – Baseline-Interoperabilität & LocalSend
-
-- [x] Bestehendes LocalSend-Backend behalten; Protokollstand im Audit dokumentieren
-      (v2.2, HTTPS/TLS, mDNS/UDP, `.part`-Ablage, Größen-/SHA-256-Prüfung).
-- [x] Lokale Loopback-/Interop-Tests der Baseline laufen lassen (keine Regression).
-- [x] Reale Gerätetests (LocalSend App) als `NOT RUN` markieren (kein Gerät verfügbar).
-
-## Phase 4 – AirDrop: Owly-Adapter & Issue #39
-
-- [x] Owly v0.5.0 reproduzierbar pinnen; Build-/Paketierskript
-      `tools/build-owly.sh` mit `libev.a;m`-Fix, Version/Commit in
+- [x] Rename package and imports to `finnshare`; CLI entry points
+      `finnshare`, `finnshared` and `finnshare-windows`.
+- [x] Use FinnShare config, state, runtime and download paths; keep legacy
+      `MULTIDROP_CONFIG` readable.
+- [x] App id `org.finnos.FinnShare`, desktop file, web UI title and
+      `finnshared.service`.
+- [x] Update `tools/install-desktop.sh`; add file manager share action.
+- [x] Update `THIRD_PARTY_NOTICES.md` and pin engines in
       `packaging/engines.toml`.
-- [x] `airdrop_radio.py`: Kompatibilität mit Owly-`omdrop-discoverable` beibehalten,
-      Owly-Version/Contract im Probe prüfen, verständliche Fehler.
-- [x] Neues Modul `airdrop_policy.py`: Hardware-/Modusbewertung aus `owly doctor --json`
-      bzw. Probe (shared/concurrent/exclusive/active-monitor), Status
-      „unterstützt / eingeschränkt / nicht unterstützt / unbekannt“,
-      Kanalwechsel-Bedarf, Concurrent als **experimentell** kennzeichnen
-      (RTL8922AE: Discovery belegt, Transferabschluss ungelöst).
-- [x] `finnshare airdrop doctor [--json]` (auch `finnshare doctor`) als reine
-      Diagnose ohne WLAN-Änderung; zeigt Version, Chip, Treiber, Modus, Kanäle,
-      Einschränkungen, Firewall-/Berechtigungshinweise.
-- [x] GUI-Parität: Desktop-App erzwingt kein `--switch-channel` mehr; Kanalwechsel
-      nur noch explizit per CLI-Flag und nur wenn Modus/AP es brauchen.
-- [x] NetworkManager-Lokalisierung: `LC_ALL=C` ausschließlich für den `nmcli`-
-      Subprozess; tolerantes Parsen; Regressionstest mit französischer Locale
-      (`oui`) und Fake-Runner.
-- [x] Session-Lifecycle: sauberes Cleanup bei Ablauf/Abbruch, sofortige erneute
-      Aktivierung, alte Fehlermeldungen werden bei neuer Sitzung verworfen;
-      Desktopdialog erklärt Exclusive-Modus (WLAN-Unterbrechung) korrekt.
-- [x] Firewall-Hilfsskript nur für `awdl0`/TCP 8771 (kein pauschales Abschalten).
-- [x] `docs/ISSUE-39.md`: Anforderung-für-Anforderung-Abgleich inkl. offener Punkte.
-- [x] `docs/HARDWARE-TEST-REPORT.md`: iPad-Air-M3-Tests als
-      `NOT RUN – awaiting user hardware validation`.
-- [x] `docs/HARDWARE-TESTS.md`: manueller Testablauf + abzufragende WLAN-Diagnose.
+- [x] Remove old logo and banner assets. The supplied
+      `finnshare-symbolic.svg` is now the FinnShare symbol for Quick Settings,
+      Settings, app icons, web/PWA icons and the native UI header.
+- [x] Keep the MIT FinnOS integration files separate in the FinnOS integration
+      tree, with their own license note and no GPL code in FinnOS.
+- [x] Test the venv install, CLI info, daemon API smoke test and native UI
+      build.
 
-## Phase 5 – Quick Share: Baseline + rqs_lib-Vergleich
+## Phase 2: backend capabilities and events (done)
 
-- [x] MultiDrop-Quick-Share-Backend unverändert als Baseline behalten (Samsung-
-      Sonderfälle, mDNS/BLE, QR-Flow) und als Fallback dokumentieren.
-- [x] `open-quickshare`/`rqs_lib` als Kandidat in `packaging/engines.toml` und
-      `docs/DECISIONS.md` festhalten (Version-/Lizenzprüfung GPL-3.0, ohne UI).
-- [x] `rqs_lib`-Adapter als separater Prozess eingebunden: Python-Backend
-      (`backends/quickshare_rqs.py`), Rust-Bridge (`tools/rqs-bridge/`),
-      Buildskript `tools/build-rqs-bridge.sh` (open-quickshare v0.21.0 gepinnt),
-      Konfiguration `quickshare.engine = baseline|rqs|auto`, Tests mit Fake-Bridge.
-- [ ] Hardwarematrix-Vergleich rqs_lib ↔ Baseline auf Pixel/Xiaomi/Samsung/
-      Windows 11 (NOT RUN – awaiting user hardware validation; Baseline bleibt
-      bis dahin Standard/Fallback).
+- [x] Add the `BackendCapabilities` model: protocol, discover, send, receive,
+      audio, video, transports, LAN, hardware and pairing requirements, limits.
+- [x] Declare capabilities for LocalSend, Quick Share, AirDrop and AirPlay,
+      and expose them through `/api/status` and CLI `finnshare info`.
+- [x] Add daemon events `backend_started`, `backend_error` and
+      `backend_stopped`; one failing backend does not stop the others.
+- [x] Report separate AirPlay send and receive directions with stability and
+      test status.
+- [x] Add tests for capabilities and events.
 
-## Phase 6 – AirPlay Senden/Empfangen
+## Phase 3: baseline interoperability and LocalSend (done)
 
-- [x] Bestehende Sender-Pfade (DoubleTake als separater Prozess, PipeWire-RAOP)
-      erhalten und in den Fähigkeiten/Status als getrennte Richtungen ausweisen.
-- [x] `airplay_receiver.py`: Receiver-Manager mit Profilen (Bildschirm: UxPlay,
-      Audio-only: Shairport Sync), Konfliktverhinderung (nie zwei Receiver mit
-      gleichem Dienstnamen/Ports), Zustandsprüfung und klarer Stabilitätskennzeichnung.
-- [x] CLI `finnshare airplay receivers|receiver start|stop|status`; Start/Stop nur
-      als expliziter Nutzerbefehl, keine automatische Aufnahme.
-- [x] Engine-Pinning (UxPlay stabil 1.73.7, Shairport Sync, DoubleTake v0.5.0)
-      dokumentiert; keine Hardware-Tests vorgetäuscht.
+- [x] Keep the LocalSend backend and document protocol v2.2, HTTPS/TLS,
+      mDNS/UDP, `.part`, size and SHA-256 checks.
+- [x] Run loopback and interoperability tests of the baseline with no
+      regression.
+- [x] Mark physical LocalSend tests as NOT RUN.
 
-## Phase 7 – Web/PWA & sichere Bridge
+## Phase 4: AirDrop with Owly and Issue #39 (done where no hardware is needed)
 
-- [x] Bestehende Web/PWA-Struktur (`pages/`, Daemon-Web-UI) behalten und auf FinnShare umbenannt.
-- [x] Bestehende Token-/Unix-Socket-/Origin-Schutzmechanismen in Audit dokumentieren;
-      keine ungesicherte Localhost-API öffnen.
-- [x] QR-/One-Time-Pairing Bridge Browser ↔ Daemon: `bridge.py` (Einmalcode,
-      2 min TTL, Rate-Limit, sichtbare Bestätigung, kurzlebiges Token),
-      API-Endpunkte inkl. CORS/Origin-Schutz, Upload-only-Sendepfad ohne lokale
-      Pfade, CLI `finnshare pair`, `/pair`-Seite, Web-UI-Panel, Tests.
-- [ ] TURN-/Relay-Fallback für die Webedition: bewusst zurückgestellt (bestehende
-      WebRTC-/Nostr-Signalisierung bleibt; Relay nur mit Zustimmung/Kosten).
+- [x] Pin Owly v0.5.0 and add `tools/build-owly.sh` with the `libev.a;m` fix.
+- [x] Keep the omdrop-discoverable helper contract in `airdrop_radio.py`, check
+      the Owly version and return clear errors.
+- [x] Add `airdrop_policy.py`: hardware and mode evaluation from
+      `owly doctor --json` or probe (shared, concurrent, exclusive,
+      active-monitor), support status, channel switch need, and concurrent
+      marked experimental.
+- [x] Add read-only `finnshare airdrop doctor [--json]` and `finnshare doctor`.
+- [x] Never force `--switch-channel` from the GUI; only use it explicitly on
+      the CLI when the mode and access point need it.
+- [x] Run `LC_ALL=C` only in the `nmcli` child process and accept localized
+      scan output; add a regression test with French `oui` and a fake runner.
+- [x] Clean up the session on timeout or cancel; discard old errors on a new
+      session; explain exclusive mode and Wi-Fi interruption in the UI.
+- [x] Limit the firewall helper to `awdl0` and TCP 8771.
+- [x] Map Issue #39 in `docs/ISSUE-39.md`; record hardware tests as NOT RUN.
+- [x] Write `docs/HARDWARE-TESTS.md` and `docs/HARDWARE-TEST-REPORT.md`.
 
-## Phase 8 – Produktreife, Dokumentation, Tests
+## Phase 5: Quick Share baseline and rqs_lib comparison
 
-- [x] Regressionstests: bestehende Suite + neue Tests für Capabilities, Policy,
-      Doctor, Locale-Fix, Session-Reset, Receiver-Manager, Configpfade.
-- [x] Dokumentation: `docs/AUDIT.md`, `docs/DECISIONS.md`, `docs/ISSUE-39.md`,
+- [x] Keep the MultiDrop Quick Share backend as the baseline and fallback.
+- [x] Record `open-quickshare`/`rqs_lib` as a candidate in
+      `packaging/engines.toml` and `docs/DECISIONS.md`.
+- [x] Add the separate Rust bridge process, Python adapter,
+      `tools/build-rqs-bridge.sh`, `quickshare.engine = baseline|rqs|auto`
+      and fake-bridge tests.
+- [ ] Device matrix comparison of rqs_lib and baseline on Pixel, Xiaomi,
+      Samsung and Windows 11: NOT RUN, awaiting hardware. The baseline stays
+      default until then.
+
+## Phase 6: AirPlay send and receive (done where no hardware is needed)
+
+- [x] Keep doubletake as a separate send process and PipeWire RAOP, and report
+      separate directions in capabilities and status.
+- [x] Add `airplay_receiver.py`: receiver manager with UxPlay (screen) and
+      Shairport Sync (audio only), conflict prevention, state checks and
+      stability labels.
+- [x] Add CLI `finnshare airplay receivers` and
+      `finnshare airplay receiver start|stop|status`.
+- [x] Pin UxPlay 1.73.7, Shairport Sync and doubletake v0.5.0; do not claim
+      hardware tests.
+
+## Phase 7: web/PWA and browser bridge (done except TURN fallback)
+
+- [x] Keep `pages/` and the daemon web UI, renamed for FinnShare.
+- [x] Keep the token, Unix socket and origin protections; do not open an
+      unauthenticated localhost API.
+- [x] Add QR and one-time-code pairing between browser and daemon: `bridge.py`,
+      2 minute TTL, rate limit, visible confirmation, short-lived token,
+      CORS/origin checks, upload-only send path, CLI `finnshare pair`, `/pair`
+      page, web UI panel and tests.
+- [ ] TURN and relay fallback for the web edition: deliberately deferred.
+      Existing WebRTC and Nostr signalling stays; relay requires consent and
+      cost disclosure.
+
+## Phase 8: documentation, tests and SBOM (done)
+
+- [x] Regression tests for capabilities, policy, doctor, locale, session
+      reset, receiver manager and config paths.
+- [x] Update `docs/AUDIT.md`, `docs/DECISIONS.md`, `docs/ISSUE-39.md`,
       `docs/HARDWARE-TESTS.md`, `docs/HARDWARE-TEST-REPORT.md`,
-      `docs/LICENSE-INVENTORY.md`, `THIRD_PARTY_NOTICES.md`, `README.md`.
-- [x] SBOM-/Lizenzinventar-Generator und erzeugte Dateien (`sbom/`).
-- [ ] Logo/Branding: vorerst entfernt; eigenes Asset folgt vom Nutzer.
-- [x] MIT-FinnOS-Integration getrennt (`finnos-integration/`) inkl. Lizenzgrenze.
-- [x] Abschlussprüfung: `pytest` → **246 passed, 8 skipped** (17.12.2026),
-      `compileall` ok, CLI-`--version`/`info`/`doctor`/`airplay receivers` ok,
-      Daemon-Smoke ok (`/api/status` mit Capabilities/AirPlay, falscher Token → 401).
-      Rust-rqs-Bridge gegen open-quickshare v0.21.0 kompiliert (`cargo build --release`).
+      `docs/LICENSE-INVENTORY.md`, `THIRD_PARTY_NOTICES.md` and `README.md`.
+- [x] Add SBOM and license inventory generator and generated files in `sbom/`.
+- [x] Keep MIT FinnOS integration separate and document the license boundary
+      in `docs/LICENSING.md` and `docs/FINNOS-TESTING.md`.
+- [x] Final automated check on 2026-12-17: `262 passed, 8 skipped`;
+      `compileall` ok; CLI and daemon smoke tests ok; Rust rqs bridge compiled
+      against open-quickshare v0.21.0.
+- [x] Update OpenAPI / API docs? No separate OpenAPI file exists; endpoints are
+      documented in `README.md` and covered by tests.
 
-## Abnahmekriterien (Auszug)
+## Phase 9: FinnOS system integration (done in the VM, MIT files separate)
 
-- Keine stillen Überschreibungen, keine ungefragte Annahme, `.part` + atomare Ablage
-  und Größen-/SHA-256-Prüfung bleiben erhalten (bestehende Tests).
-- Nicht unterstützte AirDrop-Hardware blockiert LocalSend/Quick Share nicht.
-- GUI erzwingt keinen Kanalwechsel; Modi werden hardwareabhängig erklärt.
-- Concurrent-Mode ist überall als experimentell gekennzeichnet, bis Transfers
-  in beide Richtungen auf realer Hardware nachgewiesen sind.
-- Alle Hardwaretests mit Apple-Geräten bleiben `NOT RUN`, bis der Nutzer sie ausführt
-  und Ergebnisse zurückmeldet.
+- [x] Add a FinnShare page to FinnOS Settings through the MIT integration tree.
+- [x] Add Quick Settings actions Share and optional AirPlay in the control
+      center.
+- [x] Add the MIT bridge `src/common/finnshare_integration.{hpp,cpp}`; it only
+      starts `finnshare`, `finn-share-ui` and `systemctl --user` and never links
+      GPL code into FinnOS.
+- [x] Let the Settings page control alias, download folder, protocol order,
+      visibility per protocol, AirDrop hardware status, AirPlay receiver,
+      privacy, browser bridge and paired devices through the daemon API.
+- [x] Fix `finnshared.service` hardening paths so the daemon can write to
+      downloads, config, state and runtime directories.
+- [x] Add the native `finn-share-ui` window and single-instance activation.
+- [x] Add Finn Files "Share with FinnShare" with multi-selection.
+- [x] Fix Finn Files start under the FinnOS session by removing
+      `QT_STYLE_OVERRIDE=finn` for QML apps in `FinnQmlApp`.
+- [x] Verify the surfaces in the VM and record results in
+      `docs/HARDWARE-TEST-REPORT.md`.
+- [ ] Repeat the integration tests on physical hardware after the release is
+      ready; see `docs/HARDWARE-TESTS.md`.
 
-## Phase 9 – FinnOS-Systemintegration (Settings und Quick Settings)
+## V1 phases E1 to E7 (done)
 
-- [x] Einstellungen als FinnShare-Seite in der FinnOS-Systemeinstellungen-App
-      (`apps/settings/ui/FinnSharePage.qml`, Navigation unter Netzwerk).
-- [x] Quick-Settings-Eintrag im Desktop-Shell-Control-Center (`ControlCenterPopover.qml`)
-      öffnet dieselbe FinnShare-Seite.
-- [x] MIT-Brücke `src/common/finnshare_integration.{hpp,cpp}`: startet nur
-      `finnshare`/`finnshare-desktop`/`finnshare ui`/`systemctl --user`,
-      keine GPL-Bibliothek wird gelinkt.
-- [x] Seite deckt Gerätename, Downloadordner, Protokollpriorität, Sichtbarkeit
-      je Protokoll, AirDrop-Hardwarediagnose, AirPlay-Empfänger, Datenschutz sowie
-      Web/PWA- und Browser-Bridge-Status ab; Speichern nutzt die FinnShare-CLI.
-- [x] `finnshared.service` Hardening-Fix: fehlende Unterordner unter read-only
-      Home blockierten den Dienst (ReadWritePaths auf vorhandene Elternordner).
-- [x] In der VM gebaut und geprüft: Öffnen über Quick Settings, Anzeige der Werte,
-      Toggle + Speichern (Config-Datei geändert, Dienst neu gestartet),
-      Stop/Start des Dienstes, Erfolgsmeldung und Persistenz.
-- [ ] Reale Hardwaretests bleiben offen (siehe Phase 4).
+- [x] E1: V1 config fields, `GET/PATCH /api/settings`, `/api/capabilities`,
+      `/api/diagnostics`, `/api/paired`, `/api/history`, affected-backend
+      restart, redacted diagnostics and tests.
+- [x] E2: enabled state, background receive, start at login, lock screen
+      visibility, Internet P2P and QR download switches, paired-device store,
+      relay policy, open download folder after transfer, and tests.
+- [x] E3: Settings page and Quick Settings over the daemon API, AirDrop
+      hardware status, AirPlay sender availability, diagnostics export,
+      translations en/de/tr.
+- [x] E4: native `finn-share-ui` with Share and AirPlay modes, file picker and
+      drag-and-drop, device groups, progress, cancel, incoming-offer window,
+      relay consent, Quick Share QR, browser QR and single-instance socket.
+- [x] E5: Finn Files context action, multi-selection and activation through
+      the same UI process.
+- [x] E6: hidden Qt WebEngine and QWebChannel Wireweave transport with locally
+      bundled dependencies, strict bridge contract, `.part` receive and
+      SHA-256; relay fallback requires consent.
+- [x] E7: AirPlay sender and receiver UI, diagnostics and history, GPL/MIT
+      license boundary, notices, SBOM and acceptance checks.
 
----
+## Accept criteria
 
-# Teil II – Konzepterweiterung V1: Systemintegration, FinnUI und Wireweave
+- No silent overwrite, no automatic accept, `.part` writes, size and SHA-256
+  checks stay in place.
+- Unsupported AirDrop hardware does not block LocalSend or Quick Share.
+- The GUI never forces a channel switch; modes are explained according to the
+  detected hardware.
+- Concurrent mode is marked experimental until two-way transfers pass on real
+  hardware.
+- Every hardware test with Apple, Android or Windows devices stays NOT RUN
+  until the user reports a result.
+- Incoming files need approval. Auto-accept is at most for cryptographically
+  paired devices and off by default.
+- Relay fallback never happens silently.
+- Internet P2P uses Wireweave only. No parallel P2P stack is added.
+- FinnOS stays MIT and FinnShare stays GPL-3.0-or-later. Notices and SBOM stay
+  complete.
 
-Grundlage: `FinnShare_Konzepterweiterung_V1_Systemintegration.md` (Version 1.0,
-17.12.2026). Leitentscheidung: FinnShare wird als FinnOS-Systemfunktion
-umgesetzt. Der Daemon und die bestehenden Backends bleiben die technische
-Basis; die sichtbare Oberfläche wird auf FinnUI (Qt 6 / C++20 / QML)
-umgestellt, die GTK-/Tray-App verschwindet aus dem normalen Nutzerfluss.
-Internet-P2P nutzt ausschließlich die vorhandene MultiDrop-Wireweave-Integration.
+## Follow-up work
 
-## Bestandsaufnahme (17.12.2026)
-
-Vorhanden und wiederverwendbar:
-- `finnshared` mit LocalSend-, Quick-Share-, AirDrop-Backends, sicheren
-  Dateischreibregeln, History, Benachrichtigungen und lokaler HTTP/JSON-API
-  auf Unix-Socket + Loopback (Token/Host/Origin-Schutz).
-- AirPlay-Empfänger-Manager (UxPlay/Shairport Sync) und bestehende Senderpfade
-  (doubletake/PipeWire-RAOP), inklusive Fähigkeits-/Stabilitätsstatus.
-- FinnOS-Systemsettings-Seite `FinnSharePage.qml` und Quick-Settings-Footer-
-  Eintrag (Phase 9) sowie MIT-Brücke `src/common/finnshare_integration.*`.
-- Web/PWA und Wireweave-Submodul `pages/vendor/wireweave` (`pages/wire.js`,
-  `pages/app.js`), inklusive Pairing- und Relay-Fallback-Logik im Browser.
-
-Lücken gegenüber der Konzepterweiterung:
-- Settings schreibt noch über die CLI/Configdatei statt über die zentrale
-  Daemon-API; es fehlen `GET/PATCH /api/settings`, `/api/capabilities` und
-  `/api/diagnostics`.
-- V1-Einstellfelder (Hauptschalter, Hintergrundempfang, Autostart,
-  Sperrbildschirm, Internet-P2P, QR-Download, gekoppelte Geräte, Relay-Regeln,
-  Auto-Annahme nur gekoppelter Geräte, Verlauf löschen, Empfangsordner öffnen)
-  fehlen teilweise in Config/API/Daemon.
-- FinnShare hat weiterhin eine GTK-/Tray-App und einen normalen
-  App-Launcher-Eintrag; das native FinnUI-Glasfenster `finn-share-ui` mit
-  Datei-/Geräteauswahl, Fortschritt, Angebotsannahme und Relay-Bestätigung
-  existiert noch nicht.
-- Quick Settings hat bisher nur einen Einstellungs-Eintrag, nicht die zwei
-  Aktionen „Teilen“ und „AirPlay“.
-- Finn Files hat noch keine Kontextaktion „Mit FinnShare teilen“.
-- Wireweave läuft nur im Browser, noch nicht als versteckter lokaler
-  WebEngine-/QWebChannel-Transportprozess für die native App.
-- AirPlay-Sende-/EmpfangsUI und die vollständige V1-Diagnose/Verlaufsansicht
-  fehlen in der nativen Oberfläche.
-
-## Phasen und Aufgaben
-
-### Phase E1 – Daemon-API und Settings-Modell (V1)
-
-- [ ] Konfigurationsmodell um die V1-Felder erweitern (u. a. `enabled`,
-      `background_receive`, `start_at_login`, `visible_at_lock_screen`,
-      `internet_p2p`, `browser_download_qr`, `relay_fallback`,
-      `auto_accept_paired`, `open_download_after_transfer`) und Defaults
-      gemäß Sicherheitsvorgaben setzen (Auto-Annahme aus, Relay fragen,
-      Sperrbildschirm aus).
-- [ ] `GET /api/settings`, `PATCH /api/settings` (validiert, atomar, nur
-      erlaubte Felder, verständliche Fehler) sowie `GET /api/capabilities`
-      und `GET /api/diagnostics` (redigiert) am Unix-Socket/Token-geschützten
-      Loopback-Endpunkt ergänzen.
-- [ ] Nur betroffene Backends neu starten; aktive Transfers nicht ungefragt
-      abbrechen; keine parallelen TOML-Schreibvorgänge aus UI-Prozessen.
-- [ ] `finnshare settings`/Web-UI auf dieselbe API umstellen; Tests für
-      Validierung, Rechte, Redaktion, Persistenz und Backend-Neustart.
-
-### Phase E2 – FinnShare-Kernfunktionen für V1 nachziehen
-
-- [ ] Hauptschalter „FinnShare aktivieren“, Hintergrundempfang, Autostart,
-      Sichtbarkeit am Sperrbildschirm und getrennte Sichtbarkeits-/Annahme-
-      Regeln im Daemon wirksam machen.
-- [ ] Internet-P2P-/QR-Download-Schalter und gekoppelte Geräte mit
-      Vertrauenswiderruf persistieren (`paired devices`, kryptografische
-      Identität statt Anzeigename); Relay-Policy
-      (`ask`/`never`/`paired`) im Sendepfad erzwingen.
-- [ ] Verlauf löschen und „Empfangsordner nach Transfer öffnen“ sicher
-      implementieren; Empfangsordner-Änderungen für alle Backends wirksam
-      machen.
-- [ ] Tests für Defaults, Auto-Annahme nur gekoppelter Geräte, Relay-Zustimmung
-      und Konflikt-/Abbruchverhalten.
-
-### Phase E3 – FinnOS-Settings und Quick Settings auf V1 bringen
-
-- [ ] `finn-settings`-FinnShare-Seite auf die dokumentierte lokale Daemon-API
-      umstellen (keine CLI-/Configdatei-Schreibpfade aus der MIT-UI).
-- [ ] Seite gemäß Abschnitt 6.1 strukturieren: Übersicht/Statuskarte,
-      Allgemein/Sichtbarkeit, Protokolle inkl. Internet-P2P und QR-Download,
-      gekoppelte Geräte, Empfangen/Dateien, AirPlay senden/empfangen,
-      Diagnose/Verlauf; jede sichtbare Funktion ist real angebunden.
-- [ ] Quick Settings: maximal zwei Aktionen „Teilen“ und „AirPlay“ (AirPlay
-      ausblenden/deaktivieren, wenn nicht verfügbar) im bestehenden
-      Control-Center-Muster; keine Protokollschalter in Quick Settings.
-- [ ] Adaptive Darstellung auf Desktop/Tablet/Mobile prüfen; Übersetzungen
-      en/de/tr ergänzen; `tests/test_settings_pages.py` und VM-Test erweitern.
-
-### Phase E4 – Natives FinnShare-Glasfenster (`finn-share-ui`)
-
-- [ ] C++20/Qt-6/QML-Programm mit FinnUI (`FinnApplicationWindow`,
-      `FinnGlassPanel`, `FinnButton`, `FinnToggle`, `FinnBadge`,
-      `FinnEmptyState`, `FinnToast`) erstellen; kompakter Glasdialog ohne
-      Seitenleiste, kein normales App-Launcher-Icon (`NoDisplay=true` nur für
-      versteckte Aktivierung).
-- [ ] Ansichten: Datei-/Geräteauswahl (Drop + Dateiauswahl), Protokoll-Badges,
-      Verbindungsart (lokal/direkt/Relay), Suche/leer/Fehler, Transferfortschritt,
-      Abbrechen, Ergebnis, AirPlay-Modus.
-- [ ] Kompakte native Angebotsansicht für eingehende Transfers (Absender,
-      Protokoll, Dateien/Größen, Timeout, Annehmen/Ablehnen, Mehrfachauswahl),
-      unabhängig vom Hauptfenster; Schließen beendet weder Dienst noch
-      Transfers.
-- [ ] Relay-Fallback-Dialog mit exaktem Warntext und „Über Relay senden“ /
-      „Abbrechen“; nie stiller Relay-Wechsel.
-- [ ] GTK-/Tray-App aus dem normalen Nutzerfluss entfernen und
-      `finnshare-desktop`/Launcher-Einträge entsprechend umstellen;
-      bestehende Funktionen (AirDrop, QR, Browser-Pairing) im neuen Modus
-      anbinden.
-
-### Phase E5 – Finn Files und System-Aktivierung
-
-- [ ] Kontextaktion „Mit FinnShare teilen“ in Finn Files (MIT) ergänzen;
-      Mehrfachauswahl, Ordner, Unicode/lange Pfade über einen abgesicherten
-      lokalen Aufruf an `finn-share-ui` übergeben (keine Duplizierung).
-- [ ] Session-/Aktivierungsweg für „Teilen“ und „AirPlay“ aus Quick Settings,
-      Finn Files und eingehenden Angeboten auf denselben UI-Prozess legen.
-- [ ] Fähigkeitsprüfung: AirPlay-Aktion nur anzeigen, wenn Engine/Receiver
-      tatsächlich verfügbar; keine nicht unterstützten Optionen anbieten.
-
-### Phase E6 – Wireweave-Internet-P2P im nativen Transport
-
-- [ ] Bestehende `pages/wire.js`-/`pages/app.js`-Logik und Wireweave-Submodul
-      (Commit gepinnt) als Referenz nehmen; keine neue P2P-Technologie und
-      keine Laufzeit-CDN-Abhängigkeiten.
-- [ ] Versteckte lokale Qt-WebEngine-Seite mit ausschließlich
-      Transportlogik und lokal gebündelten Ressourcen bauen; streng
-      begrenzter QWebChannel-Vertrag (Status/Geräte/Pairing/Datei-Chunks/
-      Angebot/Abbruch/Relay-Bestätigung; keine Shell-Befehle, beliebigen
-      URLs oder Dateipfade aus JavaScript).
-- [ ] Native Datei-I/O streamt Chunks in `.part`-Dateien und nutzt die
-      gemeinsame Sicherheits-/SHA-256-/Atomar-Logik; keine vollständigen
-      Dateien als Base64 im Speicher.
-- [ ] Pairing (6-stelliger Einmalcode/QR, kurze Gültigkeit, sichtbare
-      Bestätigung), gekoppelte Geräte/Gerätevertrauen, direkter WebRTC-Transfer
-      und verschlüsselter Nostr-Relay-Fallback (NIP-59/NIP-44) mit
-      Zustimmung; Kompatibilität zu MultiDrop-Web erhalten.
-- [ ] Wenn WebEngine/WebRTC auf dem FinnOS-Zielsystem nicht stabil verfügbar
-      ist: als nicht verfügbar kennzeichnen und dokumentieren, nicht durch
-      eine andere P2P-Technologie ersetzen; Interop-/Bridge-Tests und
-      Browser-Grenzen (Safari/iOS) dokumentieren.
-
-### Phase E7 – AirPlay, Diagnose, Lizenz und Abnahme
-
-- [ ] AirPlay-Senden (doubletake/RAOP) und -Empfangen (UxPlay/Shairport Sync)
-      im selben FinnShare-Modus sichtbar trennen; unterstützte Optionen
-      (Monitor, Audio, Auflösung/Encoder nur wenn Engine sie anbietet) aus
-      Fähigkeitsdaten ableiten.
-- [ ] Diagnose-/Verlaufsansicht: Backend-Versionen, Netzwerkschnittstellen,
-      Multicast-/mDNS-/Bluetooth-/AWDL-/Wireweave-Status, letzte Fehler,
-      redigierter Export ohne Geheimnisse/Dateinamen; Verlauf löschen.
-- [ ] Lizenzgrenzen prüfen: FinnShare bleibt GPL-3.0-or-later, FinnOS MIT;
-      FinnUI (MIT) nur als permissive Bibliothek in FinnShare; Wireweave-MIT-
-      Hinweise, Third-Party-Notices, SBOM und Quellcodeangebot aktualisieren.
-- [ ] Automatisierte Tests, Builds und VM-/UI-Tests je Phase ausführen;
-      reale Hardwaretests (insbesondere Ethernet-PC: LocalSend/Quick Share
-      LAN testbar, AirDrop ohne WLAN/AWDL nicht verfügbar) als `NOT TESTED`
-      dokumentieren, bis der Nutzer Ergebnisse meldet.
-
-## V1-Abnahmekriterien (Kurzfassung)
-
-- Kein normaler App-Launcher-Eintrag; FinnShare wird über Settings, Quick
-  Settings („Teilen“, optional „AirPlay“), Finn Files und Angebote bedient.
-- Jeder sichtbare Schalter ist real angebunden; keine Dekorationsschalter.
-- Dienst und Empfang laufen unabhängig vom Fenster; Schließen bricht nichts ab.
-- Eingehende Dateien nur nach Zustimmung; Auto-Annahme höchstens für
-  kryptografisch gekoppelte Geräte und standardmäßig aus.
-- Relay-Fallback nie still; Warnung und Zustimmung vor jedem Relay-Transfer.
-- Internet-P2P ausschließlich Wireweave; keine parallele P2P-Technologie.
-- FinnOS bleibt MIT, FinnShare GPL-3.0-or-later; Notices/SBOM vollständig.
-- Alle Hardware- und P2P-Realttests ehrlich mit `PASS/FAIL/PARTIAL/NOT TESTED`
-  und Geräte-/Treiberdaten dokumentiert.
+- Run the physical hardware tests in `docs/HARDWARE-TESTS.md` and report
+  results.
+- Test two-device WebRTC and relay transfers between two physical machines.
+- Compare the rqs_lib Quick Share bridge with the baseline on real devices.
+- Review the open Owly pull requests listed in `docs/OWLY-PR-REVIEW.md` after
+  they are merged upstream.
+- Move the MIT integration into FinnOS only after the pre-production tests in
+  `docs/FINNOS-TESTING.md` and the hardware tests pass.
