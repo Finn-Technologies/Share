@@ -1,20 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#5ac8fa"/>
-      <stop offset="1" stop-color="#0a64d8"/>
-    </linearGradient>
-    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <circle cx="64" cy="64" r="56" fill="url(#bg)"/>
-  <ellipse cx="64" cy="34" rx="42" ry="24" fill="url(#shine)"/>
-  <g fill="none" stroke="#fff" stroke-linecap="round">
-    <path d="M26 62a38 38 0 0 1 76 0" stroke-width="6" opacity="0.45"/>
-    <path d="M40 62a24 24 0 0 1 48 0" stroke-width="6" opacity="0.75"/>
-    <path d="M64 54v42" stroke-width="9"/>
-    <path d="M47 80l17 17 17-17" stroke-width="9" stroke-linejoin="round"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="FinnShare">
+  <rect width="512" height="512" rx="112" fill="#0C2742"/>
+  <path d="M112 154 L292 154 L292 124 L404 178 L292 232 L292 202 L112 202 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M400 310 L220 310 L220 280 L108 334 L220 388 L220 358 L400 358 Z" fill="#3DD6C6" stroke="#3DD6C6" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="13" fill="#FFB454"/>
 </svg>

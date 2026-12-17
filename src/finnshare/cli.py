@@ -469,6 +469,9 @@ async def _dispatch(args, cfg: Config) -> int:
         return await command(args, cfg)
     if args.command == "doctor":
         return await _cmd_doctor(args, cfg)
+    if args.command == "pair":
+        from finnshare import cli_pair
+        return await cli_pair.command(args, cfg)
     if args.command in ("devices", "send", "receive", "share") and not args.direct:
         from finnshare import cli_daemon
         from finnshare.daemon import socket_path
@@ -529,6 +532,16 @@ def build_parser() -> argparse.ArgumentParser:
     doc = sub.add_parser("doctor", help="read-only hardware/engine diagnostics "
                                         "(no Wi-Fi or radio changes)")
     doc.add_argument("--json", action="store_true")
+
+    pr = sub.add_parser("pair", help="pair a local browser with the daemon "
+                                     "(one-time code/QR + explicit confirmation)")
+    pr.add_argument("--minutes", type=int, default=10,
+                    help="bridge session lifetime after approval (default 10)")
+    pr.add_argument("--wait", type=float, default=120.0,
+                    help="how long to wait for a browser request (seconds)")
+    pr.add_argument("--status", action="store_true", help="show pairing/bridge sessions")
+    pr.add_argument("--revoke", action="store_true", help="revoke all bridge sessions")
+    pr.add_argument("--json", action="store_true")
 
     ap = sub.add_parser("airplay", help="AirPlay receivers and engine status")
     ap_sub = ap.add_subparsers(dest="airplay_command", required=True)

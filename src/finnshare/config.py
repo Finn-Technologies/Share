@@ -83,6 +83,10 @@ class LocalSendConfig:
 @dataclass
 class QuickShareConfig:
     enabled: bool = True
+    # "baseline" = built-in Wi-Fi LAN backend; "rqs" = open-quickshare
+    # rqs_lib bridge (experimental, separate process); "auto" = rqs when
+    # the bridge binary is installed, else baseline.
+    engine: str = "baseline"
     # Fixed so a firewall rule is possible. If it is taken, a random free
     # port is used instead (logged); 0 = always random.
     port: int = 53318   # = quickshare.frames.DEFAULT_PORT
@@ -136,6 +140,9 @@ class DaemonConfig:
     history: bool = True
     # Empty = $XDG_STATE_HOME/finnshare/history.jsonl (~/.local/state/...)
     history_file: str = ""
+    # Extra browser origins allowed for the loopback pairing bridge, e.g.
+    # "https://finnshare.example". Loopback origins are always allowed.
+    bridge_origins: list[str] = field(default_factory=list)
 
     def history_path(self) -> Path:
         return Path(self.history_file).expanduser() if self.history_file \
@@ -183,6 +190,8 @@ class Config:
         cfg.daemon = DaemonConfig(**{k: v for k, v in d_data.items() if k in known_d})
         if cfg.daemon.accept not in ("ask", "all"):
             raise ValueError(f"daemon.accept must be 'ask' or 'all', not {cfg.daemon.accept!r}")
+        if cfg.quickshare.engine not in ("baseline", "rqs", "auto"):
+            raise ValueError("quickshare.engine must be 'baseline', 'rqs' or 'auto'")
         if "alias" in data:
             cfg.alias = str(data["alias"])
         if "download_dir" in data:

@@ -22,10 +22,10 @@ auf Apple-, Android- oder Windows-Geräte.
 | AirPlay empfangen (iPhone/iPad/Mac → FinnOS, UxPlay) | NOT RUN – awaiting user | iPad Air (M3), UxPlay 1.73.7 | Nutzer führt Tests aus |
 | AirPlay Audio-only empfangen (Shairport Sync) | NOT RUN – awaiting user | iPad/Mac, Shairport Sync | Nutzer führt Tests aus |
 | Browser ↔ Browser (Chrome/Edge/Firefox/Safari) | NOT RUN – awaiting user | Desktop + Mobil | Nutzer führt Tests aus |
-| Browser ↔ FinnShare Bridge | NOT IMPLEMENTED / NOT RUN | – | Folgeschritt mit eigener Sicherheitsprüfung |
+| Browser ↔ FinnShare Bridge (Pairing, Upload-Send) | Implementiert; Hardware-/Browser-Smoke-Test NOT RUN – awaiting user | lokaler Browser | Unit-/API-Tests PASS; manueller Browser-Test ausstehend |
 
 ## Automatisierte Tests (nicht Hardware)
 
 Loopback-, Unit-, Mock- und CI-Tests ersetzen **keine** Hardwarevalidierung.
-Automatisierter Stand (17.12.2026): `236 passed, 8 skipped`; `compileall` ok;
+Automatisierter Stand (17.12.2026): `246 passed, 8 skipped`; `compileall` ok;
 CLI-/Daemon-Smoke ok. Details: `../PLAN.md`, `AUDIT.md`.

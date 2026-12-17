@@ -49,9 +49,12 @@ class IncomingOffer:
     sender_name: str
     sender_address: str
     files: list[OfferFile]
+    total_size_hint: int | None = None
 
     @property
     def total_size(self) -> int:
+        if self.total_size_hint is not None:
+            return self.total_size_hint
         return sum(f.size for f in self.files)
 
 

@@ -35,8 +35,16 @@ def create_backends(cfg: Config, via: str | None = None) -> list[Backend]:
         from finnshare.backends.localsend import LocalSendBackend
         out.append(LocalSendBackend(cfg))
     if via in (None, "quickshare") and cfg.quickshare.enabled:
-        from finnshare.backends.quickshare import QuickShareBackend
-        out.append(QuickShareBackend(cfg))
+        engine = cfg.quickshare.engine
+        if engine == "auto":
+            from finnshare.backends.quickshare_rqs import bridge_path
+            engine = "rqs" if bridge_path() else "baseline"
+        if engine == "rqs":
+            from finnshare.backends.quickshare_rqs import QuickShareRqsBackend
+            out.append(QuickShareRqsBackend(cfg))
+        else:
+            from finnshare.backends.quickshare import QuickShareBackend
+            out.append(QuickShareBackend(cfg))
     if via in (None, "airdrop") and cfg.airdrop.enabled:
         from finnshare.backends.airdrop import AirDropBackend
         out.append(AirDropBackend(cfg))

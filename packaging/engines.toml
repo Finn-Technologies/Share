@@ -42,12 +42,12 @@ adapter = "src/finnshare/airplay_receiver.py"
 note = "Never run simultaneously with UxPlay (conflicting AirPlay service ports); receiver manager enforces one active profile."
 
 [open-quickshare]
-role = "Quick Share candidate core (rqs_lib), not enabled yet"
+role = "Quick Share optional rqs_lib bridge (experimental, not default)"
 version = "v0.21.0"
-commit = "112495ebb0dc"
+commit = "112495ebb0dc6ff516e21467b2300755dff84780"
 repo = "https://github.com/ignotusbucius/open-quickshare"
 license = "GPL-3.0"
-adapter = "planned separate process adapter; baseline Quick Share backend stays default"
+adapter = "src/finnshare/backends/quickshare_rqs.py + tools/rqs-bridge/ (separate process); baseline stays default"
 note = "Device tests (Pixel/Xiaomi/Samsung/Windows 11) required before changing preference."
 
 [localsend_protocol]

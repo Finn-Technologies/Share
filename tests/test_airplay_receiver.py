@@ -52,3 +52,12 @@ def test_service_name_and_command():
     assert argv == ["/usr/bin/shairport-sync", "--service-name", "FinnShare"]
     with pytest.raises(TransferError):
         ar.receiver_command("bogus", "/bin/x", "x")
+
+
+def test_sender_engines_include_throwbeam_candidate():
+    from finnshare.airplay_engines import sender_status
+    status = sender_status()
+    assert status["capabilities"]["protocol"] == "airplay_sender"
+    assert "doubletake" in status["engines"] and "raop" in status["engines"]
+    tb = status["engines"]["throwbeam"]
+    assert tb["stability"] == "experimental"

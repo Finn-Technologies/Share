@@ -128,6 +128,13 @@ def build_diagnostics(probe: dict | None, doctor: dict | None = None) -> dict:
     version = probe.get("version") or doctor.get("version")
     support = classify_hardware(merged)
     limitations = []
+    hints = []
+    if support in ("supported", "limited"):
+        hints.append("Allow only AirDrop's receiver port on awdl0: "
+                     "sudo tools/finnshare-firewall-awdl.sh install")
+        hints.append("If starting AirDrop fails with a permission error, check that "
+                     "owlyd/Owly's polkit policy is installed and run from an active "
+                     "local session.")
     if mode_info["experimental"]:
         limitations.append(
             "Concurrent mode is experimental: discovery has been reported on "
@@ -170,6 +177,7 @@ def build_diagnostics(probe: dict | None, doctor: dict | None = None) -> dict:
         "missing": merged.get("missing") or [],
         "issues": merged.get("issues") or [],
         "limitations": limitations,
+        "hints": hints,
     }
 
 
@@ -203,6 +211,8 @@ def format_diagnostics(d: dict) -> str:
         lines.append(f"Hinweis: {issue}")
     for limitation in d.get("limitations") or []:
         lines.append(f"Einschränkung: {limitation}")
+    for hint in d.get("hints") or []:
+        lines.append(f"Hinweis: {hint}")
     for item in d.get("missing") or []:
         say = item.get("say") if isinstance(item, dict) else str(item)
         lines.append(f"Fehlt: {say}")

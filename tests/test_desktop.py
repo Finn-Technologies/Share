@@ -199,3 +199,27 @@ def test_airdrop_start_never_forces_channel_switch_and_truncates_log(tmp_path):
     assert "--switch-channel" not in argv
     assert log_name == "desktop-airdrop.log"
     assert append is False
+
+
+def test_receiver_actions_call_cli(monkeypatch, tmp_path):
+    calls = []
+
+    class Result:
+        returncode = 0
+        stdout = stderr = ""
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        return Result()
+
+    monkeypatch.setattr(desktop.subprocess, "run", fake_run)
+    services = desktop.Services(tmp_path)
+    monkeypatch.setattr(services, "command", lambda name: name)
+    services.receiver_start("mirror")
+    services.receiver_start("audio")
+    services.receiver_stop()
+    assert calls == [
+        ["finnshare", "airplay", "receiver", "start", "mirror"],
+        ["finnshare", "airplay", "receiver", "start", "audio"],
+        ["finnshare", "airplay", "receiver", "stop"],
+    ]

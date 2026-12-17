@@ -41,6 +41,9 @@ Konzept in konkrete, prüfbare Arbeitspakete. Der Fork liegt in `finnshare/`
       „Mit FinnShare teilen“.
 - [x] `THIRD_PARTY_NOTICES.md` aktualisieren (MultiDrop/Herkunft erhalten, Owly MIT,
       Engine-Pinning in `packaging/engines.toml`).
+- [x] Logo/Brand-Assets (SVG/PNG/ICO, Banner) unter `branding/` und `data/icons/`.
+- [x] Offizielles FinnOS-Integrationspaket separat unter `finnos-integration/`
+      (MIT, nur Desktop-Unit/Icons/Installer, kein GPL-Code) plus Lizenzdoku.
 - [x] Installations-/Starttest im venv, CLI-Info, Daemon-API-Smoke.
 
 ## Phase 2 – Backend-Fähigkeiten und Ereignisse
@@ -97,9 +100,13 @@ Konzept in konkrete, prüfbare Arbeitspakete. Der Fork liegt in `finnshare/`
       Sonderfälle, mDNS/BLE, QR-Flow) und als Fallback dokumentieren.
 - [x] `open-quickshare`/`rqs_lib` als Kandidat in `packaging/engines.toml` und
       `docs/DECISIONS.md` festhalten (Version-/Lizenzprüfung GPL-3.0, ohne UI).
-- [ ] `rqs_lib`-Adapter als separater Prozess einbinden und Hardwarematrix testen
-      (benötigt Rust-Build + Android/Windows-Geräte; bewusst zurückgestellt, bis
-      reale Vergleichstests möglich sind – kein Blindersetzen der Baseline).
+- [x] `rqs_lib`-Adapter als separater Prozess eingebunden: Python-Backend
+      (`backends/quickshare_rqs.py`), Rust-Bridge (`tools/rqs-bridge/`),
+      Buildskript `tools/build-rqs-bridge.sh` (open-quickshare v0.21.0 gepinnt),
+      Konfiguration `quickshare.engine = baseline|rqs|auto`, Tests mit Fake-Bridge.
+- [ ] Hardwarematrix-Vergleich rqs_lib ↔ Baseline auf Pixel/Xiaomi/Samsung/
+      Windows 11 (NOT RUN – awaiting user hardware validation; Baseline bleibt
+      bis dahin Standard/Fallback).
 
 ## Phase 6 – AirPlay Senden/Empfangen
 
@@ -118,9 +125,12 @@ Konzept in konkrete, prüfbare Arbeitspakete. Der Fork liegt in `finnshare/`
 - [x] Bestehende Web/PWA-Struktur (`pages/`, Daemon-Web-UI) behalten und gebrandet.
 - [x] Bestehende Token-/Unix-Socket-/Origin-Schutzmechanismen in Audit dokumentieren;
       keine ungesicherte Localhost-API öffnen.
-- [ ] QR-/One-Time-Pairing Bridge Browser ↔ Daemon sowie TURN/Relay-Fallback:
-      bewusst als Folgeschritt markiert (eigene Sicherheitsprüfung und Web-Tests
-      nötig; Konzept erlaubt schrittweise Einführung).
+- [x] QR-/One-Time-Pairing Bridge Browser ↔ Daemon: `bridge.py` (Einmalcode,
+      2 min TTL, Rate-Limit, sichtbare Bestätigung, kurzlebiges Token),
+      API-Endpunkte inkl. CORS/Origin-Schutz, Upload-only-Sendepfad ohne lokale
+      Pfade, CLI `finnshare pair`, `/pair`-Seite, Web-UI-Panel, Tests.
+- [ ] TURN-/Relay-Fallback für die Webedition: bewusst zurückgestellt (bestehende
+      WebRTC-/Nostr-Signalisierung bleibt; Relay nur mit Zustimmung/Kosten).
 
 ## Phase 8 – Produktreife, Dokumentation, Tests
 
@@ -130,9 +140,12 @@ Konzept in konkrete, prüfbare Arbeitspakete. Der Fork liegt in `finnshare/`
       `docs/HARDWARE-TESTS.md`, `docs/HARDWARE-TEST-REPORT.md`,
       `docs/LICENSE-INVENTORY.md`, `THIRD_PARTY_NOTICES.md`, `README.md`.
 - [x] SBOM-/Lizenzinventar-Generator und erzeugte Dateien (`sbom/`).
-- [x] Abschlussprüfung: `pytest` → **236 passed, 8 skipped** (17.12.2026),
+- [x] Logo/Branding entwickelt (`branding/`, Icons, Banner, `docs/banner.png`).
+- [x] MIT-FinnOS-Integration getrennt (`finnos-integration/`) inkl. Lizenzgrenze.
+- [x] Abschlussprüfung: `pytest` → **246 passed, 8 skipped** (17.12.2026),
       `compileall` ok, CLI-`--version`/`info`/`doctor`/`airplay receivers` ok,
       Daemon-Smoke ok (`/api/status` mit Capabilities/AirPlay, falscher Token → 401).
+      Rust-rqs-Bridge gegen open-quickshare v0.21.0 kompiliert (`cargo build --release`).
 
 ## Abnahmekriterien (Auszug)
 

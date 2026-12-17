@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="FinnShare – Nearby sharing for FinnOS">
+  <rect width="1200" height="420" fill="#0C2742"/>
+  <circle cx="1090" cy="60" r="150" fill="#12385C"/>
+  <circle cx="100" cy="390" r="120" fill="#12385C"/>
+  <g transform="translate(96,108) scale(0.399)">
+    <rect width="512" height="512" rx="112" fill="#12385C"/>
+  <path d="M112 154 L292 154 L292 124 L404 178 L292 232 L292 202 L112 202 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M400 310 L220 310 L220 280 L108 334 L220 388 L220 358 L400 358 Z" fill="#3DD6C6" stroke="#3DD6C6" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="13" fill="#FFB454"/>
+  </g>
+  <text x="330" y="208" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="112" font-weight="800" letter-spacing="-2" fill="#FFFFFF">FinnShare</text>
+  <text x="334" y="274" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="36" font-weight="500" fill="#BFD4E6">Nearby sharing for FinnOS</text>
+  <text x="334" y="322" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="24" font-weight="500" fill="#3DD6C6">AirDrop · Quick Share · LocalSend · AirPlay</text>
+</svg>

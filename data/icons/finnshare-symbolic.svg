@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <g fill="none" stroke="#2e3436" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M2.2 7.2a5.8 5.8 0 0 1 11.6 0"/>
-    <path d="M4.6 7.2a3.4 3.4 0 0 1 6.8 0" opacity="0.7"/>
-    <path d="M8 6.2v8"/>
-    <path d="M5.2 11.4 8 14.2l2.8-2.8"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="16" height="16" role="img" aria-label="FinnShare">
+  <path d="M112 154 L292 154 L292 124 L404 178 L292 232 L292 202 L112 202 Z" fill="currentColor" stroke="currentColor" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M400 310 L220 310 L220 280 L108 334 L220 388 L220 358 L400 358 Z" fill="currentColor" stroke="currentColor" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="13" fill="currentColor"/>
 </svg>

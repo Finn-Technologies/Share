@@ -52,7 +52,10 @@ Stand: 17. Dezember 2026. Grundlage: MultiDrop Upstream, geklont nach
    Hardware-Testberichte/Anleitungen.
 7. Quick-Share- und LocalSend-Baseline sind vorhanden; Alternativen
    (`open-quickshare`/`rqs_lib`, LocalSend-Protokoll v2.2) waren noch nicht
-   gegen reale Geräte verglichen.
+   gegen reale Geräte verglichen. Umgesetzt: rqs_lib als optionaler separater
+   Bridge-Prozess (experimentell), LocalSend v2.2 unverändert als Baseline.
+8. Browser↔Daemon-Pairing und eigenständige Logo-Assets ergänzt; FinnOS-
+   Integration liegt getrennt (MIT) in `../finnos-integration/`.
 
 ## 3. Baseline-Tests
 
@@ -101,7 +104,9 @@ GPL-/LGPL-Kopplung, Quellcode-Angebot und Notices abschließend zu prüfen.
 - Quick Share: Baseline nur Wi-Fi-LAN + BLE/QR; kein Wi-Fi Direct/Hotspot.
 - LocalSend: offizielle App nicht als Bibliothek eingebettet; Interop mit
   realen Geräten steht aus.
-- Web/PWA: Browser ↔ nativer Daemon Pairing-Bridge nicht implementiert.
+- Web/PWA: Browser ↔ nativer Daemon Pairing-Bridge implementiert (loopback;
+  statische PWA-Origins müssen in `daemon.bridge_origins` freigegeben werden;
+  HTTPS-PWA ↔ http-Loopback kann Browser-Mixed-Content-Regeln unterliegen).
 - Alle Hardwaretests mit Apple-/Android-/Windows-Geräten: **NOT RUN**.
 
 ## 6. Reproduzierbarer Build / Test
@@ -116,7 +121,9 @@ python3 -m venv .venv
 
 ## 7. Ergebnis nach Umsetzung
 
-Automatisierte Prüfung (17.12.2026): `236 passed, 8 skipped` (vorher 212/8).
+Automatisierte Prüfung (17.12.2026): `246 passed, 8 skipped` (vorher 212/8).
+Die optionale Rust-Bridge (`tools/rqs-bridge`) wurde gegen open-quickshare
+v0.21.0 mit `cargo build --release` erfolgreich kompiliert (kein Gerätetest).
 `compileall` für `src/finnshare` ok; CLI-/Daemon-Smoke ok (`/api/status` liefert
 Capabilities und getrennte AirPlay-Richtungen, falscher Token → HTTP 401,
 sauberer Daemon-Exit 0). Hardwaretests bleiben NOT RUN.

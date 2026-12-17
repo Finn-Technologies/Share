@@ -276,6 +276,20 @@ class Services:
         if pid is not None and is_airdrop_session(pid):
             os.kill(pid, signal.SIGTERM)
 
+    def receiver_start(self, profile: str) -> None:
+        proc = subprocess.run(
+            [self.command("finnshare"), "airplay", "receiver", "start", profile],
+            capture_output=True, text=True, timeout=15)
+        if proc.returncode != 0:
+            raise ApiError((proc.stderr or proc.stdout).strip() or "receiver failed")
+
+    def receiver_stop(self) -> None:
+        proc = subprocess.run(
+            [self.command("finnshare"), "airplay", "receiver", "stop"],
+            capture_output=True, text=True, timeout=15)
+        if proc.returncode != 0:
+            raise ApiError((proc.stderr or proc.stdout).strip() or "receiver failed")
+
     def poll_session(self) -> int | None:
         """Exit code once, when our AirDrop session has ended."""
         if self.session is None or self.session.poll() is None:
@@ -866,6 +880,13 @@ def main(argv: list[str] | None = None) -> int:
                          for d in st.speakers]
                 label = "Play audio on" + (f": {current['name']}" if current else "")
                 menu.append(item(label, None, subs, **{"children-display": "submenu"}))
+            receiver_subs = [
+                item("Screen + audio (UxPlay)", lambda: self.app.receiver_start("mirror")),
+                item("Audio only (Shairport Sync)", lambda: self.app.receiver_start("audio")),
+                item("Stop receiving", self.app.receiver_stop),
+            ]
+            menu.append(item("Receive AirPlay", None, receiver_subs,
+                             **{"children-display": "submenu"}))
             menu.append(sep())
             menu.append(item(f"Open {APP_NAME}", self.app.show_window))
             menu.append(item("Received files", lambda: open_path(st.download_dir)))
@@ -1713,6 +1734,23 @@ def main(argv: list[str] | None = None) -> int:
         def airdrop_off(self) -> None:
             services.stop_airdrop()
             self.toast("Turning AirDrop off …")
+
+        # AirPlay receiving (separate from sending/mirroring)
+
+        def receiver_start(self, profile: str) -> None:
+            def done(_r, error):
+                if error is not None:
+                    self.toast(f"AirPlay receiver could not start: {error}")
+                else:
+                    label = "screen + audio" if profile == "mirror" else "audio only"
+                    self.toast(f"AirPlay receiver ({label}) started – beta")
+            in_thread(lambda: services.receiver_start(profile), done)
+
+        def receiver_stop(self) -> None:
+            def done(_r, error):
+                self.toast("AirPlay receiver stopped" if error is None
+                           else f"Stopping AirPlay receiver failed: {error}")
+            in_thread(services.receiver_stop, done)
 
         # AirPlay audio
 

@@ -19,6 +19,7 @@ log = logging.getLogger(__name__)
 
 class QuickShareBackend(Backend):
     name = "quickshare"
+    engine = "baseline"
     partial_accept = "discard"   # the protocol accepts or rejects the whole offer
 
     CAPABILITIES = BackendCapabilities(

@@ -115,6 +115,20 @@
     </div>
   </section>
 
+  <section id="pair-section">
+    <div class="row" style="justify-content: space-between">
+      <h2>Pair a local browser</h2>
+      <button type="button" id="pair-start">Create code</button>
+    </div>
+    <p class="meta">Couples a browser on this device with a short-lived token. Open the link, then approve the browser request here.</p>
+    <div id="pair-box" class="card" hidden>
+      <div id="pair-qr"></div>
+      <p>Code: <span id="pair-code" class="pin"></span> · <a id="pair-url" target="_blank" rel="noreferrer"></a></p>
+      <div id="pair-pending"></div>
+      <p class="meta" id="pair-sessions"></p>
+    </div>
+  </section>
+
   <section>
     <h2>Send text or a link</h2>
     <form id="text-form">

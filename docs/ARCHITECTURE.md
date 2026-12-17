@@ -183,3 +183,17 @@ tests/                    unit, loopback, interop and CLI tests
   explicit start/stop only, separate process, service name from alias.
 - **Pinned engines / SBOM**: `packaging/engines.toml`, `tools/generate-sbom.py`,
   `docs/LICENSE-INVENTORY.md`, `sbom/finnshare-sbom.json`.
+
+- **Quick Share rqs_lib bridge**: optional `quickshare.engine = "rqs"|"auto"`
+  runs `finnshare-rqs-bridge` (Rust, open-quickshare v0.21.0 `rqs_lib`) as a
+  JSON-lines subprocess (`backends/quickshare_rqs.py`); baseline stays default.
+- **Browser pairing bridge** (`bridge.py`, `/pair` page, `finnshare pair`):
+  single-use 6-digit code (2 min, rate-limited) → pending request → explicit
+  local allow/deny → in-memory session token (default 10 min). Bridge endpoints
+  are scoped to device list, multipart file upload send and own job status;
+  `X-FinnShare-Bridge` header, Host/Origin checks, configurable
+  `daemon.bridge_origins`, no local path access. `/pair` page and web UI panel
+  are served locally; admin endpoints require the normal daemon token.
+- **Branding**: logo/banner sources under `branding/` (MIT, see
+  `branding/LICENSE.md`), mirrored into `data/icons/` and the separate MIT
+  `finnos-integration/` package.

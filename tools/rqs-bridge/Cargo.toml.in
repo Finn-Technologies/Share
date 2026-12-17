@@ -1,0 +1,10 @@
+[package]
+name = "finnshare-rqs-bridge"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rqs_lib = { path = "RQS_CORE_LIB" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util", "io-std", "sync", "time", "signal"] }
+serde_json = "1"
+anyhow = "1"

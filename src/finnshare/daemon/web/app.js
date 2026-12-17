@@ -571,6 +571,63 @@ function showScreens(m) {
     || (m.screens.length ? "" : "Looking for Apple TVs and AirPlay TVs on your Wi-Fi …");
 }
 
+
+// -- local browser pairing (short-lived bridge token) ---------------------
+
+let pairTimer = null;
+
+async function pairStart() {
+  try {
+    const data = await api("/api/bridge/admin/pair/start", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ minutes: 10 }),
+    });
+    $("#pair-box").hidden = false;
+    $("#pair-code").textContent = data.code;
+    $("#pair-url").textContent = data.url;
+    $("#pair-url").href = data.url;
+    const doc = new DOMParser().parseFromString(data.svg, "image/svg+xml");
+    $("#pair-qr").replaceChildren(document.importNode(doc.documentElement, true));
+    if (pairTimer) clearInterval(pairTimer);
+    pairTimer = setInterval(pairPoll, 1000);
+    pairPoll();
+  } catch (e) {
+    addLog(`Pairing failed: ${e.message}`);
+  }
+}
+
+async function pairPoll() {
+  let st;
+  try { st = await api("/api/bridge/admin/pair/pending"); } catch (_) { return; }
+  const box = $("#pair-pending");
+  box.replaceChildren();
+  for (const req of st.pending || []) {
+    box.append(el("div", { class: "row" },
+      el("span", {}, `${req.browser} (${req.origin})`),
+      el("button", { class: "primary", type: "button",
+        onclick: () => pairDecide(req.request_id, true) }, "Allow"),
+      el("button", { class: "danger", type: "button",
+        onclick: () => pairDecide(req.request_id, false) }, "Decline")));
+  }
+  const sessions = (st.sessions || [])
+    .map((s) => `${s.browser} (${s.expires_in}s)`).join(", ");
+  $("#pair-sessions").textContent = sessions
+    ? `Active browser sessions: ${sessions}` : "";
+  if (!st.pairing_active && !(st.pending || []).length && !(st.sessions || []).length) {
+    if (pairTimer) { clearInterval(pairTimer); pairTimer = null; }
+  }
+}
+
+async function pairDecide(requestId, allow) {
+  try {
+    await api("/api/bridge/admin/pair/decide", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ request_id: requestId, allow }),
+    });
+  } catch (e) { addLog(`Pairing: ${e.message}`); }
+  pairPoll();
+}
+
 function init() {
   const m = location.hash.match(/t=([^&]+)/);
   token = m ? decodeURIComponent(m[1]) : sessionStorage.getItem("finnshare-token") || "";
@@ -585,6 +642,7 @@ function init() {
   $("#selection-clear").addEventListener("click", () => clearSelection().catch(() => {}));
   $("#share-stop").addEventListener("click", () =>
     api("/api/share", { method: "DELETE" }).catch(() => {}).finally(() => showShare(null)));
+  $("#pair-start").addEventListener("click", pairStart);
   api("/api/share").then(showShare).catch(() => {});
   $("#manual").addEventListener("submit", (ev) => {
     ev.preventDefault();

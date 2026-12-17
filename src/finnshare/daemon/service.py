@@ -53,9 +53,10 @@ class PendingOffer:
     def to_dict(self, accepted: set[str] | None = None) -> dict:
         o = self.offer
         files = o.files if accepted is None else [f for f in o.files if f.id in accepted]
+        total = o.total_size if accepted is None else sum(f.size for f in files)
         return {"id": self.id, "protocol": self.protocol, "from": o.sender_name,
                 "address": o.sender_address, "pin": self.pin, "created": self.created,
-                "total_size": sum(f.size for f in files), "partial": self.partial,
+                "total_size": total, "partial": self.partial,
                 "offered": len(o.files),
                 "size_unknown": not all(f.size_known for f in files),
                 "files": [{"id": f.id, "name": f.name,
@@ -93,6 +94,11 @@ class Daemon:
         self.share = None                  # running WebShare, if any
         self.selection: list[str] = []     # files handed over to send from the UI
         self._share_cleanup: Path | None = None
+        from finnshare.bridge import BridgeManager
+        self.bridge = BridgeManager(emit=self._bridge_event)
+
+    def _bridge_event(self, event: str, **data) -> None:
+        self.emit(event, **data)
 
     # -- lifecycle --------------------------------------------------------
 
@@ -141,7 +147,8 @@ class Daemon:
                 "prefer": self.config.prefer,
                 "protocols": {n: {"port": b.port, "capabilities": b.capabilities()}
                               for n, b in self.backends.items()},
-                "airplay": self.airplay_status()}
+                "airplay": self.airplay_status(),
+                "bridge": self.bridge.status()}
 
     def airplay_status(self) -> dict:
         """Sender/receiver directions separately; engines may be absent."""

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="FinnShare">
+  <rect width="512" height="512" rx="112" fill="#0C2742"/>
+  <path d="M112 154 L292 154 L292 124 L404 178 L292 232 L292 202 L112 202 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M400 310 L220 310 L220 280 L108 334 L220 388 L220 358 L400 358 Z" fill="#3DD6C6" stroke="#3DD6C6" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="13" fill="#FFB454"/>
+</svg>

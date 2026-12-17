@@ -7,7 +7,7 @@ mindestens dieselbe Interoperabilität erreicht.
 | Funktion | Entscheidung jetzt | Fallback / Kandidat | Begründung |
 |---|---|---|---|
 | AirDrop | Owly v0.5.0 Adapter (omdrop-discoverable Helper oder native `owly radio up`), Modus-/Hardware-Diagnose | alter Helper-Vertrag bleibt nutzbar; alte `omdrop-owl 0.1.0`-Paketierung entfernt | Owly 0.5.0 ist aktuelles stabiles Release (2026-12-02), MIT, unterstützt Shared/Exclusive/Active-Monitor/Concurrent und echtes `owly doctor` |
-| Quick Share | MultiDrop-Backend als Baseline | `open-quickshare`/`rqs_lib` v0.21.0 als separater Prozess-Kandidat (nicht aktiviert) | Samsung-Sonderfälle/mDNS/BLE/QR der Baseline erhalten; rqs_lib braucht erst Hardwaretests (Pixel/Xiaomi/Samsung/Windows 11) |
+| Quick Share | MultiDrop-Backend bleibt Standard; `open-quickshare`/`rqs_lib` v0.21.0 als optionaler separater Bridge-Prozess (`engine = rqs/auto`) implementiert | Baseline-Fallback bleibt | Samsung-Sonderfälle/mDNS/BLE/QR der Baseline erhalten; rqs_lib ist experimentell und braucht erst Hardwaretests (Pixel/Xiaomi/Samsung/Windows 11) |
 | LocalSend | eigenes Backend nach Protokoll v2.2 | offizielle App als Interop-Referenz | kein zweites App-Frontend; LAN-Fallback ohne Spezialhardware |
 | AirPlay senden | doubletake v0.5.0 (separater Prozess) + PipeWire-RAOP | doubletake v0.7.0 / ThrowBeam alsEvaluationskandidaten | bestehender stabiler Pfad bleibt; Maintainer-Sicherheitshinweis dokumentiert |
 | AirPlay empfangen | UxPlay 1.73.7 (Bild+Ton), Shairport Sync 5.8.2 optional (Audio) | – | Receiver-Manager erzwingt ein aktives Profil (Port-/Dienstkonflikt) |
@@ -18,11 +18,11 @@ mindestens dieselbe Interoperabilität erreicht.
 
 ## Bewusst zurückgestellte Punkte
 
-- **`rqs_lib`-Adapter**: braucht Rust-Build und reale Gerätevergleichstests;
-  ohne diese darf die Baseline nicht ersetzt werden.
-- **Browser ↔ FinnShare Pairing (QR/One-Time-Code)**: eigene
-  Sicherheitsprüfung der lokalen Bridge nötig; Konzept erlaubt schrittweise
-  Einführung.
+- **`rqs_lib`-Hardwarevergleich**: Adapter/Bridge sind eingebunden, aber ohne
+  reale Gerätevergleichstests bleibt die Baseline Standard.
+- **TURN/Relay-Fallback der Webedition**: nur mit sichtbarer Zustimmung/Kosten;
+  Browser↔FinnShare-Pairing ist dagegen umgesetzt (Einmalcode, Bestätigung,
+  kurzlebiges Token, Upload-only-Sendepfad, `/pair`-Seite, CLI `finnshare pair`).
 - **Kontakt-/Google-Konto-Vertrauensmodi**: nicht implementiert, keine
   Identität vortäuschen.
 - **AirPlay Mehrfachziele**: deaktiviert, bis Synchronisation/Stabilität real

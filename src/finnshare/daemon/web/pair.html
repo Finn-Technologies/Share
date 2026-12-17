@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FinnShare – Pair browser</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>FinnShare <span class="brand-sub">Browser pairing</span></h1>
+  <div id="pair-status" class="meta">Not paired</div>
+</header>
+<main>
+  <section id="pair-section">
+    <h2>Pair this browser with FinnShare on this device</h2>
+    <p class="meta">Enter the 6-digit code shown by <code>finnshare pair</code> (or on the FinnShare computer). Access is short-lived and must be approved there.</p>
+    <form id="pair-form" class="card row">
+      <input id="pair-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" required>
+      <button type="submit" class="primary" id="pair-button">Pair</button>
+    </form>
+    <p id="pair-error" class="warn" hidden></p>
+    <p id="pair-wait" class="meta" hidden>Waiting for confirmation on the FinnShare computer…</p>
+  </section>
+
+  <section id="send-section" hidden>
+    <div class="row" style="justify-content: space-between">
+      <h2>Send files from this browser</h2>
+      <button type="button" id="logout">Disconnect</button>
+    </div>
+    <p class="meta" id="session-info"></p>
+    <form id="send-form" class="card">
+      <label>Device <select id="bridge-target" required></select></label>
+      <label>Files <input id="bridge-files" type="file" multiple required></label>
+      <label>Text or link (optional) <textarea id="bridge-text" rows="2"></textarea></label>
+      <div class="row">
+        <button type="submit" class="primary" id="bridge-send">Send</button>
+        <button type="button" id="bridge-refresh">Search again</button>
+      </div>
+    </form>
+    <p class="meta" id="send-status"></p>
+  </section>
+</main>
+<script src="/pair.js"></script>
+</body>
+</html>

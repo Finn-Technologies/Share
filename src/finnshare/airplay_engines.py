@@ -13,6 +13,7 @@ that the UI should pretend it works.
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -32,6 +33,17 @@ def doubletake_path() -> str | None:
     if local.is_file() and shutil.which(str(local)):
         return str(local)
     return shutil.which("doubletake")
+
+
+def throwbeam_path() -> str | None:
+    """Experimental comparison engine (not the default sender)."""
+    env = os.environ.get("FINNSHARE_THROWBEAW")
+    if env and Path(env).is_file():
+        return env
+    local = Path.home() / ".local/lib/finnshare/throwbeam/throwbeam"
+    if local.is_file() and shutil.which(str(local)):
+        return str(local)
+    return shutil.which("throwbeam")
 
 
 def _raop_available() -> bool:
@@ -61,6 +73,7 @@ def airplay_sender_capabilities() -> BackendCapabilities:
 def sender_status(config: Config | None = None) -> dict:
     dt = doubletake_path()
     raop = _raop_available()
+    tb = throwbeam_path()
     return {
         "capabilities": airplay_sender_capabilities().to_dict(),
         "engines": {
@@ -68,6 +81,9 @@ def sender_status(config: Config | None = None) -> dict:
                            "pinned": PINS["doubletake"], "stability": "beta"},
             "raop": {"available": raop, "pinned": "PipeWire distribution package",
                      "stability": "experimental"},
+            "throwbeam": {"available": tb is not None, "path": tb,
+                          "pinned": "candidate (not adopted without device comparison)",
+                          "stability": "experimental"},
         },
         "available": dt is not None or raop,
     }

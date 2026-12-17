@@ -114,7 +114,7 @@ sed 's|^ExecStart=.*|ExecStart=/usr/bin/finnshared|; /^#.*cp \|^#   systemctl\|^
 cat > "$P/usr/share/doc/finnshare/copyright" <<EOF
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: FinnShare
-Source: https://github.com/digitaldanis/multidrop
+Source: https://github.com/digitaldanis/multidrop (FinnShare GPL-3.0-or-later fork)
 
 Files: *
 License: GPL-3.0-or-later
@@ -126,8 +126,8 @@ License: BSD-3-Clause and Apache-2.0
  frozenlist, propcache, aiosignal, aiohappyeyeballs (Apache-2.0, aio-libs).
  License files are kept in the *.dist-info directories.
 
-Comment: Third-party notices:
- https://github.com/digitaldanis/multidrop/blob/main/THIRD_PARTY_NOTICES.md
+Comment: Third-party notices and SBOM are in the FinnShare source tree
+ (THIRD_PARTY_NOTICES.md, docs/LICENSE-INVENTORY.md, sbom/finnshare-sbom.json).
 EOF
 
 SIZE=$(du -sk "$P" | cut -f1)
@@ -135,7 +135,7 @@ cat > "$P/DEBIAN/control" <<EOF
 Package: finnshare
 Version: $VERSION
 Architecture: all
-Maintainer: digitaldanis <336468140+digitaldanis@users.noreply.github.com>
+Maintainer: FinnShare Maintainers <finnshare@localhost>
 Installed-Size: $SIZE
 Section: net
 Priority: optional
@@ -150,9 +150,10 @@ Recommends: network-manager, pkexec | policykit-1, curl,
 Description: AirDrop, Quick Share, LocalSend and AirPlay for Linux
  Share files, your screen and audio with phones, Macs and TVs nearby:
  Quick Share (Android, Samsung), LocalSend, browser download via QR code,
- AirDrop (supported Wi-Fi cards with omdrop-owl), AirPlay screen mirroring
- (doubletake, fetched with finnshare-fetch-doubletake) and AirPlay audio
- (PipeWire). GTK desktop app with a top bar menu, CLI and background service.
+ AirDrop (Owly v0.5.0 on supported Wi-Fi cards), AirPlay screen mirroring
+ (doubletake, fetched with finnshare-fetch-doubletake), AirPlay receiving
+ (UxPlay/Shairport Sync when installed) and AirPlay audio (PipeWire).
+ GTK desktop app with a top bar menu, CLI, browser pairing and background service.
 EOF
 
 mkdir -p "$OUT"

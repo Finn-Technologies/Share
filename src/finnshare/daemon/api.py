@@ -46,6 +46,7 @@ from pathlib import Path
 
 from aiohttp import web
 
+from finnshare.bridge import BridgeError, BridgeSession
 from finnshare.core import TransferError, safe_relative_path, unique_path
 
 from .service import Daemon
@@ -59,6 +60,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
 DAEMON = web.AppKey("daemon", Daemon)
 TOKEN = web.AppKey("token", str)
 WEB_PORT = web.AppKey("web_port", list)   # [port], set once the TCP site runs
+BRIDGE_SESSION = web.RequestKey("bridge_session", BridgeSession)
 
 
 def _via_unix_socket(request: web.Request) -> bool:
@@ -71,34 +73,88 @@ def _json_error(status: int, message: str) -> web.Response:
     return web.json_response({"error": message}, status=status)
 
 
+def _bridge_origin_allowed(request: web.Request, origin: str) -> bool:
+    if origin.startswith(("http://127.0.0.1:", "http://localhost:")):
+        return True
+    extra = getattr(request.app[DAEMON].config.daemon, "bridge_origins", None) or []
+    return origin in extra
+
+
+def _cors_headers(request: web.Request) -> dict:
+    origin = request.headers.get("Origin")
+    if origin and _bridge_origin_allowed(request, origin):
+        return {"Access-Control-Allow-Origin": origin,
+                "Access-Control-Allow-Headers": "Content-Type, X-FinnShare-Bridge",
+                "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+                "Access-Control-Max-Age": "60", "Vary": "Origin"}
+    return {}
+
+
+def _bridge_session(request: web.Request) -> BridgeSession | None:
+    sess = request.get(BRIDGE_SESSION)
+    if sess is not None:
+        return sess
+    token = request.headers.get("X-FinnShare-Bridge")
+    return request.app[DAEMON].bridge.authorize(token, request.headers.get("Origin"))
+
+
 @web.middleware
 async def guard(request: web.Request, handler):
-    if not _via_unix_socket(request):
+    bridge = request.path.startswith("/api/bridge/")
+    unix = _via_unix_socket(request)
+    if not unix:
         port = request.app[WEB_PORT][0]
         hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
         if request.host not in hosts:
             return _json_error(403, "bad host")
         origin = request.headers.get("Origin")
-        if origin is not None and origin not in {f"http://{h}" for h in hosts}:
-            return _json_error(403, "bad origin")
-        if request.path.startswith("/api/"):
-            given = request.headers.get(TOKEN_HEADER)
-            if given is None and request.path == "/api/events":
-                given = request.query.get("t")
-            if not given or not secrets.compare_digest(given, request.app[TOKEN]):
-                return _json_error(401, "token required")
+        if bridge:
+            if origin is not None and not _bridge_origin_allowed(request, origin):
+                return _json_error(403, "bad origin")
+            if request.method == "OPTIONS":
+                return web.Response(status=204, headers=_cors_headers(request))
+            admin = request.path.startswith("/api/bridge/admin/")
+            public = request.path == "/api/bridge/request"
+            if admin:
+                given = request.headers.get(TOKEN_HEADER)
+                if not given or not secrets.compare_digest(given, request.app[TOKEN]):
+                    return _json_error(401, "token required")
+            elif not public:
+                token = request.headers.get("X-FinnShare-Bridge")
+                sess = request.app[DAEMON].bridge.authorize(token, origin)
+                if sess is None:
+                    return _json_error(401, "bridge token required")
+                request[BRIDGE_SESSION] = sess
+        else:
+            if origin is not None and origin not in {f"http://{h}" for h in hosts}:
+                return _json_error(403, "bad origin")
+            if request.path.startswith("/api/"):
+                given = request.headers.get(TOKEN_HEADER)
+                if given is None and request.path == "/api/events":
+                    given = request.query.get("t")
+                if not given or not secrets.compare_digest(given, request.app[TOKEN]):
+                    return _json_error(401, "token required")
     response = await handler(request)
     response.headers.setdefault("Cache-Control", "no-store")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
+    if bridge and not unix:
+        for k, v in _cors_headers(request).items():
+            response.headers.setdefault(k, v)
     return response
 
 
 async def _static(request: web.Request) -> web.StreamResponse:
     name = request.match_info.get("name") or "index.html"
-    if name not in ("index.html", "app.js", "style.css"):
+    if name not in ("index.html", "app.js", "pair.html", "pair.js", "style.css"):
         raise web.HTTPNotFound()
     resp = web.FileResponse(WEB_DIR / name)
+    resp.headers["Content-Security-Policy"] = CSP
+    return resp
+
+
+async def _pair_page(request: web.Request) -> web.StreamResponse:
+    resp = web.FileResponse(WEB_DIR / "pair.html")
     resp.headers["Content-Security-Policy"] = CSP
     return resp
 
@@ -379,6 +435,156 @@ async def show_ui(request: web.Request) -> web.Response:
     return web.json_response({})
 
 
+
+# -- browser pairing bridge ------------------------------------------------
+
+async def bridge_pair_start(request: web.Request) -> web.Response:
+    d = request.app[DAEMON]
+    body = {}
+    if request.can_read_body:
+        try:
+            data = await request.json()
+            if isinstance(data, dict):
+                body = data
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return _json_error(400, "invalid JSON")
+    try:
+        minutes = int(body.get("minutes", 10))
+    except (TypeError, ValueError):
+        return _json_error(400, "minutes: a number")
+    result = d.bridge.start_pairing(minutes)
+    port = request.app[WEB_PORT][0]
+    url = f"http://127.0.0.1:{port}/pair#code={result['code']}"
+    from finnshare.backends.quickshare.qr import svg_qr
+    return web.json_response({**result, "url": url, "svg": svg_qr(url)})
+
+
+async def bridge_pair_pending(request: web.Request) -> web.Response:
+    return web.json_response(request.app[DAEMON].bridge.status())
+
+
+async def bridge_pair_decide(request: web.Request) -> web.Response:
+    d = request.app[DAEMON]
+    try:
+        body = await _json_body(request)
+    except web.HTTPBadRequest as e:
+        return _json_error(400, e.reason)
+    request_id = body.get("request_id")
+    allow = body.get("allow")
+    if not isinstance(request_id, str) or not isinstance(allow, bool):
+        return _json_error(400, "request_id and allow (bool) required")
+    minutes = body.get("minutes")
+    if minutes is not None:
+        try:
+            minutes = int(minutes)
+        except (TypeError, ValueError):
+            return _json_error(400, "minutes: a number")
+    try:
+        result = d.bridge.decide(request_id, allow, minutes)
+    except BridgeError as e:
+        return _json_error(404, str(e))
+    return web.json_response(result)
+
+
+async def bridge_revoke(request: web.Request) -> web.Response:
+    d = request.app[DAEMON]
+    body = {}
+    if request.can_read_body:
+        try:
+            data = await request.json()
+            if isinstance(data, dict):
+                body = data
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return _json_error(400, "invalid JSON")
+    token = body.get("token") if isinstance(body.get("token"), str) else None
+    return web.json_response({"revoked": d.bridge.revoke(token)})
+
+
+async def _bridge_origin(request: web.Request) -> str:
+    return request.headers.get("Origin") or "local"
+
+
+async def bridge_request(request: web.Request) -> web.Response:
+    d = request.app[DAEMON]
+    try:
+        body = await _json_body(request)
+    except web.HTTPBadRequest as e:
+        return _json_error(400, e.reason)
+    browser = body.get("browser") or request.headers.get("User-Agent", "Browser")
+    try:
+        result = await d.bridge.request(body.get("code", ""), str(browser),
+                                        await _bridge_origin(request))
+    except BridgeError as e:
+        return _json_error(403, str(e))
+    status = 200 if result.get("allowed") else 403
+    return web.json_response(result, status=status)
+
+
+async def bridge_session_status(request: web.Request) -> web.Response:
+    sess = _bridge_session(request)
+    if sess is None:
+        return _json_error(401, "bridge token required")
+    return web.json_response({"browser": sess.browser, "origin": sess.origin,
+                              "created": sess.created, "expires": sess.expires,
+                              "jobs": sorted(sess.jobs)})
+
+
+async def bridge_logout(request: web.Request) -> web.Response:
+    sess = _bridge_session(request)
+    if sess is None:
+        return _json_error(401, "bridge token required")
+    request.app[DAEMON].bridge.revoke(sess.token)
+    return web.json_response({"ok": True})
+
+
+async def bridge_devices(request: web.Request) -> web.Response:
+    if _bridge_session(request) is None:
+        return _json_error(401, "bridge token required")
+    d = request.app[DAEMON]
+    if request.query.get("refresh"):
+        await d.discover(_timeout(request, 15))
+    return web.json_response(d.device_groups())
+
+
+async def bridge_send(request: web.Request) -> web.Response:
+    sess = _bridge_session(request)
+    if sess is None:
+        return _json_error(401, "bridge token required")
+    d = request.app[DAEMON]
+    if not request.content_type.startswith("multipart/"):
+        return _json_error(400, "multipart upload required (no local paths)")
+    job, root = d.new_upload_dir()
+    try:
+        fields, paths = await _receive_upload(request, root)
+        if not paths and not fields.get("text"):
+            raise ValueError("nothing to send")
+        job = await d.send(_target(fields.get("target")), paths,
+                           text=fields.get("text") or None,
+                           pin=fields.get("pin") or None,
+                           job=job, cleanup=root)
+    except (TransferError, ValueError, KeyError, json.JSONDecodeError) as e:
+        shutil.rmtree(root, ignore_errors=True)
+        return _json_error(400, str(e) or type(e).__name__)
+    except BaseException:
+        shutil.rmtree(root, ignore_errors=True)
+        raise
+    sess.jobs.add(job)
+    return web.json_response({"job": job})
+
+
+async def bridge_job(request: web.Request) -> web.Response:
+    sess = _bridge_session(request)
+    if sess is None:
+        return _json_error(401, "bridge token required")
+    job = request.match_info["id"]
+    if job not in sess.jobs:
+        return _json_error(404, "no such bridge job")
+    info = request.app[DAEMON].jobs.get(job)
+    if info is None:
+        return _json_error(404, "job expired")
+    return web.json_response(info)
+
+
 def build_app(daemon: Daemon, token: str) -> web.Application:
     app = web.Application(middlewares=[guard])
     app[DAEMON] = daemon
@@ -390,7 +596,8 @@ def build_app(daemon: Daemon, token: str) -> web.Application:
     app.on_shutdown.append(end_streams)
     app.add_routes([
         web.get("/", _static),
-        web.get("/{name:(app\\.js|style\\.css)}", _static),
+        web.get("/pair", _pair_page),
+        web.get("/{name:(app\\.js|style\\.css|pair\\.js)}", _static),
         web.get("/api/status", status),
         web.get("/api/devices", devices),
         web.get("/api/airplay", airplay),
@@ -408,5 +615,15 @@ def build_app(daemon: Daemon, token: str) -> web.Application:
         web.post("/api/selection", selection_add),
         web.delete("/api/selection", selection_clear),
         web.post("/api/show", show_ui),
+        web.post("/api/bridge/request", bridge_request),
+        web.get("/api/bridge/session", bridge_session_status),
+        web.post("/api/bridge/logout", bridge_logout),
+        web.get("/api/bridge/devices", bridge_devices),
+        web.post("/api/bridge/send", bridge_send),
+        web.get("/api/bridge/job/{id}", bridge_job),
+        web.post("/api/bridge/admin/pair/start", bridge_pair_start),
+        web.get("/api/bridge/admin/pair/pending", bridge_pair_pending),
+        web.post("/api/bridge/admin/pair/decide", bridge_pair_decide),
+        web.post("/api/bridge/admin/revoke", bridge_revoke),
     ])
     return app

@@ -12,7 +12,7 @@ Lizenz- und Kopplungsfragen bei öffentlicher Distribution abschließend prüfen
 | doubletake | v0.5.0 | LGPL-3.0-or-later (repository also carries GPL-3.0 terms; review per release) | AirPlay sender (screen + audio), separate process |
 | uxplay | v1.73.7 | GPL-3.0 | AirPlay receiver (screen mirroring + audio), separate process |
 | shairport-sync | 5.8.2 (latest at planning time; pin distribution package at release) | mixed open-source licenses (review package notices per distribution) | Optional AirPlay audio-only receiver |
-| open-quickshare | v0.21.0 | GPL-3.0 | Quick Share candidate core (rqs_lib), not enabled yet |
+| open-quickshare | v0.21.0 | GPL-3.0 | Quick Share optional rqs_lib bridge (experimental, not default) |
 | localsend_protocol | v2.2 | Apache-2.0 (reference app); specification repository has no license file | LocalSend protocol specification and interop reference |
 | wireweave | pinned submodule | MIT | Web edition transport submodule |
 

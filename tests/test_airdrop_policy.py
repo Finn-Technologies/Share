@@ -86,3 +86,12 @@ def test_unsupported_hardware_reports_missing_reason():
          "missing": [{"id": "hardware", "say": "Owly is known not to work on this card."}]}, {})
     assert d["hardware_status"] == "unsupported"
     assert "known not to work" in p.format_diagnostics(d)
+
+
+def test_diagnostics_includes_actionable_hints():
+    d = p.build_diagnostics({"backend": "owl", "version": "0.5.0", "hardware": True,
+                             "missing": []}, DOCTOR_SHARED)
+    hints = " ".join(d["hints"])
+    assert "finnshare-firewall-awdl.sh" in hints and "polkit" in hints
+    text = p.format_diagnostics(d)
+    assert "Hinweis:" in text and "finnshare-firewall-awdl.sh" in text

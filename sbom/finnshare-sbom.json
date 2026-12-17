@@ -4,7 +4,7 @@
   "name": "FinnShare",
   "documentNamespace": "https://finnos.invalid/sbom/finnshare-0.1.0",
   "creationInfo": {
-    "created": "2026-12-17T15:30:10Z",
+    "created": "2026-12-17T16:22:48Z",
     "creators": [
       "Tool: finnshare tools/generate-sbom.py"
     ]
@@ -64,9 +64,9 @@
       "version": "v0.21.0",
       "license": "GPL-3.0",
       "type": "external-engine",
-      "role": "Quick Share candidate core (rqs_lib), not enabled yet",
+      "role": "Quick Share optional rqs_lib bridge (experimental, not default)",
       "downloadLocation": "https://github.com/ignotusbucius/open-quickshare",
-      "commit": "112495ebb0dc",
+      "commit": "112495ebb0dc6ff516e21467b2300755dff84780",
       "note": "Device tests (Pixel/Xiaomi/Samsung/Windows 11) required before changing preference."
     },
     {
