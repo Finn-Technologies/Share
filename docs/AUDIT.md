@@ -54,8 +54,9 @@ working fork in this repository.
    (`open-quickshare`/`rqs_lib`, LocalSend protocol v2.2) had not been compared
    against real devices. The fork adds rqs_lib as an optional separate bridge
    process (experimental) and keeps LocalSend v2.2 as baseline.
-8. Browser to daemon pairing was added. The FinnOS integration stays separate
-   and MIT licensed; it is not part of this repository.
+8. Browser to daemon pairing was added. The FinnOS integration stays MIT
+   licensed and is staged in `finnos-integration/` for pre-production tests;
+   it is not part of the GPL application.
 
 ## 3. Baseline tests
 

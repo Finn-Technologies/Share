@@ -8,6 +8,14 @@ notices are retained. It contains or builds on the following third-party work.
 
 ## Included in this repository
 
+### FinnOS integration directory (MIT)
+
+`finnos-integration/` contains MIT-licensed integration metadata and a patch
+for a FinnOS test checkout. Its license is in `finnos-integration/LICENSE` and
+is separate from the GPL-3.0-or-later license of the FinnShare application.
+The directory is staged here temporarily for pre-production testing and
+contains no GPL code.
+
 ### omdrop-plugin (MIT): AirDrop backend
 
 The AirDrop receiver/sender in `src/finnshare/backends/airdrop/` is based on

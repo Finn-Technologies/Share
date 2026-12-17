@@ -62,8 +62,9 @@ notes in [docs/RESEARCH.md](docs/RESEARCH.md) and the integration setup in
 - Describe what you tested and on which devices. Say when a result is only
   from simulation or a VM.
 - Avoid generated filler and comments that restate the code.
-- Do not add MIT FinnOS integration files to this repository. They belong in
-  the separate FinnOS integration tree so the GPL/MIT boundary stays clear.
+- MIT FinnOS integration files belong in `finnos-integration/` and keep the
+  MIT license notice there. Do not copy GPL application code into that
+  directory and do not link GPL code into FinnOS.
 
 By contributing you agree that your work is licensed under
 [GPL-3.0-or-later](LICENSE), like the rest of FinnShare.

@@ -7,13 +7,16 @@ FinnOS release.
 
 The two license boundaries stay separate:
 
-- This repository contains the GPL-3.0-or-later application, daemon, CLI,
-  browser UI and the native `finn-share-ui`.
-- The FinnOS integration files are MIT licensed and stay in a separate
-  FinnOS integration tree or branch. They cover the Settings page, Quick
-  Settings entries, the Finn Files action, the bridge library, the hidden
-  desktop entry, icons, the systemd user unit and the installer. Do not copy
-  those files into this repository.
+- The GPL-3.0-or-later application, daemon, CLI, browser UI and native
+  `finn-share-ui` live at the repository root and in `src/`, `apps/`, `pages/`
+  and `tests/`.
+- The MIT FinnOS integration files live in `finnos-integration/` under
+  `finnos-integration/LICENSE`. They cover the Settings page, Quick Settings
+  entries, the Finn Files action, the bridge library, the hidden desktop
+  entry, icons, the systemd user unit, the installer and a FinnOS patch. The
+  directory is staged here temporarily for pre-production testing (review
+  target 2026-12-24). It is not part of the GPL application and must not
+  contain GPL code.
 
 The integration talks to FinnShare only through the daemon Unix socket, the
 `finn-share-ui` process and `systemctl --user`. No GPL code or library is
@@ -36,8 +39,8 @@ You need:
 - A FinnOS test checkout with FinnSDK and Qt 6, for example
   `https://github.com/Finn-Technologies/FinnOS`. Use a branch or a fork, not
   `main`, for the test build.
-- The separate MIT FinnOS integration tree for the FinnOS source changes and
-  the packaging files.
+- The MIT integration files in `finnos-integration/` from this repository,
+  including the patch for a FinnOS test checkout.
 - The external FinnShare engines you want to test (Owly for AirDrop,
   doubletake for AirPlay send, UxPlay or Shairport Sync for AirPlay receive).
   None of these are required to test the Settings, Quick Settings or Files
@@ -78,9 +81,19 @@ state folder.
 
 ## 2. Apply the MIT integration files to the FinnOS test checkout
 
-The MIT files are not in this repository. Copy them from the separate FinnOS
-integration tree into a test branch of FinnOS. The expected FinnOS source
-changes are:
+Clone a test checkout of FinnOS and apply the MIT patch from
+`finnos-integration/patches/`:
+
+```bash
+git clone https://github.com/Finn-Technologies/FinnOS.git finnos-test
+cd finnos-test
+git checkout -b finnshare-test 4862b78d0f5dbcff5db3a1b5ce53c7b9c5b713a7
+git am /path/to/Share/finnos-integration/patches/finnshare-finnos-4862b78d.patch
+```
+
+The patch is based on FinnOS commit `4862b78d`. If `finnos-test` already has
+newer commits, rebase the test branch or apply the changes on a fresh branch
+from that base. The patch changes these FinnOS source files:
 
 - `apps/settings/ui/FinnSharePage.qml`, `apps/settings/ui/SettingsApp.qml`
   and `apps/settings/settings_controller.{hpp,cpp}`
@@ -97,7 +110,7 @@ changes are:
 - the matching tests in `tests/test_settings_pages.py` and
   `tests/test_qml_app_dialogs.py`
 
-The packaging part of the integration tree contains:
+The packaging part of `finnos-integration/` contains:
 
 - `files/usr/share/applications/org.finnos.FinnShare.desktop`
 - `files/usr/share/icons/hicolor/scalable/apps/org.finnos.FinnShare.svg`
@@ -106,8 +119,9 @@ The packaging part of the integration tree contains:
 - `scripts/install-user.sh`
 - `LICENSE` and `docs/licensing.md`
 
-Keep these files in the separate MIT integration tree. Copying them into this
-GPL repository would blur the license boundary that keeps FinnOS MIT.
+Keep these files in `finnos-integration/` with the MIT license file. Do not
+copy the GPL application code into that directory and do not link GPL
+libraries into FinnOS.
 
 Build the FinnOS components on the test branch:
 
@@ -122,10 +136,10 @@ not only one app target. Otherwise an installed app can load a different
 library version and fail at start.
 
 Install the desktop entry, icons and systemd unit for the current user from
-the separate MIT integration tree:
+`finnos-integration/`:
 
 ```bash
-cd /path/to/finnos-integration
+cd /path/to/Share/finnos-integration
 ./scripts/install-user.sh
 systemctl --user daemon-reload
 systemctl --user enable --now finnshared
@@ -195,9 +209,10 @@ systemctl --user daemon-reload
 ## Troubleshooting
 
 - `finn-files: failed to load FilesApp.qml` with a QML warning about module
-  `finn`: apply the `finn_qml_app.cpp` change from the MIT integration tree.
+  `finn`: apply the `finn_qml_app.cpp` change from the MIT integration patch.
   The session sets `QT_STYLE_OVERRIDE=finn` for the Qt Widgets style, and
-  `QtQuick.Controls` reads it as a QML style name.
+  `QtQuick.Controls` reads it as a QML style name. The patch includes the fix
+  in `src/ui/qml/finn_qml_app.cpp`.
 - Quick Settings buttons missing after an install: restart the shell. Check
   that `finn-share-ui` resolves in the session `PATH` and that
   `$XDG_RUNTIME_DIR/finnshare/finnshared.sock` exists.
@@ -205,3 +220,6 @@ systemctl --user daemon-reload
   list in the user unit against the configured folders.
 - Hardware results are still open. Do not treat a working VM test as proof
   that AirDrop, Quick Share or AirPlay works with a physical device.
+- The integration directory is temporary pre-production staging. Review it on
+  or before 2026-12-24 and either move it into FinnOS after the tests pass or
+  remove it from this repository.

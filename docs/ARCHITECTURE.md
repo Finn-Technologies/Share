@@ -17,8 +17,8 @@ a web/PWA UI and the native FinnUI dialog `finn-share-ui`.
   FinnUI SDK, talks to the daemon API over the Unix socket and hosts a hidden
   Qt WebEngine page for Wireweave Internet P2P.
 - The FinnOS Settings page, Quick Settings actions and Finn Files action speak
-  to the daemon API and start `finn-share-ui`. They live in the separate MIT
-  FinnOS integration tree and do not link GPL code.
+  to the daemon API and start `finn-share-ui`. They live in the MIT
+  `finnos-integration/` directory and do not link GPL code.
 
 ## Daemon API and settings
 
@@ -120,7 +120,7 @@ must be listed in `daemon.bridge_origins`.
 - Downloads: `~/Downloads/finnshare`
 - Legacy `MULTIDROP_CONFIG` is still read as a fallback
 - Systemd user unit: `data/systemd/finnshared.service` and the hardened copy
-  in the MIT integration tree
+  in the MIT `finnos-integration/` directory
 
 ## Security model
 

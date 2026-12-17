@@ -135,8 +135,9 @@ Basis: `FinnShare_Konzept_KI-Agent.md` (version 1.0) and
       `docs/HARDWARE-TESTS.md`, `docs/HARDWARE-TEST-REPORT.md`,
       `docs/LICENSE-INVENTORY.md`, `THIRD_PARTY_NOTICES.md` and `README.md`.
 - [x] Add SBOM and license inventory generator and generated files in `sbom/`.
-- [x] Keep MIT FinnOS integration separate and document the license boundary
-      in `docs/LICENSING.md` and `docs/FINNOS-TESTING.md`.
+- [x] Document the license boundary in `docs/LICENSING.md` and
+      `docs/FINNOS-TESTING.md`; stage the MIT integration in
+      `finnos-integration/` temporarily for pre-production testing.
 - [x] Final automated check on 2026-12-17: `262 passed, 8 skipped`;
       `compileall` ok; CLI and daemon smoke tests ok; Rust rqs bridge compiled
       against open-quickshare v0.21.0.

@@ -1,0 +1,32 @@
+# FinnShare background daemon as a systemd user service.
+# Provided by the MIT-licensed FinnOS integration package; the daemon itself
+# is the separately packaged GPL-3.0-or-later application /usr/bin/finnshared.
+
+[Unit]
+Description=FinnShare - nearby sharing daemon (LocalSend, Quick Share, AirDrop)
+Documentation=https://github.com/Finn-Technologies/Share
+After=graphical-session.target network-online.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/finnshared
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+# Default paths: downloads and state under the home directory, socket/url in
+# the user runtime dir. Add your custom download_dir/state_dir here if changed.
+ReadWritePaths=%h/Downloads %h/.config/finnshare %h/.local/share %h/.local/state %t
+
+[Install]
+WantedBy=graphical-session.target

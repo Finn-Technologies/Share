@@ -8,7 +8,9 @@ actions (Share and AirPlay), Finn Files and incoming-offer windows. The legacy
 GTK/tray app `finnshare-desktop` stays outside FinnOS as a fallback.
 
 This repository is the pre-production test home for FinnShare. The official
-FinnOS release does not include the integration yet. See
+FinnOS release does not include the integration yet. The MIT integration files
+are staged temporarily in [`finnos-integration/`](finnos-integration/) so
+testers can clone one repository and try the full FinnOS surface. See
 [docs/FINNOS-TESTING.md](docs/FINNOS-TESTING.md) for the test setup.
 
 FinnShare is a GPL-3.0-or-later fork of
@@ -22,12 +24,15 @@ engine pinning, SBOM generation and documented hardware tests.
 
 The MIT-licensed FinnOS integration files (Settings page, Quick Settings, Finn
 Files action, bridge library, hidden desktop entry, systemd user unit,
-installer and icons) stay in a separate FinnOS integration tree. They are not
-part of this repository. FinnOS stays MIT because the integration only talks
-to FinnShare over the daemon Unix socket, the `finn-share-ui` process and
-`systemctl --user`. The native `finn-share-ui` links the MIT FinnUI SDK at
-build time, and the combined executable is GPL-3.0-or-later. See
-[docs/LICENSING.md](docs/LICENSING.md).
+installer and icons) live in [`finnos-integration/`](finnos-integration/)
+under their own [MIT license](finnos-integration/LICENSE). This is a temporary
+pre-production staging area for about one week (review target 2026-12-24),
+not the final home of the FinnOS integration. The GPL application and the MIT
+integration directory stay clearly separated; FinnOS stays MIT because the
+integration only talks to FinnShare over the daemon Unix socket, the
+`finn-share-ui` process and `systemctl --user`. The native `finn-share-ui`
+links the MIT FinnUI SDK at build time, and the combined executable is
+GPL-3.0-or-later. See [docs/LICENSING.md](docs/LICENSING.md).
 
 ## Status
 
@@ -43,7 +48,7 @@ build time, and the combined executable is GPL-3.0-or-later. See
 | Browser to browser (PWA) | baseline | Existing web edition and PWA; TURN relay fallback is a later step |
 | Native UI `finn-share-ui` | implemented, VM verified | FinnUI/QML glass dialog, files, devices, progress, incoming offers, relay consent, AirPlay mode, Quick Share QR, browser QR, single-instance activation |
 | Internet P2P (native) | implemented, relays verified in VM; two-device transfer NOT TESTED | Hidden Qt WebEngine and QWebChannel Wireweave transport, local bundles, paired-device store, direct WebRTC first, consent-gated NIP-59 relay |
-| FinnOS integration | implemented, VM verified; not in official FinnOS yet | Settings page over the daemon API, Quick Settings Share and optional AirPlay, Finn Files context action; MIT files stay separate |
+| FinnOS integration | implemented, VM verified; pre-production | Settings page over the daemon API, Quick Settings Share and optional AirPlay, Finn Files context action; MIT files live in `finnos-integration/` for testing, not in official FinnOS yet |
 
 Hardware tests with Apple devices (iPad Air M3) and other physical devices are
 still `NOT RUN` until someone runs `docs/HARDWARE-TESTS.md` and reports
@@ -247,6 +252,7 @@ files with unique names and SHA-256, never into arbitrary JavaScript paths.
 - [PLAN.md](PLAN.md): implementation plan and status
 - [docs/FINNOS-TESTING.md](docs/FINNOS-TESTING.md): test FinnShare with FinnOS before release
 - [docs/LICENSING.md](docs/LICENSING.md): GPL/MIT boundary and third-party components
+- [finnos-integration/README.md](finnos-integration/README.md): apply the MIT integration to a FinnOS test checkout
 - [docs/AUDIT.md](docs/AUDIT.md): upstream audit, test baseline, dependencies
 - [docs/DECISIONS.md](docs/DECISIONS.md): component decisions and open evaluations
 - [docs/ISSUE-39.md](docs/ISSUE-39.md): requirement-by-requirement mapping
@@ -261,8 +267,8 @@ files with unique names and SHA-256, never into arbitrary JavaScript paths.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions go to this repository
-under GPL-3.0-or-later. Keep MIT FinnOS integration files in their separate
-integration tree.
+under GPL-3.0-or-later. Keep MIT FinnOS integration files in
+`finnos-integration/` under the MIT license.
 
 ## Credits
 
@@ -273,7 +279,9 @@ The full list of upstream projects, libraries and references is in
 
 ## License
 
-GPL-3.0-or-later; see [LICENSE](LICENSE) and
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). AirDrop and AirPlay are
+GPL-3.0-or-later for the application; see [LICENSE](LICENSE) and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Files inside
+`finnos-integration/` are MIT licensed under
+[finnos-integration/LICENSE](finnos-integration/LICENSE). AirDrop and AirPlay are
 trademarks of Apple Inc.; Quick Share is a trademark of Google LLC and Samsung
 Electronics. FinnShare is not affiliated with or endorsed by them.

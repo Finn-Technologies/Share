@@ -18,7 +18,8 @@ the generated inventory is in [docs/LICENSE-INVENTORY.md](docs/LICENSE-INVENTORY
   (<https://github.com/Finn-Technologies/FinnOS>). FinnUI provides the Qt 6
   and QML window, controls and visual tokens used by `finn-share-ui`, the
   Settings page, Quick Settings and Finn Files. The FinnOS integration files
-  stay in a separate MIT-licensed integration tree.
+  are MIT licensed and staged in `finnos-integration/` for pre-production
+  testing.
 
 ## AirDrop and radio
 

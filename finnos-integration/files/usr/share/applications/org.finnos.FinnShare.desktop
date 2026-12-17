@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=FinnShare
+GenericName=Nearby sharing
+Comment=Share files with nearby devices and AirPlay
+Exec=/usr/bin/finn-share-ui --share %F
+Icon=org.finnos.FinnShare
+Terminal=false
+NoDisplay=true
+Categories=Network;FileTransfer;
+Keywords=AirDrop;AirPlay;Quick Share;Nearby;LocalSend;share;send;
+MimeType=application/octet-stream;inode/directory;
+StartupWMClass=finn-share-ui

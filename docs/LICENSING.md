@@ -13,11 +13,14 @@ This repository contains the GPL-3.0-or-later application:
 - the native `finn-share-ui` executable and its QML sources
 - the bundled Wireweave JavaScript modules
 
-The FinnOS integration files are MIT licensed and live in a separate FinnOS
-integration tree or branch. They are not part of this repository. They
-contain the Settings page and controller, the Quick Settings shell changes,
-the Finn Files action, the local bridge library, the hidden desktop entry,
-icons, the systemd user unit, the installer and their license notes.
+The FinnOS integration files are MIT licensed and live in the
+`finnos-integration/` directory of this repository. That directory has its own
+`LICENSE` (MIT) and contains the Settings page and controller, the Quick
+Settings shell changes, the Finn Files action, the local bridge library, the
+hidden desktop entry, icons, the systemd user unit, the installer and a patch
+for a FinnOS test checkout. The directory is a temporary pre-production
+staging area (review target 2026-12-24) so testers can clone one repository.
+It is not part of the GPL application and must not receive GPL code.
 
 FinnOS stays MIT because it talks to FinnShare over separate processes and a
 user-private Unix socket. No GPL code or library is linked into FinnOS.
@@ -25,7 +28,9 @@ user-private Unix socket. No GPL code or library is linked into FinnOS.
 ## Native UI and FinnUI
 
 `finn-share-ui` links the MIT-licensed FinnUI SDK and Qt 6 libraries at build
-time. The combined `finn-share-ui` executable is distributed under
+time. The MIT files inside `finnos-integration/` keep their MIT license; the
+GPL license at the repository root covers the application and does not
+relicense those integration files. The combined `finn-share-ui` executable is distributed under
 GPL-3.0-or-later. Qt and FinnUI keep their own licenses; see
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
