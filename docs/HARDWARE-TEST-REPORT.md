@@ -38,7 +38,7 @@ Systemintegration, ersetzen aber keine echten Geräte- oder Funk-Tests.
 | Quick Settings: „Share“ (Symbol-Icon) und „AirPlay“ | PASS | Beide Aktionen starten bzw. aktivieren `finn-share-ui` im richtigen Modus |
 | Single-Instance-Aktivierung (Quick Settings/Files/CLI) | PASS | Zweiter Aufruf beendet sich mit Code 0, ein UI-Prozess wechselt Modus und übernimmt Dateipfade |
 | Natives Teilen-Fenster (FinnUI-Glasfenster, Dateien, Geräte, Fortschritt) | PASS | Fenster 720×640, Symbol im Header, Dateiübergabe mit Unicode/mehreren Dateien |
-| Incoming Offer → natives Offer-Fenster (Daemon-Aktivierung) | PASS | Annehmen schreibt Datei in Empfangsordner; Ablehnen beendet Offer-only-Prozess sauber; kein Main-Fenster im Offer-only-Modus |
+| Incoming Offer → natives Offer-Fenster (Daemon-Aktivierung) | PASS | `finnshared` startet `finn-share-ui --offer <id>` als Kindprozess (PPID geprüft); Annehmen schreibt Datei in Empfangsordner; Ablehnen beendet Offer-only-Prozess sauber; kein Main-Fenster im Offer-only-Modus |
 | Quick Share QR-Fallback im nativen UI | PASS | QR vollständig sichtbar, Job startet; Abbrechen beendet Job (`job_cancelled`) |
 | Browser-Download-QR/PIN und Browser-Pairing | PASS (API/UI-Panel) | bestehende Bridge-API; manueller Browser-Smoke bleibt unten `NOT RUN` |
 | Internet-P2P-Transport (versteckte WebEngine, lokale Bundles) | PASS (Bridge) | Wireweave lädt, verbindet 3–5 Nostr-Relays, keine CDN-Imports; `wire-transport.json` geschrieben |
