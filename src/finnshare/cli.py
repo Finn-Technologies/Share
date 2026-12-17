@@ -372,7 +372,6 @@ async def _cmd_settings(args, cfg: Config) -> int:
     def onoff(value):
         return value == "on"
 
-    patch: dict = {}
     daemon_patch: dict = {}
     errors: list[str] = []
     if args.alias is not None:

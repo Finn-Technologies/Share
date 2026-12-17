@@ -168,7 +168,7 @@ class ReceiverManager:
             time.sleep(0.1)
         if _pid_alive(pid):
             try:
-                os.kill(pid, signal.SIGKILL)
+                os.kill(pid, getattr(signal, "SIGKILL", signal.SIGTERM))
             except OSError:
                 pass
         _state_file(self.config).unlink(missing_ok=True)

@@ -1,6 +1,5 @@
 """Backend capabilities, daemon events and identity-safe device grouping."""
 
-import asyncio
 
 import pytest
 

@@ -69,3 +69,4 @@ ignore = ["F722"]             # D-Bus signatures as return annotations ("a{qv}")
 
 [tool.ruff.lint.per-file-ignores]
 "tests/test_daemon_offers.py" = ["F811"]   # fixtures imported from test_daemon
+"tests/test_v1_settings_api.py" = ["F811"]   # fixtures imported from test_daemon

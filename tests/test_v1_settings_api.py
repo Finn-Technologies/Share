@@ -5,10 +5,8 @@ import json
 
 import pytest
 
-from conftest import api_session
 from finnshare.config import Config, apply_patch, affected_protocols
 from finnshare.core import IncomingOffer, OfferFile
-from finnshare.daemon import run
 from finnshare.daemon.service import Daemon
 from finnshare.paired import PairedStore
 
@@ -176,7 +174,6 @@ async def test_settings_patch_breaks_off_active_transfer(daemon):
     cfg, _url, sess = daemon
     cfg.config_path = cfg.state_dir.parent / "config.toml"
     # Simulate an active send job on LocalSend.
-    from finnshare.daemon.api import DAEMON
     # The running app is hidden behind aiohttp; use the Unix API to verify the
     # real daemon path by pointing a fake active job in a direct instance too.
     d = Daemon(cfg, backends=[])

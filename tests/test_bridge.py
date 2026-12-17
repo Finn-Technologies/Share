@@ -7,7 +7,6 @@ import json
 import aiohttp
 import pytest
 
-from conftest import WINDOWS
 from finnshare.bridge import BridgeError, BridgeManager
 from finnshare.daemon import run
 

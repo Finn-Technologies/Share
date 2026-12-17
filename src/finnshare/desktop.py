@@ -337,6 +337,8 @@ class Mirror:
 
     def request(self, cmd: str, timeout: float = 30, **fields) -> dict:
         req = {"cmd": cmd, **{k: v for k, v in fields.items() if v}}
+        if not hasattr(socket, "AF_UNIX"):
+            raise ApiError("doubletake not reachable (Unix sockets unavailable)")
         try:
             with socket.socket(socket.AF_UNIX) as s:
                 s.settimeout(timeout)
