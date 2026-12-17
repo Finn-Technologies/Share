@@ -35,10 +35,12 @@ def _human(n: int | None) -> str:
 
 class Notifier:
     def __init__(self, answer: Callable[[str, bool], bool], open_ui: Callable[[], None],
-                 open_folder: Callable[[], None], bus_address: str | None = None):
+                 open_folder: Callable[[], None], bus_address: str | None = None,
+                 open_native_offer: Callable[[str], bool] | None = None):
         self._answer = answer
         self._open_ui = open_ui
         self._open_folder = open_folder
+        self._open_native_offer = open_native_offer
         self._bus_address = bus_address
         self._bus: MessageBus | None = None
         self.actions = False
@@ -128,6 +130,14 @@ class Notifier:
                                     item.get("error", "")))
 
     async def _offer(self, offer: dict) -> None:
+        # On FinnOS the native glass offer window is the primary surface; the
+        # D-Bus notification stays the fallback for other desktops.
+        if self._open_native_offer is not None and offer.get("id"):
+            try:
+                if self._open_native_offer(str(offer["id"])):
+                    return
+            except Exception as e:
+                log.warning("native offer activation failed: %s", e)
         files = offer["files"]
         lines = [f"[Text] {f['text'][:80]}" if f["text"] is not None
                  else f"{f['name']} ({_human(f['size'])})" for f in files[:5]]

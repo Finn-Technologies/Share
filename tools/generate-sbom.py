@@ -69,6 +69,40 @@ def main() -> int:
             "role": item.get("role", ""), "downloadLocation": item.get("repo", ""),
             "commit": item.get("commit"), "note": item.get("note", ""),
         })
+    components += [
+        {
+            "name": "nostr-tools", "version": "2.25.2",
+            "license": "MIT", "type": "bundled-frontend",
+            "role": "Local Nostr bundle for wireweave (pages/vendor/nostr-tools.js)",
+            "downloadLocation": "https://github.com/nbd-wtf/nostr-tools",
+        },
+        {
+            "name": "xstate", "version": "5.33.3",
+            "license": "MIT", "type": "bundled-frontend",
+            "role": "Local state-machine bundle for wireweave (pages/vendor/xstate.js)",
+            "downloadLocation": "https://github.com/statelyai/xstate",
+        },
+        {
+            "name": "qrcode-generator", "version": "1.4.4",
+            "license": "MIT", "type": "bundled-frontend",
+            "role": "Local QR bundle for web and native pairing (pages/vendor/qrcode-generator.js)",
+            "downloadLocation": "https://github.com/kazuhikoarase/qrcode-generator",
+        },
+        {
+            "name": "FinnUI", "version": "FinnOS SDK (MIT)",
+            "license": "MIT", "type": "permissive-library-linked",
+            "role": "QML/C++ UI library linked into the GPL finn-share-ui executable",
+            "downloadLocation": "https://github.com/Finn-Technologies/FinnOS",
+            "note": "FinnUI keeps its MIT license; finn-share-ui as a whole is GPL-3.0-or-later.",
+        },
+        {
+            "name": "Qt 6 / Qt WebEngine", "version": "distribution packages",
+            "license": "LGPL-3.0 / GPL-3.0 or commercial",
+            "type": "system-library",
+            "role": "Qt runtime and hidden WebEngine transport for finn-share-ui",
+            "downloadLocation": "https://www.qt.io/",
+        },
+    ]
     components += python_components()
 
     sbom = {

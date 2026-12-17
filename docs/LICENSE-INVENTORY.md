@@ -14,7 +14,12 @@ Lizenz- und Kopplungsfragen bei öffentlicher Distribution abschließend prüfen
 | shairport-sync | 5.8.2 (latest at planning time; pin distribution package at release) | mixed open-source licenses (review package notices per distribution) | Optional AirPlay audio-only receiver |
 | open-quickshare | v0.21.0 | GPL-3.0 | Quick Share optional rqs_lib bridge (experimental, not default) |
 | localsend_protocol | v2.2 | Apache-2.0 (reference app); specification repository has no license file | LocalSend protocol specification and interop reference |
-| wireweave | pinned submodule | MIT | Web edition transport submodule |
+| wireweave | 0.3.64 | MIT | Web and hidden native Internet-P2P transport (Nostr/WebRTC/NIP-59) |
+| nostr-tools | 2.25.2 | MIT | Local Nostr bundle for wireweave (pages/vendor/nostr-tools.js) |
+| xstate | 5.33.3 | MIT | Local state-machine bundle for wireweave (pages/vendor/xstate.js) |
+| qrcode-generator | 1.4.4 | MIT | Local QR bundle for web and native pairing (pages/vendor/qrcode-generator.js) |
+| FinnUI | FinnOS SDK (MIT) | MIT | QML/C++ UI library linked into the GPL finn-share-ui executable |
+| Qt 6 / Qt WebEngine | distribution packages | LGPL-3.0 / GPL-3.0 or commercial | Qt runtime and hidden WebEngine transport for finn-share-ui |
 
 ## Python-Abhängigkeiten (installierte Umgebung)
 

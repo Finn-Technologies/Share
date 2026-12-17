@@ -86,7 +86,8 @@ Externe Engines (gepinnt in `packaging/engines.toml`):
 | Shairport Sync | 5.8.2 (Distro-Paket pinnen) | gemischt (Notices prüfen) | optionaler Audio-Receiver |
 | open-quickshare (`rqs_lib`) | v0.21.0 `112495ebb0dc` | GPL-3.0 | Kandidat, nicht aktiviert |
 | LocalSend Protokoll | v2.2 `62bd3406ec80` | Referenz | Baseline |
-| wireweave | `a71f179cc535` | MIT | Web-Submodul |
+| wireweave | `a71f179cc535` (0.3.64) | MIT | Web- und versteckter nativer Transport; `nostr-tools` 2.25.2, `xstate` 5.33.3, `qrcode-generator` 1.4.4 lokal gebündelt |
+| FinnUI (FinnOS SDK) | FinnOS MIT-Quelle | MIT | Wird als permissive Bibliothek in das GPL-Programm `finn-share-ui` gelinkt; FinnOS selbst bleibt MIT |
 
 Vollständige erzeugte Listen: `docs/LICENSE-INVENTORY.md`,
 `sbom/finnshare-sbom.json` (Generator `tools/generate-sbom.py`).

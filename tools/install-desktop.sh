@@ -12,6 +12,9 @@
 
 set -euo pipefail
 
+# Legacy desktop installer for non-FinnOS desktops (GTK/tray UI). On FinnOS,
+# Settings/Quick Settings/Files launch the native finn-share-ui instead and
+# the hidden desktop entry comes from finnos-integration/.
 ID=org.finnos.FinnShare
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
@@ -110,8 +113,12 @@ if [ ! -x "$ROOT/.venv/bin/finnshared" ]; then
   "$ROOT/.venv/bin/pip" install -q -e "$ROOT"
 fi
 
-# launcher and autostart
-mkdir -p "$APPS" "$AUTOSTART"
+# launcher, icons and autostart
+mkdir -p "$APPS" "$AUTOSTART" "$DATA/icons/hicolor/scalable/apps"
+install -m 644 "$ROOT/data/icons/org.finnos.FinnShare.svg" \
+  "$DATA/icons/hicolor/scalable/apps/$ID.svg"
+install -m 644 "$ROOT/data/icons/org.finnos.FinnShare-symbolic.svg" \
+  "$DATA/icons/hicolor/scalable/apps/$ID-symbolic.svg"
 
 entry() {  # $1 = extra Exec arguments
   cat <<DESKTOP
@@ -121,6 +128,7 @@ Name=FinnShare
 GenericName=Nearby sharing
 Comment=AirDrop, Quick Share, LocalSend and AirPlay on Linux
 Exec=$EXEC $1
+Icon=$ID
 Terminal=false
 Categories=Network;FileTransfer;
 Keywords=AirDrop;AirPlay;Quick Share;Nearby;LocalSend;share;send;

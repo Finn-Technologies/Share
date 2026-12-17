@@ -24,8 +24,35 @@ auf Apple-, Android- oder Windows-Geräte.
 | Browser ↔ Browser (Chrome/Edge/Firefox/Safari) | NOT RUN – awaiting user | Desktop + Mobil | Nutzer führt Tests aus |
 | Browser ↔ FinnShare Bridge (Pairing, Upload-Send) | Implementiert; Hardware-/Browser-Smoke-Test NOT RUN – awaiting user | lokaler Browser | Unit-/API-Tests PASS; manueller Browser-Test ausstehend |
 
+## V1-Systemintegration und native UI (VM-Tests, keine Gerätehardware)
+
+Diese Tests liefen in der libvirt-VM `finnos` (Ultramarine, Wayland/FinnOS-
+Session, Ethernet `enp2s0`, kein WLAN/AWDL, kein Bluetooth). Sie belegen die
+Systemintegration, ersetzen aber keine echten Geräte- oder Funk-Tests.
+
+| Test | Status | Ergebnis / Umgebung |
+|---|---|---|
+| Settings → FinnShare über Daemon-API (Save, Alias, `enabled`, `background_receive`, `start_at_login`, History löschen, Paired CRUD) | PASS | Werte persistiert, betroffene Backends neu gestartet, `systemctl --user` enabled/disabled |
+| Diagnosebericht (redigiert) + Export in `~/Downloads/finnshare-diagnostics.txt` | PASS | Textbericht ohne Pfade/Dateinamen/Geheimnisse über UI-Button exportiert |
+| AirDrop-Hardwarestatus in Settings | PASS (VM) | read-only Check meldet auf Ethernet-Hardware `unsupported`; Schalter bleibt aus |
+| Quick Settings: „Share“ (Symbol-Icon) und „AirPlay“ | PASS | Beide Aktionen starten bzw. aktivieren `finn-share-ui` im richtigen Modus |
+| Single-Instance-Aktivierung (Quick Settings/Files/CLI) | PASS | Zweiter Aufruf beendet sich mit Code 0, ein UI-Prozess wechselt Modus und übernimmt Dateipfade |
+| Natives Teilen-Fenster (FinnUI-Glasfenster, Dateien, Geräte, Fortschritt) | PASS | Fenster 720×640, Symbol im Header, Dateiübergabe mit Unicode/mehreren Dateien |
+| Incoming Offer → natives Offer-Fenster (Daemon-Aktivierung) | PASS | Annehmen schreibt Datei in Empfangsordner; Ablehnen beendet Offer-only-Prozess sauber; kein Main-Fenster im Offer-only-Modus |
+| Quick Share QR-Fallback im nativen UI | PASS | QR vollständig sichtbar, Job startet; Abbrechen beendet Job (`job_cancelled`) |
+| Browser-Download-QR/PIN und Browser-Pairing | PASS (API/UI-Panel) | bestehende Bridge-API; manueller Browser-Smoke bleibt unten `NOT RUN` |
+| Internet-P2P-Transport (versteckte WebEngine, lokale Bundles) | PASS (Bridge) | Wireweave lädt, verbindet 3–5 Nostr-Relays, keine CDN-Imports; `wire-transport.json` geschrieben |
+| Wireweave Zwei-Geräte-Pairing/WebRTC/Relay-Transfer | NOT TESTED | nur ein VM-Gerät; physischer Zweit-PC/-Browser nötig |
+| AirPlay-Modus UI (Sende-/Empfangsstatus, UxPlay/Shairport/doubletake/RAOP) | PASS (UI) | getrennte Richtungen, nicht installierte Engines klar angezeigt; echte Wiedergabe `NOT RUN` |
+| AirPlay echte Spiegelung/Audio (Apple TV, iPhone/iPad) | NOT RUN | awaiting user hardware |
+| Finn Files „Share with FinnShare“ | PASS (VM) | Rechtsklick-Kontextmenü zeigt die Aktion; Klick öffnet `finn-share-ui --share /home/finn/Downloads/offer-test.txt`. Zuvor behobener Startfehler: Session-`QT_STYLE_OVERRIDE=finn` ließ `QtQuick.Controls` ein QML-Modul `finn` suchen; `FinnQmlApp::configureEnvironment` entfernt die Variable für QML-Apps (Regressionstest in `tests/test_qml_app_dialogs.py`). |
+| Lizenz-/SBOM-Update (FinnUI, Qt, Wireweave/npm-Bundles, Symbol) | PASS | `docs/LICENSE-INVENTORY.md`, `sbom/finnshare-sbom.json`, `THIRD_PARTY_NOTICES.md` |
+
 ## Automatisierte Tests (nicht Hardware)
 
 Loopback-, Unit-, Mock- und CI-Tests ersetzen **keine** Hardwarevalidierung.
-Automatisierter Stand (17.12.2026): `246 passed, 8 skipped`; `compileall` ok;
-CLI-/Daemon-Smoke ok. Details: `../PLAN.md`, `AUDIT.md`.
+Automatisierter Stand (17.12.2026): `262 passed, 8 skipped`; `compileall` ok;
+FinnOS `tests/test_settings_pages.py` 17 Tests ok und
+`tests/test_qml_app_dialogs.py` 2 Tests ok; CMake-Builds von
+`finn-share-ui`, `finn-settings` und `finn-shell` in der VM ok; CLI-/Daemon-
+Smoke ok. Details: `../PLAN.md`, `AUDIT.md`.

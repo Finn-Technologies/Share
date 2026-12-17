@@ -4,7 +4,7 @@
   "name": "FinnShare",
   "documentNamespace": "https://finnos.invalid/sbom/finnshare-0.1.0",
   "creationInfo": {
-    "created": "2026-12-17T17:44:41Z",
+    "created": "2026-12-17T20:08:30Z",
     "creators": [
       "Tool: finnshare tools/generate-sbom.py"
     ]
@@ -81,13 +81,54 @@
     },
     {
       "name": "wireweave",
-      "version": "pinned submodule",
+      "version": "0.3.64",
       "license": "MIT",
       "type": "external-engine",
-      "role": "Web edition transport submodule",
+      "role": "Web and hidden native Internet-P2P transport (Nostr/WebRTC/NIP-59)",
       "downloadLocation": "https://github.com/AnEntrypoint/wireweave",
       "commit": "a71f179cc5352964bc014deea166969938705e61",
-      "note": ""
+      "note": "Source copied into pages/vendor/wireweave with LICENSE; nostr-tools/xstate/qrcode-generator bundled locally (no CDN imports)."
+    },
+    {
+      "name": "nostr-tools",
+      "version": "2.25.2",
+      "license": "MIT",
+      "type": "bundled-frontend",
+      "role": "Local Nostr bundle for wireweave (pages/vendor/nostr-tools.js)",
+      "downloadLocation": "https://github.com/nbd-wtf/nostr-tools"
+    },
+    {
+      "name": "xstate",
+      "version": "5.33.3",
+      "license": "MIT",
+      "type": "bundled-frontend",
+      "role": "Local state-machine bundle for wireweave (pages/vendor/xstate.js)",
+      "downloadLocation": "https://github.com/statelyai/xstate"
+    },
+    {
+      "name": "qrcode-generator",
+      "version": "1.4.4",
+      "license": "MIT",
+      "type": "bundled-frontend",
+      "role": "Local QR bundle for web and native pairing (pages/vendor/qrcode-generator.js)",
+      "downloadLocation": "https://github.com/kazuhikoarase/qrcode-generator"
+    },
+    {
+      "name": "FinnUI",
+      "version": "FinnOS SDK (MIT)",
+      "license": "MIT",
+      "type": "permissive-library-linked",
+      "role": "QML/C++ UI library linked into the GPL finn-share-ui executable",
+      "downloadLocation": "https://github.com/Finn-Technologies/FinnOS",
+      "note": "FinnUI keeps its MIT license; finn-share-ui as a whole is GPL-3.0-or-later."
+    },
+    {
+      "name": "Qt 6 / Qt WebEngine",
+      "version": "distribution packages",
+      "license": "LGPL-3.0 / GPL-3.0 or commercial",
+      "type": "system-library",
+      "role": "Qt runtime and hidden WebEngine transport for finn-share-ui",
+      "downloadLocation": "https://www.qt.io/"
     },
     {
       "name": "aiohappyeyeballs",

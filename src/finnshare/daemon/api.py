@@ -12,6 +12,12 @@ The same aiohttp app is served twice:
 
 Endpoints:
   GET  /api/status                 alias, ports, accept policy
+  GET  /api/settings               redacted effective settings (V1)
+  PATCH /api/settings              validated partial settings update
+  GET  /api/capabilities           backend/engine capability matrix
+  GET  /api/diagnostics            redacted diagnostics report
+  GET  /api/paired                 cryptographically paired internet-P2P peers
+  DELETE /api/paired/{id}          revoke a paired peer
   GET  /api/devices[?refresh=1]    devices grouped by name, protocols by preference
   GET  /api/airplay[?timeout=3]     AirPlay receivers: name, ip, model, screen, audio
   GET  /api/offers                 pending incoming offers
@@ -161,6 +167,185 @@ async def _pair_page(request: web.Request) -> web.StreamResponse:
 
 async def status(request: web.Request) -> web.Response:
     return web.json_response(request.app[DAEMON].status())
+
+
+async def settings_get(request: web.Request) -> web.Response:
+    return web.json_response(request.app[DAEMON].public_settings())
+
+
+async def settings_patch(request: web.Request) -> web.Response:
+    d = request.app[DAEMON]
+    try:
+        body = await _json_body(request)
+    except web.HTTPBadRequest as e:
+        return _json_error(400, e.reason)
+    try:
+        result = await d.apply_settings(body)
+    except ValueError as e:
+        return _json_error(400, str(e))
+    except TransferError as e:
+        return _json_error(409, str(e))
+    except OSError as e:
+        return _json_error(500, f"could not save settings: {e.strerror or e}")
+    return web.json_response(result)
+
+
+async def capabilities_get(request: web.Request) -> web.Response:
+    return web.json_response(request.app[DAEMON].capabilities())
+
+
+async def diagnostics_get(request: web.Request) -> web.Response:
+    return web.json_response(request.app[DAEMON].diagnostics())
+
+
+async def paired_get(request: web.Request) -> web.Response:
+    return web.json_response(request.app[DAEMON].paired_devices())
+
+
+async def paired_post(request: web.Request) -> web.Response:
+    """Persist a paired device from the native Wireweave transport."""
+    try:
+        body = await _json_body(request)
+    except web.HTTPBadRequest as e:
+        return _json_error(400, e.reason)
+    try:
+        record = request.app[DAEMON].add_paired(body)
+    except ValueError as e:
+        return _json_error(400, str(e))
+    return web.json_response({"device": record}, status=201)
+
+
+async def paired_delete(request: web.Request) -> web.Response:
+    if not request.app[DAEMON].revoke_paired(request.match_info["id"]):
+        return _json_error(404, "no such paired device")
+    return web.json_response({"ok": True})
+
+
+async def history_clear(request: web.Request) -> web.Response:
+    request.app[DAEMON].clear_history()
+    return web.json_response({"ok": True})
+
+
+
+async def airplay_senders(request: web.Request) -> web.Response:
+    """AirPlay sender capabilities, doubletake devices/streams and RAOP sinks."""
+    from finnshare.airplay_engines import sender_status
+    from finnshare.desktop import ApiError, Mirror, Speakers
+    d = request.app[DAEMON]
+    sender = sender_status(d.config)
+    mirror_info = {"devices": [], "streams": [], "error": ""}
+    mirror = Mirror()
+    try:
+        if mirror.alive():
+            mirror_info["streams"] = mirror.request("status", timeout=5).get("streams") or []
+            mirror_info["devices"] = mirror.request("devices", timeout=5).get("devices") or []
+    except ApiError as e:
+        mirror_info["error"] = str(e)
+    speakers = Speakers()
+    speaker_info = {"available": bool(speakers.ok), "sinks": [], "default": ""}
+    if speakers.ok:
+        try:
+            # Only started when the AirPlay screen asks; the process is
+            # idempotent and belongs to the RAOP fallback.
+            speakers.ensure(d.config.state_dir / "logs")
+            sinks, default = speakers.state()
+            speaker_info["sinks"] = sinks
+            speaker_info["default"] = default
+        except Exception as e:  # pw-dump unavailable/broken must not fail the page
+            speaker_info["error"] = str(e)
+    return web.json_response({
+        "sender": sender, "mirror": mirror_info, "speakers": speaker_info,
+        "receiver": d.airplay_status()["receiver"],
+    })
+
+
+async def airplay_mirror(request: web.Request) -> web.Response:
+    from finnshare.desktop import ApiError, Mirror
+    if request.method == "GET":
+        mirror = Mirror()
+        try:
+            status = mirror.request("status", timeout=5) if mirror.alive() else {"ok": True, "streams": []}
+            devices = mirror.request("devices", timeout=5).get("devices") if mirror.alive() else []
+            return web.json_response({"mirror": {"streams": status.get("streams") or [],
+                                                 "devices": devices or []}})
+        except ApiError as e:
+            return web.json_response({"mirror": {"streams": [], "devices": [], "error": str(e)}})
+    body = await _json_body(request)
+    action = body.get("action")
+    d = request.app[DAEMON]
+    mirror = Mirror()
+    try:
+        if action == "connect":
+            ip = str(body.get("ip") or "")
+            if not ip:
+                return _json_error(400, "ip is required")
+            mirror.ensure(d.config.state_dir / "logs")
+            result = mirror.request("connect", target=ip, port=body.get("port"),
+                                    pin=body.get("pin"))
+        elif action == "disconnect":
+            result = mirror.request("disconnect", target=body.get("ip"))
+        elif action == "stop":
+            mirror.stop()
+            result = {"ok": True}
+        else:
+            return _json_error(400, "action must be connect, disconnect or stop")
+    except ApiError as e:
+        return _json_error(400, str(e))
+    if not result.get("ok", True):
+        return _json_error(400, str(result.get("error") or "mirror request failed"))
+    return web.json_response(result)
+
+
+async def airplay_speakers(request: web.Request) -> web.Response:
+    from finnshare.desktop import Speakers
+    d = request.app[DAEMON]
+    speakers = Speakers()
+    if not speakers.ok:
+        return _json_error(503, "PipeWire RAOP tools are not installed")
+    body = await _json_body(request)
+    action = body.get("action")
+    try:
+        speakers.ensure(d.config.state_dir / "logs")
+        if action in (None, "list"):
+            sinks, default = speakers.state()
+            return web.json_response({"sinks": sinks, "default": default})
+        if action == "play":
+            sinks, _ = speakers.state()
+            try:
+                sink_id = int(body.get("id"))
+            except (TypeError, ValueError):
+                return _json_error(400, "id must be a sink id")
+            sink = next((s for s in sinks if s["id"] == sink_id), None)
+            if sink is None:
+                return _json_error(404, "AirPlay speaker not found")
+            speakers.play_on(sink)
+            return web.json_response({"ok": True, "sink": sink})
+        if action == "pc":
+            speakers.back_to_pc()
+            return web.json_response({"ok": True})
+        return _json_error(400, "action must be list, play or pc")
+    except Exception as e:
+        return _json_error(400, str(e))
+
+
+async def airplay_receiver(request: web.Request) -> web.Response:
+    from finnshare.airplay_receiver import ReceiverManager
+    d = request.app[DAEMON]
+    manager = ReceiverManager(d.config)
+    if request.method == "GET":
+        return web.json_response(manager.status() if hasattr(manager, "status") else d.airplay_status()["receiver"])
+    body = await _json_body(request)
+    action = body.get("action")
+    try:
+        if action == "start":
+            result = manager.start(str(body.get("profile") or ""), body.get("name"))
+            return web.json_response({"ok": True, "active": result})
+        if action == "stop":
+            stopped = manager.stop()
+            return web.json_response({"ok": True, "stopped": stopped})
+    except TransferError as e:
+        return _json_error(400, str(e))
+    return _json_error(400, "action must be start or stop")
 
 
 def _timeout(request: web.Request, longest: float) -> float:
@@ -366,6 +551,8 @@ async def share_start(request: web.Request) -> web.Response:
     """Like /api/send, without target; options: pin ("" = random, PIN),
     no_pin (true), minutes, https (true)."""
     d = request.app[DAEMON]
+    if not d.config.daemon.browser_download_qr:
+        return _json_error(403, "browser download via QR is disabled")
     try:
         if request.content_type.startswith("multipart/"):
             _, root = d.new_upload_dir()
@@ -599,11 +786,25 @@ def build_app(daemon: Daemon, token: str) -> web.Application:
         web.get("/pair", _pair_page),
         web.get("/{name:(app\\.js|style\\.css|pair\\.js)}", _static),
         web.get("/api/status", status),
+        web.get("/api/settings", settings_get),
+        web.patch("/api/settings", settings_patch),
+        web.get("/api/capabilities", capabilities_get),
+        web.get("/api/diagnostics", diagnostics_get),
+        web.get("/api/paired", paired_get),
+        web.post("/api/paired", paired_post),
+        web.delete("/api/paired/{id}", paired_delete),
         web.get("/api/devices", devices),
         web.get("/api/airplay", airplay),
+        web.get("/api/airplay/senders", airplay_senders),
+        web.get("/api/airplay/mirror", airplay_mirror),
+        web.post("/api/airplay/mirror", airplay_mirror),
+        web.post("/api/airplay/speakers", airplay_speakers),
+        web.get("/api/airplay/receiver", airplay_receiver),
+        web.post("/api/airplay/receiver", airplay_receiver),
         web.get("/api/offers", offers),
         web.post("/api/offers/{id}", answer_offer),
         web.get("/api/history", history),
+        web.delete("/api/history", history_clear),
         web.get("/api/events", events),
         web.get("/api/jobs", jobs),
         web.post("/api/jobs/{id}/cancel", cancel_job),

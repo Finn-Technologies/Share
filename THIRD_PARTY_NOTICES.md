@@ -46,19 +46,44 @@ The `.proto` files in `src/finnshare/backends/quickshare/proto/` were collected 
 (<https://www.apache.org/licenses/LICENSE-2.0>). The generated `pb/*_pb2.py`
 files are derived from them.
 
-### wireweave (MIT) – web edition transport
+### wireweave (MIT) – web and native P2P transport
 
-The web edition in `pages/` loads [wireweave](https://github.com/AnEntrypoint/wireweave)
-from the `pages/vendor/wireweave` submodule (pinned to a commit) for nostr
-presence, WebRTC signalling and encrypted relay messages. It also loads
-nostr-tools (MIT), xstate (MIT) and qrcode-generator (MIT) from esm.sh at
-pinned versions.
+The web edition and the hidden native transport in `finn-share-ui` use
+[wireweave](https://github.com/AnEntrypoint/wireweave) **0.3.64**, source
+copied into `pages/vendor/wireweave/` from the MultiDrop submodule pinned at
+commit `a71f179cc5352964bc014deea166969938705e61`. It provides Nostr presence,
+WebRTC signalling and NIP-59/NIP-44 encrypted relay messages. Its MIT license
+is kept next to the source in `pages/vendor/wireweave/LICENSE`:
 
 ```
 MIT License
 
 Copyright (c) 2026 AnEntrypoint
 ```
+
+The browser and native pages load locally bundled copies of the following
+packages; there are no runtime CDN/`esm.sh` imports:
+
+- **nostr-tools 2.25.2** (MIT) – `pages/vendor/nostr-tools.js`
+- **xstate 5.33.3** (MIT) – `pages/vendor/xstate.js`
+- **qrcode-generator 1.4.4** (MIT) – `pages/vendor/qrcode-generator.js`
+
+### FinnUI (MIT) – linked into `finn-share-ui`
+
+The visible native FinnShare dialog is built with the FinnOS FinnUI QML/SDK
+library, which is MIT-licensed by the FinnOS contributors. FinnUI is linked as
+a permissive library into the GPL-3.0-or-later `finn-share-ui` executable; the
+combined executable is offered under GPL-3.0-or-later, while FinnUI keeps its
+own MIT license and copyright notice (`src/ui` in the FinnOS repository). The
+MIT bridge files in `../finnos-integration/` remain a separate process-boundary
+integration and contain no GPL code.
+
+### Qt 6 and Qt WebEngine (system libraries)
+
+`finn-share-ui` links the Qt 6 libraries provided by the distribution (Qt
+Core/Gui/Widgets/Qml/Quick/QuickControls2/Network/Svg: LGPL-3.0; Qt WebChannel
+and Qt WebEngine: LGPL-3.0 / GPL-3.0 or commercial). They are not bundled in
+this repository; distributions provide their license texts.
 
 ## Used as reference only (no code copied)
 
@@ -103,6 +128,13 @@ Pure-Python copies in `/usr/lib/finnshare/vendor`: protobuf (BSD-3-Clause),
 aiohttp, multidict, yarl, frozenlist, propcache, aiosignal, aiohappyeyeballs
 (Apache-2.0); their license files are kept in the `*.dist-info` directories.
 All other libraries come from the distribution.
+
+## FinnShare symbol
+
+`assets/finnshare-symbolic.svg`, `pages/icons/`, `data/icons/` and the FinnUI
+resource `apps/finn-share-ui/icons/finnshare.svg` are derived from the
+project-supplied `finnshare-symbolic.svg` (broadcast/share arcs and dot). No
+third-party logo or trademark is embedded.
 
 ## Trademarks
 

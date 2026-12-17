@@ -77,6 +77,9 @@ class DaemonClient:
     async def post(self, path: str, body: dict | None = None):
         return await self.request("POST", path, body or {})
 
+    async def patch(self, path: str, body: dict | None = None):
+        return await self.request("PATCH", path, body or {})
+
     async def delete(self, path: str):
         return await self.request("DELETE", path)
 

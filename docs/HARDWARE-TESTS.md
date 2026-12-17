@@ -94,7 +94,29 @@ blieb, angezeigte Fehlermeldung, relevante Ausgabe von
 - **Browser/PWA:** Chrome/Edge/Firefox/Safari Desktop+Mobil, große Dateien,
   Safari/iOS-Limitierungen dokumentieren.
 
-## 3. Ergebnisstatus
+## 3. V1-Systemintegration (nach dem Ersteinbau)
+
+Diese Punkte sind in der VM bereits automatisiert/visuell geprüft (siehe
+`HARDWARE-TEST-REPORT.md`) und auf echter Hardware zu wiederholen:
+
+- Settings → FinnShare: alle Schalter speichern, Dienst-Neustart nur für
+  betroffene Protokolle, Diagnose-Export, Verlauf löschen, gekoppeltes Gerät
+  entfernen; AirDrop-Schalter muss auf Hardware ohne AWDL deaktiviert bleiben.
+- Quick Settings: „Share“ öffnet das Glasfenster mit Dateiauswahl; „AirPlay“
+  nur sichtbar, wenn eine Engine installiert ist; Symbol-Icon statt Globus.
+- Finn Files: mehrere Dateien/Ordner (inkl. Unicode/langer Pfade) markieren →
+  Rechtsklick → „Share with FinnShare“; Dateien erscheinen vorgemerkt im
+  selben UI-Prozess.
+- Eingehendes Angebot bei geschlossenem Fenster: Daemon startet Offer-Fenster
+  ohne Hauptfenster; Annehmen landen im Empfangsordner; Ablehnen/Timeout
+  beendet den Offer-only-Prozess.
+- Internet-P2P mit zwei Geräten in verschiedenen Netzen: 6-stelliger Code/QR,
+  sichtbare Bestätigung auf beiden Seiten, direkter WebRTC-Transfer, danach
+  Relay-Fallback mit Warnung und ausdrücklicher Zustimmung; Gerät widerrufen.
+- AirPlay: Bildschirm/Audio an echten Empfänger, Empfang per UxPlay/Shairport
+  Sync; Konfliktfall nur ein Receiver-Profil.
+
+## 4. Ergebnisstatus
 
 Der Agent setzt Einträge in `docs/HARDWARE-TEST-REPORT.md` erst nach
 Rückmeldung des Nutzers auf PASS/FAIL. Bei FAIL bitte Logs

@@ -100,6 +100,26 @@ def _open(target: str) -> None:
 DESKTOP_ID = "org.finnos.FinnShare"
 
 
+def open_native_offer(offer_id: str) -> bool:
+    """Show a native finn-share-ui offer window when a graphical session is
+    available; False lets the notifier fall back to D-Bus notifications."""
+    if WINDOWS:
+        return False
+    ui = shutil.which("finn-share-ui")
+    if not ui:
+        return False
+    if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        return False
+    try:
+        subprocess.Popen([ui, "--offer", offer_id], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        return True
+    except OSError as e:
+        log.warning("finn-share-ui offer launch failed: %s", e)
+        return False
+
+
 def open_ui(url: str) -> None:
     """Show the UI: in the desktop app if installed (tools/install-desktop.sh),
     else in the browser. The app finds the daemon on its own."""
@@ -142,7 +162,8 @@ async def run(cfg: Config, *, notifications: bool | None = None,
     if (cfg.daemon.notifications if notifications is None else notifications) and not WINDOWS:
         from .notify import Notifier
         notifier = Notifier(daemon.answer, lambda: open_ui(url_holder[0]),
-                            lambda: _open(str(cfg.download_dir)), bus_address)
+                            lambda: _open(str(cfg.download_dir)), bus_address,
+                            open_native_offer=open_native_offer)
         try:
             await notifier.start()
             daemon.notifier = notifier

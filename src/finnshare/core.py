@@ -50,6 +50,8 @@ class IncomingOffer:
     sender_address: str
     files: list[OfferFile]
     total_size_hint: int | None = None
+    # Set only by a transport with cryptographic device pairing (Wireweave).
+    peer_fingerprint: str | None = None
 
     @property
     def total_size(self) -> int:

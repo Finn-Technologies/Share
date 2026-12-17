@@ -22,6 +22,19 @@ Example::
     web_port = 53319     # web UI, always bound to 127.0.0.1
     accept = "ask"       # or "all"
     history = true       # keep the history in ~/.local/state/finnshare/history.jsonl
+    relay_fallback = "ask"   # ask | never | paired (internet P2P)
+
+V1 system settings (main switch, privacy and background behaviour):
+
+    enabled = true
+    visible_at_lock_screen = false
+    [daemon]
+    background_receive = true
+    start_at_login = true
+    browser_download_qr = true
+    internet_p2p = true
+    auto_accept_paired = false
+    open_download_after_transfer = false
 """
 
 from __future__ import annotations
@@ -147,6 +160,14 @@ class DaemonConfig:
     # Offer limits checked before the user is asked (0 disables a limit).
     max_files: int = 1000
     max_bytes: int = 64 * 1024 * 1024 * 1024
+    # V1 system integration (Konzepterweiterung V1).
+    background_receive: bool = True
+    start_at_login: bool = True
+    browser_download_qr: bool = True
+    internet_p2p: bool = True
+    relay_fallback: str = "ask"        # ask | never | paired
+    auto_accept_paired: bool = False   # only cryptographically paired peers
+    open_download_after_transfer: bool = False
 
     def history_path(self) -> Path:
         return Path(self.history_file).expanduser() if self.history_file \
@@ -155,6 +176,8 @@ class DaemonConfig:
 
 @dataclass
 class Config:
+    enabled: bool = True
+    visible_at_lock_screen: bool = False
     alias: str = field(default_factory=socket.gethostname)
     download_dir: Path = field(
         default_factory=lambda: Path.home() / "Downloads" / "finnshare")
@@ -179,7 +202,7 @@ class Config:
 
     def save(self, path: Path | None = None) -> Path:
         """Write the known settings as TOML, atomically and user-private."""
-        path = path or default_config_path()
+        path = path or getattr(self, "config_path", None) or default_config_path()
         data = self.to_dict()
         lines: list[str] = []
 
@@ -225,7 +248,9 @@ class Config:
         if path.exists():
             with open(path, "rb") as f:
                 data = tomllib.load(f)
-        return cls.from_dict(data)
+        cfg = cls.from_dict(data)
+        cfg.config_path = Path(path)
+        return cfg
 
     @classmethod
     def from_dict(cls, data: dict) -> "Config":
@@ -246,8 +271,18 @@ class Config:
         cfg.daemon = DaemonConfig(**{k: v for k, v in d_data.items() if k in known_d})
         if cfg.daemon.accept not in ("ask", "all"):
             raise ValueError(f"daemon.accept must be 'ask' or 'all', not {cfg.daemon.accept!r}")
+        if cfg.daemon.relay_fallback not in ("ask", "never", "paired"):
+            raise ValueError("daemon.relay_fallback must be 'ask', 'never' or 'paired'")
         if cfg.quickshare.engine not in ("baseline", "rqs", "auto"):
             raise ValueError("quickshare.engine must be 'baseline', 'rqs' or 'auto'")
+        if "enabled" in data:
+            if not isinstance(data["enabled"], bool):
+                raise ValueError("enabled must be true or false")
+            cfg.enabled = data["enabled"]
+        if "visible_at_lock_screen" in data:
+            if not isinstance(data["visible_at_lock_screen"], bool):
+                raise ValueError("visible_at_lock_screen must be true or false")
+            cfg.visible_at_lock_screen = data["visible_at_lock_screen"]
         if "alias" in data:
             cfg.alias = str(data["alias"])
         if "download_dir" in data:
@@ -257,3 +292,145 @@ class Config:
         if "state_dir" in data:
             cfg.state_dir = Path(data["state_dir"]).expanduser()
         return cfg
+
+
+# -- V1 settings API helpers -------------------------------------------------
+
+_BOOL_FIELDS = {
+    ("config", "enabled"), ("config", "visible_at_lock_screen"),
+    ("localsend", "enabled"), ("localsend", "https"),
+    ("quickshare", "enabled"), ("quickshare", "mdns"), ("quickshare", "ble"),
+    ("airdrop", "enabled"), ("airdrop", "mdns"), ("airdrop", "ble"),
+    ("airdrop", "ble_connectable"),
+    ("daemon", "notifications"), ("daemon", "history"),
+    ("daemon", "background_receive"), ("daemon", "start_at_login"),
+    ("daemon", "browser_download_qr"), ("daemon", "internet_p2p"),
+    ("daemon", "auto_accept_paired"), ("daemon", "open_download_after_transfer"),
+}
+_INT_FIELDS = {
+    ("localsend", "port"), ("localsend", "multicast_port"), ("localsend", "share_port"),
+    ("quickshare", "port"), ("airdrop", "port"),
+    ("daemon", "web_port"), ("daemon", "max_files"), ("daemon", "max_bytes"),
+}
+_FLOAT_FIELDS = {
+    ("daemon", "ask_timeout"), ("airdrop", "announce_interval"),
+}
+_STR_FIELDS = {
+    ("config", "alias"), ("config", "download_dir"), ("config", "state_dir"),
+    ("localsend", "bind"), ("localsend", "multicast_group"),
+    ("localsend", "multicast_interface"), ("localsend", "share_bind"),
+    ("quickshare", "engine"), ("quickshare", "bind"),
+    ("airdrop", "interface"), ("airdrop", "bind"), ("airdrop", "model"),
+    ("airdrop", "service_id"), ("airdrop", "ble_shape"),
+    ("daemon", "accept"), ("daemon", "relay_fallback"),
+    ("daemon", "socket"), ("daemon", "history_file"),
+}
+_LIST_FIELDS = {
+    ("config", "prefer"), ("quickshare", "mdns_addresses"),
+    ("airdrop", "mdns_addresses"), ("daemon", "bridge_origins"),
+}
+# Fields a settings API client may change. Paths such as state_dir/socket are
+# intentionally left out: they need a daemon restart and are install-time data.
+_EDITABLE = {
+    "config": {"enabled", "visible_at_lock_screen", "alias", "download_dir", "prefer"},
+    "localsend": {"enabled", "port", "https", "bind", "multicast_group",
+                  "multicast_port", "multicast_interface", "share_port", "share_bind"},
+    "quickshare": {"enabled", "engine", "port", "bind", "mdns_addresses", "mdns", "ble"},
+    "airdrop": {"enabled", "interface", "port", "bind", "model", "mdns",
+                "mdns_addresses", "announce_interval", "announce_burst",
+                "ble", "ble_shape", "ble_connectable"},
+    "daemon": {"accept", "ask_timeout", "notifications", "history",
+               "bridge_origins", "max_files", "max_bytes",
+               "background_receive", "start_at_login", "browser_download_qr",
+               "internet_p2p", "relay_fallback", "auto_accept_paired",
+               "open_download_after_transfer"},
+}
+_PREFER = ("quickshare", "airdrop", "localsend")
+
+
+def _coerce(section: str, key: str, value):
+    kind = (section, key)
+    if kind in _BOOL_FIELDS:
+        if not isinstance(value, bool):
+            raise ValueError(f"{section}.{key} must be true or false")
+        return value
+    if kind in _INT_FIELDS:
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError(f"{section}.{key} must be an integer")
+        if kind[-1] in ("port", "web_port", "share_port", "multicast_port") and not 0 <= value <= 65535:
+            raise ValueError(f"{section}.{key} must be between 0 and 65535")
+        if kind[-1] in ("max_files", "max_bytes") and value < 0:
+            raise ValueError(f"{section}.{key} must not be negative")
+        return value
+    if kind in _FLOAT_FIELDS:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{section}.{key} must be a number")
+        value = float(value)
+        if key == "ask_timeout" and value <= 0:
+            raise ValueError("daemon.ask_timeout must be greater than 0")
+        if key == "announce_interval" and value < 0:
+            raise ValueError("airdrop.announce_interval must not be negative")
+        return value
+    if kind in _STR_FIELDS:
+        if not isinstance(value, str):
+            raise ValueError(f"{section}.{key} must be a string")
+        if key in ("alias", "download_dir") and not value.strip():
+            raise ValueError(f"{section}.{key} must not be empty")
+        return value
+    if kind in _LIST_FIELDS:
+        if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
+            raise ValueError(f"{section}.{key} must be a list of strings")
+        return list(value)
+    raise ValueError(f"{section}.{key} is not editable")
+
+
+def apply_patch(cfg: Config, patch: dict) -> Config:
+    """Return a validated copy of `cfg` with a partial settings JSON applied."""
+    if not isinstance(patch, dict):
+        raise ValueError("settings patch must be an object")
+    data = cfg.to_dict()
+    top_fields = _EDITABLE["config"]
+    for section, values in patch.items():
+        if section == "version":
+            continue
+        if section in top_fields:
+            # Convenience: PATCH {"alias": "..."} works like {"config": {...}}.
+            section, values = "config", {section: values}
+        elif section not in _EDITABLE:
+            raise ValueError(f"unknown setting: {section}")
+        if not isinstance(values, dict):
+            raise ValueError(f"{section} must be an object")
+        known = _EDITABLE[section]
+        target = data if section == "config" else data.setdefault(section, {})
+        for key, value in values.items():
+            if key not in known:
+                raise ValueError(f"unknown setting: {section}.{key}")
+            target[key] = _coerce(section, key, value)
+    # Validate combined constraints on the candidate before accepting it.
+    candidate = Config.from_dict(data)
+    if candidate.daemon.relay_fallback not in ("ask", "never", "paired"):
+        raise ValueError("daemon.relay_fallback must be 'ask', 'never' or 'paired'")
+    if candidate.quickshare.engine not in ("baseline", "rqs", "auto"):
+        raise ValueError("quickshare.engine must be 'baseline', 'rqs' or 'auto'")
+    prefer = list(candidate.prefer)
+    if len(set(prefer)) != len(prefer) or any(p not in _PREFER for p in prefer):
+        raise ValueError("prefer must be a unique list of: quickshare, airdrop, localsend")
+    for p in _PREFER:
+        if p not in prefer:
+            prefer.append(p)
+    candidate.prefer = prefer
+    if hasattr(cfg, "config_path"):
+        candidate.config_path = cfg.config_path
+    return candidate
+
+
+def affected_protocols(before: dict, after: dict) -> set[str]:
+    """Which backends must be restarted after a settings change."""
+    changed: set[str] = set()
+    for key in ("enabled", "alias"):
+        if before.get(key) != after.get(key):
+            return {"localsend", "quickshare", "airdrop"}
+    for proto in ("localsend", "quickshare", "airdrop"):
+        if before.get(proto) != after.get(proto):
+            changed.add(proto)
+    return changed

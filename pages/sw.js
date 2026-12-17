@@ -2,8 +2,8 @@
 // opens it without a network. Network first, so a new version is used as soon
 // as it is online; the cache is only the fallback. Relays and WebRTC are not
 // HTTP and never pass through here.
-const CACHE = "finnshare-web-v1";
-const SHELL = ["./", "index.html", "app.js", "wire.js", "style.css", "manifest.webmanifest", "icons/icon-192.png"];
+const CACHE = "finnshare-web-v2";
+const SHELL = ["./", "index.html", "app.js", "wire.js", "style.css", "manifest.webmanifest", "icons/icon-192.png", "icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

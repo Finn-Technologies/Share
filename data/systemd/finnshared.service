@@ -33,7 +33,7 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 UMask=0077
 # Custom download_dir/state_dir values must be added here too.
-ReadWritePaths=%h/Downloads %h/.local/share %h/.local/state %t
+ReadWritePaths=%h/Downloads %h/.config/finnshare %h/.local/share %h/.local/state %t
 
 [Install]
 WantedBy=graphical-session.target

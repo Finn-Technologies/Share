@@ -59,8 +59,9 @@ license = "Apache-2.0 (reference app); specification repository has no license f
 adapter = "src/finnshare/backends/localsend/"
 
 [wireweave]
-role = "Web edition transport submodule"
-version = "pinned submodule"
+role = "Web and hidden native Internet-P2P transport (Nostr/WebRTC/NIP-59)"
+version = "0.3.64"
 commit = "a71f179cc5352964bc014deea166969938705e61"
 repo = "https://github.com/AnEntrypoint/wireweave"
 license = "MIT"
+note = "Source copied into pages/vendor/wireweave with LICENSE; nostr-tools/xstate/qrcode-generator bundled locally (no CDN imports)."

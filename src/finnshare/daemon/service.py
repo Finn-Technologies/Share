@@ -13,15 +13,19 @@ import json
 import logging
 import os
 import secrets
+import re
 import shutil
+import socket
+import subprocess
 import time
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from finnshare.backends import create_backends
-from finnshare.config import Config
+from finnshare.config import Config, affected_protocols, apply_patch
 from finnshare.core import Backend, Device, IncomingOffer, PinRequired, TransferError
+from finnshare.paired import PairedStore
 
 log = logging.getLogger(__name__)
 
@@ -73,8 +77,13 @@ class Daemon:
                  backends: list[Backend] | None = None):
         self.config = config
         self.notifier = notifier
-        self.backends: dict[str, Backend] = {
-            b.name: b for b in (backends if backends is not None else create_backends(config))}
+        if backends is None:
+            self.backends: dict[str, Backend] = (
+                {b.name: b for b in create_backends(config)} if config.enabled else {})
+        else:
+            self.backends = {b.name: b for b in backends}
+        self.backend_errors: dict[str, str] = {}
+        self.paired = PairedStore(config.state_dir / "paired.json")
         self.offers: dict[str, PendingOffer] = {}
         self.jobs: dict[str, dict] = {}
         self.devices: dict[str, Device] = {}
@@ -105,6 +114,9 @@ class Daemon:
     async def start(self) -> None:
         self.config.download_dir.mkdir(parents=True, exist_ok=True)
         shutil.rmtree(self.outgoing_dir, ignore_errors=True)  # leftovers of a crash
+        if not self.config.enabled:
+            self.emit("started", protocols={}, failed={}, enabled=False)
+            return
         failed = {}
         started = []
         for name, b in list(self.backends.items()):
@@ -112,19 +124,87 @@ class Daemon:
                 await b.start(self._offer_handler(name), self._event_handler(name))
                 log.info("%s listening on port %s", name, b.port)
                 started.append((name, b))
+                self.backend_errors.pop(name, None)
             except (TransferError, OSError) as e:
                 # One protocol failing (e.g. AirDrop without awdl0) must not
                 # take the others down.
                 log.warning("%s not started: %s", name, e)
                 failed[name] = str(e)
+                self.backend_errors[name] = str(e)
                 self.emit("backend_error", protocol=name, error=str(e))
                 del self.backends[name]
-        if not self.backends:
+        if not self.backends and failed:
             raise TransferError("no protocol could be started: " + "; ".join(failed.values()))
         self.emit("started", protocols=self.status()["protocols"], failed=failed)
         for name, b in started:
             self.emit("backend_started", protocol=name, port=b.port,
                       capabilities=b.capabilities())
+
+    async def _stop_backend(self, name: str) -> None:
+        b = self.backends.pop(name, None)
+        if b is None:
+            return
+        try:
+            await b.stop()
+        except Exception as e:  # keep stopping the others
+            log.debug("stop %s: %s", name, e)
+        self.emit("backend_stopped", protocol=name)
+
+    async def _start_backend(self, name: str) -> bool:
+        if not self.config.enabled:
+            return False
+        if name not in ("localsend", "quickshare", "airdrop"):
+            return False
+        # create_backends(via=...) raises when that protocol is disabled; a
+        # disabled protocol is simply not running, not a start failure.
+        if not getattr(self.config, name).enabled:
+            self.backend_errors.pop(name, None)
+            return False
+        try:
+            created = create_backends(self.config, via=name)
+        except TransferError as e:
+            self.backend_errors[name] = str(e)
+            self.emit("backend_error", protocol=name, error=str(e))
+            return False
+        if not created:
+            return False
+        b = created[0]
+        try:
+            await b.start(self._offer_handler(name), self._event_handler(name))
+        except (TransferError, OSError) as e:
+            log.warning("%s not started: %s", name, e)
+            self.backend_errors[name] = str(e)
+            self.emit("backend_error", protocol=name, error=str(e))
+            try:
+                await b.stop()
+            except Exception:
+                pass
+            return False
+        self.backends[name] = b
+        self.backend_errors.pop(name, None)
+        self.emit("backend_started", protocol=name, port=b.port,
+                  capabilities=b.capabilities())
+        return True
+
+    async def restart_backends(self, names: set[str] | None = None) -> dict:
+        """Stop and start only the requested protocols (or all when None)."""
+        targets = set(names) if names is not None else {"localsend", "quickshare", "airdrop"}
+        restarted: list[str] = []
+        warnings: list[str] = []
+        for name in sorted(targets):
+            await self._stop_backend(name)
+            self.backend_errors.pop(name, None)
+        if self.config.enabled:
+            for name in sorted(targets):
+                if await self._start_backend(name):
+                    restarted.append(name)
+                elif name in self.backend_errors:
+                    warnings.append(f"{name}: {self.backend_errors[name]}")
+        return {"restarted": restarted, "warnings": warnings}
+
+    def _running_protocols(self) -> set[str]:
+        return {info.get("protocol") for info in self.jobs.values()
+                if info.get("state") == "running"}
 
     async def stop(self) -> None:
         await self.stop_share("daemon stopped")
@@ -133,20 +213,21 @@ class Daemon:
         for p in list(self.offers.values()):
             if not p.future.done():
                 p.future.set_result(set())
-        for b in self.backends.values():
-            try:
-                await b.stop()
-                self.emit("backend_stopped", protocol=b.name)
-            except Exception as e:   # keep stopping the others
-                log.debug("stop %s: %s", b.name, e)
+        for name in list(self.backends):
+            await self._stop_backend(name)
 
     def status(self) -> dict:
-        return {"alias": self.config.alias,
+        return {"enabled": self.config.enabled,
+                "visible_at_lock_screen": self.config.visible_at_lock_screen,
+                "alias": self.config.alias,
                 "download_dir": str(self.config.download_dir),
                 "accept": self.config.daemon.accept,
+                "background_receive": self.config.daemon.background_receive,
                 "prefer": self.config.prefer,
                 "protocols": {n: {"port": b.port, "capabilities": b.capabilities()}
                               for n, b in self.backends.items()},
+                "backend_errors": dict(self.backend_errors),
+                "paired_count": len(self.paired.list()),
                 "airplay": self.airplay_status(),
                 "bridge": self.bridge.status()}
 
@@ -156,6 +237,254 @@ class Daemon:
         from finnshare.airplay_engines import sender_status
         return {"sender": sender_status(self.config),
                 "receiver": receiver_status(self.config)}
+
+    # -- V1 settings, capabilities, diagnostics, paired devices ----------
+
+    def public_settings(self) -> dict:
+        from finnshare import __version__
+        data = self.config.to_dict()
+        # Pairing PINs are secrets and not part of a settings view.
+        if isinstance(data.get("localsend"), dict):
+            data["localsend"].pop("pin", None)
+        return {"version": __version__, **data}
+
+    def wire_transport_status(self) -> dict:
+        """Status of the native Wireweave transport helper (finn-share-ui)."""
+        import json as _json
+        import shutil as _shutil
+        state = {}
+        path = self.config.state_dir / "wire-transport.json"
+        try:
+            data = _json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                state = data
+        except (OSError, ValueError):
+            state = {}
+        ui = _shutil.which("finn-share-ui")
+        # The helper bundle ships inside the GPL package; without the UI binary
+        # there is no running hidden WebEngine transport.
+        available = bool(ui)
+        reason = "" if available else "finn-share-ui is not installed"
+        if available and not self.config.daemon.internet_p2p:
+            reason = "Internet P2P is disabled in settings"
+        return {
+            "available": available,
+            "running": bool(available and self.config.daemon.internet_p2p
+                            and state.get("connected")),
+            "reason": reason,
+            "relays": int(state.get("relays") or 5),
+            "relay_connected": int(state.get("relay_connected") or 0),
+            "peers": int(state.get("peers") or 0),
+        }
+
+    def capabilities(self) -> dict:
+        from finnshare.backends import PROTOCOLS, capabilities_for
+        protocols = {}
+        for name in PROTOCOLS:
+            running = name in self.backends
+            item = {
+                "enabled": bool(getattr(self.config, name).enabled) and self.config.enabled,
+                "running": running,
+                "capabilities": (self.backends[name].capabilities() if running
+                                 else capabilities_for(name)),
+            }
+            if name in self.backend_errors:
+                item["error"] = self.backend_errors[name]
+            protocols[name] = item
+        wire = self.wire_transport_status()
+        return {
+            "protocols": protocols,
+            "internet_p2p": {
+                "enabled": self.config.daemon.internet_p2p,
+                "available": wire["available"],
+                "running": wire["running"],
+                "reason": wire["reason"],
+                "relay_fallback": self.config.daemon.relay_fallback,
+                "relays": wire["relays"],
+                "relay_connected": wire["relay_connected"],
+                "transport": "wireweave",
+            },
+            "airplay": self.airplay_status(),
+            "browser_download_qr": self.config.daemon.browser_download_qr,
+            "paired_devices": len(self.paired.list()),
+        }
+
+    @staticmethod
+    def _redact_text(value: object) -> str:
+        """Remove local paths/URLs from diagnostic text before it is shown."""
+        return re.sub(r"(?<![\w])/(?:[^\s'\"]+)", "<path>", str(value or ""))
+
+    def _multicast_status(self) -> dict:
+        group = self.config.localsend.multicast_group
+        port = self.config.localsend.multicast_port
+        info = {"group": group, "port": port, "available": False}
+        sock = None
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+            sock.bind(("", 0))
+            mreq = socket.inet_aton(group) + socket.inet_aton("0.0.0.0")
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, mreq)
+            info["available"] = True
+        except OSError as exc:
+            info["error"] = self._redact_text(exc)
+        finally:
+            if sock is not None:
+                sock.close()
+        return info
+
+    def _diagnostics_report(self, data: dict) -> str:
+        lines = [
+            f"FinnShare diagnostics {data.get('version', '')}".strip(),
+            "Platform: %s %s (%s), Python %s" % (
+                data["platform"]["system"], data["platform"]["release"],
+                data["platform"]["machine"], data["platform"]["python"]),
+            f"Sharing enabled: {'yes' if data['enabled'] else 'no'}",
+        ]
+        ifaces = ", ".join(
+            f"{i['name']} ({'wireless' if i['wireless'] else 'ethernet'}, {i['state']})"
+            for i in data["interfaces"]) or "none"
+        lines.append(f"Interfaces: {ifaces}")
+        mc = data["multicast"]
+        lines.append("Multicast: %s%s" % (
+            "available" if mc.get("available") else "unavailable",
+            f" ({mc.get('error')})" if mc.get("error") else ""))
+        lines.append(f"Bluetooth available: {'yes' if data['bluetooth']['available'] else 'no'}")
+        air = data.get("airplay", {})
+        sender = air.get("sender", {})
+        receiver = air.get("receiver", {})
+        lines.append("AirPlay sender: %s; receiver: %s" % (
+            "available" if sender.get("available") else "unavailable",
+            "available" if receiver.get("available") else "unavailable"))
+        p2p = data.get("internet_p2p", {})
+        lines.append("Internet P2P: %s (%s), relays %s/%s" % (
+            "available" if p2p.get("available") else "unavailable",
+            p2p.get("reason") or "ok", p2p.get("relay_connected", 0), p2p.get("relays", 0)))
+        for name, item in sorted(data.get("capabilities", {}).get("protocols", {}).items()):
+            state = "running" if item.get("running") else "stopped"
+            if item.get("error"):
+                state += f": {self._redact_text(item['error'])}"
+            lines.append(f"Protocol {name}: {state}")
+        bridge = data.get("bridge", {})
+        lines.append("Browser bridge: %s pending, %s active session(s)" % (
+            bridge.get("pending", 0), bridge.get("sessions", 0)))
+        lines.append(f"Paired devices: {data.get('paired_devices', 0)}")
+        if data.get("recent_errors"):
+            lines.append("Recent errors:")
+            for err in data["recent_errors"]:
+                lines.append("- " + " ".join(
+                    str(err.get(k)) for k in ("event", "protocol", "error") if err.get(k)))
+        return "\n".join(lines)
+
+    def diagnostics(self) -> dict:
+        """Redacted diagnostics: no tokens, pairing codes, keys or filenames."""
+        import platform
+        from finnshare import __version__
+        interfaces = []
+        try:
+            for entry in sorted(Path("/sys/class/net").iterdir()):
+                try:
+                    state = (entry / "operstate").read_text().strip()
+                except OSError:
+                    state = "unknown"
+                interfaces.append({"name": entry.name, "state": state,
+                                   "wireless": (entry / "wireless").exists()})
+        except OSError:
+            pass
+        errors = []
+        for item in list(self.history)[-200:]:
+            if item.get("event") in ("backend_error", "job_failed", "failed"):
+                err = {k: item.get(k) for k in ("time", "event", "protocol", "error")
+                       if item.get(k) is not None}
+                if "error" in err:
+                    err["error"] = self._redact_text(err["error"])
+                errors.append(err)
+                if len(errors) >= 10:
+                    break
+        bridge = self.bridge.status()
+        caps = self.capabilities()
+        data = {
+            "version": __version__,
+            "platform": {"system": platform.system(), "release": platform.release(),
+                         "machine": platform.machine(),
+                         "python": platform.python_version()},
+            "enabled": self.config.enabled,
+            "interfaces": interfaces,
+            "multicast": self._multicast_status(),
+            "bluetooth": {"available": Path("/sys/class/bluetooth").exists()},
+            "capabilities": caps,
+            "internet_p2p": caps.get("internet_p2p", {}),
+            "airplay": {"sender": caps.get("airplay", {}).get("sender", {}),
+                        "receiver": caps.get("airplay", {}).get("receiver", {})},
+            "bridge": {"pairing_active": bridge.get("pairing_active", False),
+                       "pending": len(bridge.get("pending") or []),
+                       "sessions": len(bridge.get("sessions") or [])},
+            "paired_devices": len(self.paired.list()),
+            "recent_errors": errors,
+        }
+        data["report"] = self._diagnostics_report(data)
+        return data
+
+    async def apply_settings(self, patch: dict) -> dict:
+        before = self.config.to_dict()
+        candidate = apply_patch(self.config, patch)
+        after = candidate.to_dict()
+        targets = affected_protocols(before, after)
+        running = self._running_protocols()
+        busy = sorted(targets & running)
+        if busy:
+            raise TransferError(
+                "active transfer using " + ", ".join(busy)
+                + "; finish or cancel it before changing those settings")
+        # Persist first so a failed write does not mutate the live config.
+        candidate.save(getattr(self.config, "config_path", None))
+        # Keep the same nested objects so already-created backends see the
+        # new values before we restart the affected ones.
+        for field_name in ("enabled", "visible_at_lock_screen", "alias", "download_dir",
+                           "state_dir", "prefer"):
+            setattr(self.config, field_name, getattr(candidate, field_name))
+        for section in ("localsend", "quickshare", "airdrop", "daemon"):
+            getattr(self.config, section).__dict__.update(
+                getattr(candidate, section).__dict__)
+        if hasattr(candidate, "config_path"):
+            self.config.config_path = candidate.config_path
+        self.config.download_dir.mkdir(parents=True, exist_ok=True)
+        old_history_file = self._history_file
+        if self.config.daemon.history:
+            self._history_file = self.config.daemon.history_path()
+        else:
+            self._history_file = None
+            if old_history_file is not None:
+                try:
+                    old_history_file.unlink()
+                except OSError:
+                    pass
+        result = {"settings": self.public_settings(), "restarted": [], "warnings": []}
+        if targets:
+            restarted = await self.restart_backends(targets)
+            result["restarted"] = restarted["restarted"]
+            result["warnings"] = restarted["warnings"]
+        self.emit("settings_changed", changed=sorted(patch.keys()))
+        return result
+
+    def clear_history(self) -> None:
+        self.emit("history_cleared")
+        self.history.clear()
+        self._history_lines = 0
+        self._rewrite_history()
+
+    def paired_devices(self) -> list[dict]:
+        return self.paired.list()
+
+    def add_paired(self, record: dict) -> dict:
+        record = self.paired.add(record)
+        self.emit("paired_added", id=record["id"], name=record["name"])
+        return record
+
+    def revoke_paired(self, ident: str) -> bool:
+        ok = self.paired.revoke(ident)
+        if ok:
+            self.emit("paired_revoked", id=ident)
+        return ok
 
     def select(self, paths: list[Path]) -> None:
         """Add files to send (Windows Explorer's "Send to"); the UI picks the device."""
@@ -272,10 +601,40 @@ class Daemon:
         if event == "qr":
             from finnshare.backends.quickshare.qr import svg_qr
             d = {**d, "svg": svg_qr(d["url"])}
+        if event == "file_received" and self.config.daemon.open_download_after_transfer:
+            self._schedule_open_download()
         if event == "pin" and "from" in d:
             self._pins[(protocol, d["from"])] = d["pin"]
         extra = {"job": job} if job else {}
         self.emit(event, protocol=protocol, **extra, **{k: _jsonable(v) for k, v in d.items()})
+
+    def _schedule_open_download(self) -> None:
+        """Open the receive folder once per transfer, only when enabled."""
+        import time as _time
+        now = _time.monotonic()
+        if now - getattr(self, "_last_open_download", 0.0) < 2.0:
+            return
+        self._last_open_download = now
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        loop.create_task(self._open_download_folder())
+
+    async def _open_download_folder(self) -> None:
+        import shutil
+        opener = shutil.which("xdg-open")
+        if not opener or not self.config.download_dir.exists():
+            return
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                opener, str(self.config.download_dir),
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL)
+            # Do not block receipt on the file manager; reap quietly.
+            asyncio.ensure_future(proc.wait())
+        except OSError as e:
+            log.debug("open download folder: %s", e)
 
     def _event_handler(self, protocol: str):
         return lambda event, d: self._forward(protocol, event, d)
@@ -289,22 +648,34 @@ class Daemon:
 
     async def _handle_offer(self, protocol: str, offer: IncomingOffer) -> set[str]:
         daemon_cfg = self.config.daemon
-        too_many = daemon_cfg.max_files > 0 and len(offer.files) > daemon_cfg.max_files
-        too_big = daemon_cfg.max_bytes > 0 and offer.total_size > daemon_cfg.max_bytes
-        if too_many or too_big:
-            reason = ("file count limit" if too_many else "size limit")
+
+        def reject(reason: str) -> set[str]:
             self.emit("offer_rejected", protocol=protocol, reason=reason,
                       offer={"from": offer.sender_name, "protocol": protocol,
                              "files": len(offer.files), "total_size": offer.total_size})
             return set()
+
+        if not self.config.enabled:
+            return reject("sharing disabled")
+        if not daemon_cfg.background_receive:
+            return reject("background receive disabled")
+        if not self.config.visible_at_lock_screen and _screen_locked():
+            return reject("screen locked")
+        too_many = daemon_cfg.max_files > 0 and len(offer.files) > daemon_cfg.max_files
+        too_big = daemon_cfg.max_bytes > 0 and offer.total_size > daemon_cfg.max_bytes
+        if too_many or too_big:
+            return reject("file count limit" if too_many else "size limit")
         everything = {f.id for f in offer.files}
         backend = self.backends.get(protocol)
         pending = PendingOffer(secrets.token_hex(6), protocol, offer,
                                asyncio.get_running_loop().create_future(),
                                self._pins.pop((protocol, offer.sender_name), None),
                                getattr(backend, "partial_accept", "none"))
-        if self.config.daemon.accept == "all":
-            self.emit("offer_accepted", offer=pending.to_dict(), auto=True)
+        paired = (self.paired.find_by_fingerprint(offer.peer_fingerprint)
+                  if daemon_cfg.auto_accept_paired else None)
+        if daemon_cfg.accept == "all" or paired:
+            self.emit("offer_accepted", offer=pending.to_dict(), auto=True,
+                      paired=bool(paired))
             return everything
         self.offers[pending.id] = pending
         self.emit("offer", offer=pending.to_dict())
@@ -547,6 +918,20 @@ class Daemon:
         if event in ("share_started", "share_moved"):
             d = {k: v for k, v in d.items() if k != "pin"}   # PIN only via API
         self.emit(event, protocol="localsend", **{k: _jsonable(v) for k, v in d.items()})
+
+
+def _screen_locked() -> bool:
+    """Best-effort lock check for V1: never auto-answer at a locked screen."""
+    override = os.environ.get("FINN_SCREEN_LOCKED")
+    if override is not None:
+        return override.strip().lower() in ("1", "yes", "true", "on")
+    try:
+        out = subprocess.run(
+            ["loginctl", "show-session", "self", "-p", "LockedHint", "--value"],
+            capture_output=True, text=True, timeout=0.7, check=False)
+        return out.stdout.strip().lower() == "yes"
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def _jsonable(v):

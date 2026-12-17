@@ -2,7 +2,7 @@
 // on AnEntrypoint/wireweave instead of the local daemon. Peer-supplied strings
 // (device and file names, texts) are always inserted as text, never as HTML.
 import { createWire, newPairCode, loadZone, canReceiveToFolder } from "./wire.js";
-import qrcode from "qrcode-generator";
+import qrcode from "./vendor/qrcode-generator.js";
 
 const $ = (sel) => document.querySelector(sel);
 const LS_ALIAS = "finnshare-alias";

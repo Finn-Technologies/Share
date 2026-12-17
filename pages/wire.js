@@ -25,8 +25,8 @@
 // joiner, then sends a zone secret over the encrypted data channel.
 import { createWireweave } from "./vendor/wireweave/src/wireweave.js";
 import { createDataSession, setIceServers } from "./vendor/wireweave/src/data.js";
-import * as NostrTools from "nostr-tools";
-import * as xstate from "xstate";
+import * as NostrTools from "./vendor/nostr-tools.js";
+import * as xstate from "./vendor/xstate.js";
 
 const NAMESPACE = "finnshare";
 const RELAYS = [
@@ -596,7 +596,7 @@ export function createWire({ alias, onEvent }) {
     const job = { id: newId(), pubkey: pk, info, files, state: "waiting", acked: new Map(), via };
     outgoing.set(job.id, job);
     routes.set(job.id, via);
-    emit({ event: "job_started", job: job.id, info });
+    emit({ event: "job_started", job: job.id, info, via });
     return job;
   }
 
@@ -871,6 +871,33 @@ export function createWire({ alias, onEvent }) {
       saveZone(null);
       await zone.disconnect();
       emit({ event: "devices" });
+    },
+
+    // Removes one paired device from the shared zone without forgetting the
+    // other members (used when trust is revoked in FinnOS settings).
+    revokeMember(pk) {
+      const z = loadZone();
+      if (!z || !z.members || !z.members[pk]) return false;
+      delete z.members[pk];
+      saveZone(z);
+      return true;
+    },
+
+    // Current members and zone secret, for the native bridge persistence.
+    zoneState() {
+      const z = loadZone();
+      return z ? { secret: z.secret || null, host: z.host || null, members: z.members || {} } : null;
+    },
+
+    // Public transport status (no secrets): relay connection states and network.
+    transportStatus() {
+      let relays = [];
+      try {
+        if (typeof ww.pool.status === "function") relays = ww.pool.status();
+      } catch { relays = []; }
+      const states = relays.map((r) => ({ status: r.status || "unknown" }));
+      const connected = states.filter((r) => r.status === "connected").length;
+      return { network: networkState, relays: states, connected };
     },
 
     openPairing,

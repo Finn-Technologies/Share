@@ -365,67 +365,125 @@ async def _cmd_info(args, cfg: Config) -> int:
 
 
 async def _cmd_settings(args, cfg: Config) -> int:
-    """Read or update FinnShare settings as JSON (used by desktop integration)."""
+    """Read or update FinnShare settings (the daemon API when it runs)."""
     from finnshare import __version__
+    from finnshare.config import apply_patch
 
-    def output() -> None:
-        data = {"version": __version__, **cfg.to_dict()}
-        if args.json:
-            print(json.dumps(data, ensure_ascii=False, indent=2))
-            return
-        print(f"finnshare {__version__}")
-        print(f"alias:        {cfg.alias}")
-        print(f"download dir: {cfg.download_dir}")
-        print(f"prefer:       {' > '.join(cfg.prefer)}")
-        print(f"protocols:    localsend={'on' if cfg.localsend.enabled else 'off'} "
-              f"quickshare={'on' if cfg.quickshare.enabled else 'off'} "
-              f"airdrop={'on' if cfg.airdrop.enabled else 'off'}")
-        print(f"accept:       {cfg.daemon.accept}, notifications="
-              f"{'on' if cfg.daemon.notifications else 'off'}, history="
-              f"{'on' if cfg.daemon.history else 'off'}")
+    def onoff(value):
+        return value == "on"
 
-    changed = False
+    patch: dict = {}
+    daemon_patch: dict = {}
+    errors: list[str] = []
     if args.alias is not None:
         alias = args.alias.strip()
         if not alias:
-            print("alias must not be empty", file=sys.stderr)
-            return 2
-        cfg.alias = alias
-        changed = True
+            errors.append("alias must not be empty")
+        else:
+            daemon_patch["alias"] = alias
     if args.download_dir is not None:
         raw = args.download_dir.strip()
         if not raw:
-            print("download dir must not be empty", file=sys.stderr)
-            return 2
-        cfg.download_dir = Path(raw).expanduser()
-        changed = True
+            errors.append("download dir must not be empty")
+        else:
+            daemon_patch["download_dir"] = str(Path(raw).expanduser())
     if args.prefer is not None:
         order = [p.strip().lower() for p in args.prefer.split(",") if p.strip()]
-        known = ("quickshare", "localsend", "airdrop")
+        known = ("quickshare", "airdrop", "localsend")
         if not order or len(set(order)) != len(order) or any(p not in known for p in order):
-            print("prefer must be a unique comma list of: quickshare, airdrop, localsend",
-                  file=sys.stderr)
-            return 2
-        for p in known:
-            if p not in order:
-                order.append(p)
-        cfg.prefer = order
-        changed = True
-    for attr, opt in (("localsend", args.localsend), ("quickshare", args.quickshare),
-                      ("airdrop", args.airdrop)):
-        if opt is not None:
-            setattr(getattr(cfg, attr), "enabled", opt == "on")
-            changed = True
+            errors.append("prefer must be a unique comma list of: quickshare, airdrop, localsend")
+        else:
+            for p in known:
+                if p not in order:
+                    order.append(p)
+            daemon_patch["prefer"] = order
+    for attr in ("localsend", "quickshare", "airdrop"):
+        value = getattr(args, attr)
+        if value is not None:
+            daemon_patch.setdefault(attr, {})["enabled"] = onoff(value)
     if args.accept is not None:
-        cfg.daemon.accept = args.accept
-        changed = True
-    for attr, opt in (("notifications", args.notifications), ("history", args.history)):
-        if opt is not None:
-            setattr(cfg.daemon, attr, opt == "on")
-            changed = True
-    if changed:
+        daemon_patch.setdefault("daemon", {})["accept"] = args.accept
+    for attr in ("notifications", "history", "background_receive", "start_at_login",
+                 "browser_download_qr", "internet_p2p", "auto_accept_paired",
+                 "open_download_after_transfer"):
+        value = getattr(args, attr)
+        if value is not None:
+            daemon_patch.setdefault("daemon", {})[attr] = onoff(value)
+    if args.relay is not None:
+        daemon_patch.setdefault("daemon", {})["relay_fallback"] = args.relay
+    for attr in ("enabled", "visible_at_lock_screen"):
+        value = getattr(args, attr)
+        if value is not None:
+            daemon_patch[attr] = onoff(value)
+    if errors:
+        for msg in errors:
+            print(msg, file=sys.stderr)
+        return 2
+
+    # Prefer the running daemon's API so validation, persistence and backend
+    # restarts happen in one place.
+    from finnshare.daemon import socket_path
+    from finnshare.daemon.client import DaemonClient
+    client = await DaemonClient.connect(socket_path(cfg))
+    if client is not None:
+        async with client:
+            try:
+                if daemon_patch:
+                    data = await client.patch("/api/settings", daemon_patch)
+                    settings = data["settings"]
+                else:
+                    settings = await client.get("/api/settings")
+            except Exception as e:
+                print(str(e), file=sys.stderr)
+                return 1
+        return _print_settings(settings, args.json)
+
+    # Offline fallback: validate and save locally, then report the result.
+    if daemon_patch:
+        try:
+            next_cfg = apply_patch(cfg, daemon_patch)
+        except ValueError as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        # Keep non-editable local values (state_dir, socket, ...).
+        for field_name in ("enabled", "visible_at_lock_screen", "alias", "download_dir",
+                           "state_dir", "prefer"):
+            setattr(cfg, field_name, getattr(next_cfg, field_name))
+        for section in ("localsend", "quickshare", "airdrop", "daemon"):
+            getattr(cfg, section).__dict__.update(getattr(next_cfg, section).__dict__)
         cfg.save(Path(args.config) if getattr(args, "config", None) else None)
-    output()
+    data = {"version": __version__, **cfg.to_dict()}
+    if isinstance(data.get("localsend"), dict):
+        data["localsend"].pop("pin", None)
+    return _print_settings(data, args.json)
+
+
+def _print_settings(data: dict, as_json: bool) -> int:
+    if as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+        return 0
+    print(f"finnshare {data.get('version', '')}")
+    print(f"enabled:      {'on' if data.get('enabled', True) else 'off'}, "
+          f"visible at lock screen={'on' if data.get('visible_at_lock_screen') else 'off'}")
+    print(f"alias:        {data.get('alias')}")
+    print(f"download dir: {data.get('download_dir')}")
+    print(f"prefer:       {' > '.join(data.get('prefer') or [])}")
+    ls = data.get("localsend") or {}
+    qs = data.get("quickshare") or {}
+    ad = data.get("airdrop") or {}
+    dm = data.get("daemon") or {}
+    print(f"protocols:    localsend={'on' if ls.get('enabled') else 'off'} "
+          f"quickshare={'on' if qs.get('enabled') else 'off'} "
+          f"airdrop={'on' if ad.get('enabled') else 'off'}")
+    print(f"accept:       {dm.get('accept')}, notifications="
+          f"{'on' if dm.get('notifications') else 'off'}, history="
+          f"{'on' if dm.get('history') else 'off'}")
+    print(f"background:   receive={'on' if dm.get('background_receive') else 'off'}, "
+          f"start_at_login={'on' if dm.get('start_at_login') else 'off'}, "
+          f"qr_download={'on' if dm.get('browser_download_qr') else 'off'}")
+    print(f"internet-p2p: {'on' if dm.get('internet_p2p') else 'off'}, "
+          f"relay={dm.get('relay_fallback')}, "
+          f"auto_accept_paired={'on' if dm.get('auto_accept_paired') else 'off'}")
     return 0
 
 
@@ -607,6 +665,22 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument("--accept", choices=("ask", "all"))
     st.add_argument("--notifications", choices=("on", "off"))
     st.add_argument("--history", choices=("on", "off"))
+    st.add_argument("--enabled", choices=("on", "off"),
+                    help="main sharing switch (daemon stays reachable locally)")
+    st.add_argument("--visible-at-lock-screen", dest="visible_at_lock_screen",
+                    choices=("on", "off"))
+    st.add_argument("--background-receive", dest="background_receive",
+                    choices=("on", "off"))
+    st.add_argument("--start-at-login", dest="start_at_login", choices=("on", "off"))
+    st.add_argument("--browser-download-qr", dest="browser_download_qr",
+                    choices=("on", "off"))
+    st.add_argument("--internet-p2p", dest="internet_p2p", choices=("on", "off"))
+    st.add_argument("--relay", choices=("ask", "never", "paired"),
+                    help="relay fallback policy for internet P2P")
+    st.add_argument("--auto-accept-paired", dest="auto_accept_paired",
+                    choices=("on", "off"))
+    st.add_argument("--open-download-after-transfer", dest="open_download_after_transfer",
+                    choices=("on", "off"))
 
     doc = sub.add_parser("doctor", help="read-only hardware/engine diagnostics "
                                         "(no Wi-Fi or radio changes)")
