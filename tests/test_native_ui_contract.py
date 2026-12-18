@@ -13,7 +13,7 @@ def test_native_ui_is_finnui_glass_window_with_offers_and_modes():
     qml = read("apps/finn-share-ui/qml/ShareWindow.qml")
     assert "FinnApplicationWindow {" in qml
     assert "FinnGlassPanel {" in qml
-    assert 'pageTitle: Ctrl.mode === "airplay" ? "AirPlay" : "Teilen"' in qml
+    assert 'pageTitle: Ctrl.mode === "airplay" ? "AirPlay" : tr("Teilen", "Share")' in qml
     assert "Incoming offer window" in qml
     assert "transientParent: null" in qml
     assert "confirmRelaySend()" in qml
