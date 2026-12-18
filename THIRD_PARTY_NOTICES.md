@@ -1,6 +1,6 @@
 # Third-party notices
 
-FinnShare is licensed under GPL-3.0-or-later (see [LICENSE](LICENSE)). It is
+Handshake is licensed under GPL-3.0-or-later (see [LICENSE](LICENSE)). It is
 a fork of [MultiDrop](https://github.com/digitaldanis/multidrop) by
 digitaldanis (GPL-3.0-or-later, pinned at upstream commit
 `60119f5d32ae2c68ca755c04776e0d62b6a43489`); the original copyright and license
@@ -12,7 +12,7 @@ notices are retained. It contains or builds on the following third-party work.
 
 `finnos-integration/` contains MIT-licensed integration metadata and a patch
 for a FinnOS test checkout. Its license is in `finnos-integration/LICENSE` and
-is separate from the GPL-3.0-or-later license of the FinnShare application.
+is separate from the GPL-3.0-or-later license of the Handshake application.
 The directory is staged here temporarily for pre-production testing and
 contains no GPL code.
 
@@ -78,7 +78,7 @@ packages; there are no runtime CDN/`esm.sh` imports:
 
 ### FinnUI (MIT): linked into `finn-share-ui`
 
-The visible native FinnShare dialog is built with the FinnOS FinnUI QML/SDK
+The visible native Handshake dialog is built with the FinnOS FinnUI QML/SDK
 library, which is MIT-licensed by the FinnOS contributors. FinnUI is linked as
 a permissive library into the GPL-3.0-or-later `finn-share-ui` executable; the
 combined executable is offered under GPL-3.0-or-later, while FinnUI keeps its
@@ -116,12 +116,12 @@ cryptography (Apache-2.0 or BSD-3-Clause), protobuf (BSD-3-Clause),
 python-zeroconf (LGPL-2.1-or-later), segno (BSD-3-Clause), pystray (LGPL-3.0),
 Pillow (MIT-CMU), PyInstaller bootloader (GPL-2.0 with bootloader exception).
 Their license texts are available from the respective projects; the complete
-source of FinnShare is in this repository.
+source of Handshake is in this repository.
 
 ## Bundled in FinnShare-Setup.exe for screen mirroring (`{app}\mirror`)
 
 - [doubletake](https://github.com/omarroth/doubletake) (LGPL-3.0-or-later),
-  built from release v0.5.0 with FinnShare's
+  built from release v0.5.0 with Handshake's
   `packaging/windows/doubletake/windows-support.patch`; its license files are
   installed next to it. It runs as its own process.
 - [GStreamer](https://gstreamer.freedesktop.org/) 1.28 runtime, a subset of the
@@ -137,25 +137,33 @@ aiohttp, multidict, yarl, frozenlist, propcache, aiosignal, aiohappyeyeballs
 (Apache-2.0); their license files are kept in the `*.dist-info` directories.
 All other libraries come from the distribution.
 
-## FinnShare symbol
+## Handshake mark, gestures and fonts
 
 `assets/finnshare-symbolic.svg`, `pages/icons/`, `data/icons/` and the FinnUI
-resource `apps/finn-share-ui/icons/finnshare.svg` are derived from the
-project-supplied `finnshare-symbolic.svg` (broadcast/share arcs and dot). No
-third-party logo or trademark is embedded.
+resource `apps/finn-share-ui/icons/finnshare.svg` carry the Handshake hand mark
+from the Handshake UI design package. No third-party logo or trademark is
+embedded.
+
+The gesture illustrations in `apps/finn-share-ui/qml/gestures/` come from the
+Handshake UI design package and use the Allo typeface (SIL Open Font License
+1.1, license in `apps/finn-share-ui/qml/gestures/Allo-OFL.txt`).
+
+The native window and web interfaces bundle Fixel Text and Fixel Display
+(SIL Open Font License 1.1). Licenses are in `apps/finn-share-ui/fonts/OFL.txt`
+and in the `fonts/` folders of `pages/` and `src/finnshare/daemon/web/`.
 
 ## Trademarks
 
 AirDrop and AirPlay are trademarks of Apple Inc., Quick Share of Google LLC /
-Samsung Electronics. FinnShare is not affiliated with or endorsed by them.
+Samsung Electronics. Handshake is not affiliated with or endorsed by them.
 
 
-## FinnShare additions (pinned versions in `packaging/engines.toml`)
+## Handshake additions (pinned versions in `packaging/engines.toml`)
 
 - [Owly](https://github.com/t4t5/owly) v0.5.0, commit
   `9d4b0fe23ba0625922eb500115093a0d738da749`: MIT License. Used as a
   separately installed radio service/CLI (`owlyd`, `owly`, optional omdrop
-  hooks); FinnShare drives it via documented CLI/helper contracts and does not
+  hooks); Handshake drives it via documented CLI/helper contracts and does not
   embed its source.
 
 ```

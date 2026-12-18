@@ -1,4 +1,4 @@
-# FinnShare audit report (phase 0)
+# Handshake audit report (phase 0)
 
 Date: 2026-12-17. Basis: MultiDrop upstream, cloned for reference, with the
 working fork in this repository.
@@ -37,7 +37,7 @@ working fork in this repository.
 
 ### Gaps found against the concept
 
-1. No FinnShare rename, branding or packaging: config, state, socket, desktop
+1. No Handshake rename, branding or packaging: config, state, socket, desktop
    id and systemd unit still used MultiDrop names.
 2. No machine-readable backend capabilities (`BackendCapabilities`) and no
    backend lifecycle events.
@@ -68,7 +68,7 @@ commit `60119f5`:
 ```
 
 The 8 skips are platform or environment dependent (Windows and display tests).
-For the final results after the FinnShare changes, see `PLAN.md` and
+For the final results after the Handshake changes, see `PLAN.md` and
 `docs/HARDWARE-TEST-REPORT.md`.
 
 ## 4. Dependencies and licenses

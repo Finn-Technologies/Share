@@ -1,10 +1,10 @@
-"""FinnShare: finnshare as a desktop app, like AirDrop on a Mac.
+"""Handshake: finnshare as a desktop app, like AirDrop on a Mac.
 
 An icon in the top bar (StatusNotifierItem, shown by Ubuntu's AppIndicator
 extension) with a menu: nearby devices, AirDrop on/off, received files. The
 window shows nearby devices as bubbles; drop files on one, or click it, to
 send. Files can also be dropped on the dock icon or sent from Nautilus
-(Scripts > "Send with FinnShare").
+(Scripts > "Send with Handshake").
 
 Runs under the system Python (GTK 4 and libadwaita come from Ubuntu's
 python3-gi), not the venv, so this module only uses the standard library plus
@@ -33,7 +33,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 APP_ID = "org.finnos.FinnShare"
-APP_NAME = "FinnShare"
+APP_NAME = "Handshake"
 PROTO = {"airdrop": "AirDrop", "quickshare": "Quick Share", "localsend": "LocalSend"}
 AIRDROP_MINUTES = (10, 30, 60)
 

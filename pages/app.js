@@ -1,4 +1,4 @@
-// FinnShare web build (GitHub Pages). The same screens as daemon/web/app.js,
+// Handshake web build (GitHub Pages). The same screens as daemon/web/app.js,
 // on AnEntrypoint/wireweave instead of the local daemon. Peer-supplied strings
 // (device and file names, texts) are always inserted as text, never as HTML.
 import { createWire, newPairCode, loadZone, canReceiveToFolder } from "./wire.js";

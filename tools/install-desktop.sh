@@ -21,8 +21,8 @@ DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
 APPS=$DATA/applications
 AUTOSTART=$CONFIG/autostart
-NAUTILUS="$DATA/nautilus/scripts/Send with FinnShare"
-CAJA="$CONFIG/caja/scripts/Send with FinnShare"
+NAUTILUS="$DATA/nautilus/scripts/Send with Handshake"
+CAJA="$CONFIG/caja/scripts/Send with Handshake"
 NEMO=$DATA/nemo/actions/finnshare.nemo_action
 DOLPHIN=$DATA/kio/servicemenus/finnshare.desktop
 PY=/usr/bin/python3
@@ -124,7 +124,7 @@ entry() {  # $1 = extra Exec arguments
   cat <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=FinnShare
+Name=Handshake
 GenericName=Nearby sharing
 Comment=AirDrop, Quick Share, LocalSend and AirPlay on Linux
 Exec=$EXEC $1
@@ -152,7 +152,7 @@ have caja && script "$CAJA"                          # Caja (MATE)
 mkdir -p "$(dirname "$NEMO")" "$(dirname "$DOLPHIN")"
 cat > "$NEMO" <<NEMO
 [Nemo Action]
-Name=Send with FinnShare
+Name=Send with Handshake
 Comment=Send to a nearby device (AirDrop, Quick Share, LocalSend)
 Exec=$EXEC %F
 Selection=notnone
@@ -166,7 +166,7 @@ X-KDE-ServiceTypes=KonqPopupMenu/Plugin
 Actions=send
 
 [Desktop Action send]
-Name=Send with FinnShare
+Name=Send with Handshake
 Exec=$EXEC %F
 DOLPHIN
 chmod +x "$DOLPHIN"   # KDE only runs executable service menus

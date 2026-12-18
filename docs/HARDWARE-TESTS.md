@@ -37,7 +37,7 @@ can interrupt Wi-Fi without explicit consent.
 
 Prerequisites:
 
-- FinnShare and Owly v0.5.0 are installed. The firewall allows only TCP 8771
+- Handshake and Owly v0.5.0 are installed. The firewall allows only TCP 8771
   on `awdl0`: `sudo tools/finnshare-firewall-awdl.sh install`.
 - The iPad and FinnOS are in range.
 - On the iPad: Settings -> General -> AirDrop -> "Everyone for 10 Minutes".
@@ -86,13 +86,13 @@ Wi-Fi stayed connected, any error message, and the output of
 ## 2. Other hardware tests (also NOT RUN)
 
 - LocalSend: official LocalSend app on Android, iOS, Windows or Linux with
-  FinnShare in both directions. Test a small file, 1 GB, a folder with many
+  Handshake in both directions. Test a small file, 1 GB, a folder with many
   files, Unicode and umlaut names, a name collision, cancel, and low disk
   space.
-- Quick Share: Pixel, Xiaomi or Samsung with FinnShare on the same Wi-Fi,
+- Quick Share: Pixel, Xiaomi or Samsung with Handshake on the same Wi-Fi,
   BLE discovery, the Samsung QR flow and Windows 11 Quick Share. Then compare
   the optional `rqs_lib` candidate if needed.
-- AirDrop with Apple devices: iPhone, iPad and Mac with FinnShare, large file,
+- AirDrop with Apple devices: iPhone, iPad and Mac with Handshake, large file,
   suspend and resume, Wi-Fi recovery after the session.
 - AirPlay send: desktop to Apple TV (video and audio, audio only, hardware and
   software encoder).
@@ -108,14 +108,14 @@ The VM checks in `HARDWARE-TEST-REPORT.md` cover the automated and visual
 parts. Repeat these on real hardware, using `docs/FINNOS-TESTING.md` for the
 pre-production FinnOS setup:
 
-- Settings -> FinnShare: save every toggle, check that only affected
+- Settings -> Handshake: save every toggle, check that only affected
   protocols restart, export diagnostics, clear history, remove a paired
   device. The AirDrop toggle must stay disabled on hardware without AWDL.
 - Quick Settings: Share opens the glass window with file selection. AirPlay
-  appears only when an engine is installed. Both use the FinnShare symbol
+  appears only when an engine is installed. Both use the Handshake symbol
   instead of a generic globe icon.
 - Finn Files: select several files or folders (including Unicode and long
-  paths), right-click and choose "Share with FinnShare". The files must appear
+  paths), right-click and choose "Share with Handshake". The files must appear
   preselected in the same UI process.
 - Incoming offer with the window closed: the daemon starts the offer window
   without the main window. Accepting writes into the download folder;

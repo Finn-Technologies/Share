@@ -1,5 +1,11 @@
-/* FinnShare device web interface. FinnOS surfaces: bone canvas, white tiles,
+/* Handshake device web interface. FinnOS surfaces: bone canvas, white tiles,
    one blue accent, Inter with system fallback. */
+@font-face { font-family: "Fixel Text"; src: url("fonts/FixelText-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Fixel Text"; src: url("fonts/FixelText-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Fixel Text"; src: url("fonts/FixelText-SemiBold.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: "Fixel Display"; src: url("fonts/FixelDisplay-Medium.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Fixel Display"; src: url("fonts/FixelDisplay-SemiBold.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
+
 :root {
   --bone: #FBFBFD;
   --tile: #FFFFFF;
@@ -16,10 +22,10 @@
   --danger: #C4312A;
   --success: #1B7F4B;
   --shadow: 0 1px 2px rgba(15, 20, 26, 0.04), 0 12px 32px rgba(15, 20, 26, 0.055);
-  --radius-sm: 10px;
-  --radius: 14px;
-  --radius-lg: 20px;
-  font: 14px/1.5 "Inter", "Fixel Display", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius-sm: 12px;
+  --radius: 16px;
+  --radius-lg: 24px;
+  font: 14px/1.5 "Fixel Text", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -52,6 +58,7 @@ body {
     var(--bone);
   color: var(--ink);
 }
+h1, h2, h3, h4, .brand, .brand-name, .brand-text strong { font-family: "Fixel Display", "Fixel Text", system-ui, sans-serif; }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 a:hover { text-decoration-thickness: 2px; }
 button, input, select, textarea { font: inherit; }
@@ -124,7 +131,7 @@ h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .welcome .hint { margin-bottom: 12px; }
 
 /* Controls */
-button { min-height: 38px; padding: 0 14px; border-radius: var(--radius-sm); cursor: pointer;
+button { min-height: 40px; padding: 0 15px; border-radius: 999px; cursor: pointer;
   border: 1px solid var(--hair-strong); background: var(--tile); color: var(--ink);
   font-size: 13px; font-weight: 550; transition: background .15s, border-color .15s, color .15s, transform .08s; }
 button:hover:not(:disabled) { background: var(--hover); }

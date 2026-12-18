@@ -1,6 +1,6 @@
 # Licensing
 
-FinnShare is licensed under GPL-3.0-or-later. The full license text is in
+Handshake is licensed under GPL-3.0-or-later. The full license text is in
 [LICENSE](../LICENSE). The original MultiDrop copyright and license notices
 are retained.
 
@@ -22,7 +22,7 @@ for a FinnOS test checkout. The directory is a temporary pre-production
 staging area (review target 2026-12-24) so testers can clone one repository.
 It is not part of the GPL application and must not receive GPL code.
 
-FinnOS stays MIT because it talks to FinnShare over separate processes and a
+FinnOS stays MIT because it talks to Handshake over separate processes and a
 user-private Unix socket. No GPL code or library is linked into FinnOS.
 
 ## Native UI and FinnUI
@@ -55,5 +55,5 @@ ship.
 ## Trademarks
 
 AirDrop and AirPlay are trademarks of Apple Inc. Quick Share is a trademark
-of Google LLC and Samsung Electronics. FinnShare is not affiliated with or
+of Google LLC and Samsung Electronics. Handshake is not affiliated with or
 endorsed by them.

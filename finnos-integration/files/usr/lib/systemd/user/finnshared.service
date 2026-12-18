@@ -3,7 +3,7 @@
 # is the separately packaged GPL-3.0-or-later application /usr/bin/finnshared.
 
 [Unit]
-Description=FinnShare - nearby sharing daemon (LocalSend, Quick Share, AirDrop)
+Description=Handshake - nearby sharing daemon (LocalSend, Quick Share, AirDrop)
 Documentation=https://github.com/Finn-Technologies/Share
 After=graphical-session.target network-online.target
 PartOf=graphical-session.target

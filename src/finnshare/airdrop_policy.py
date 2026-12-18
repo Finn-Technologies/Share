@@ -184,7 +184,7 @@ def build_diagnostics(probe: dict | None, doctor: dict | None = None) -> dict:
 def format_diagnostics(d: dict) -> str:
     """Human-readable diagnostic block (German UI/CLI wording)."""
     lines = [
-        f"FinnShare AirDrop-Diagnose (Owly {d.get('owly_version') or 'unbekannt'}, "
+        f"Handshake AirDrop-Diagnose (Owly {d.get('owly_version') or 'unbekannt'}, "
         f"gepinnt {d.get('pinned_version')})",
         f"Hardwarestatus: {d.get('hardware_status')}",
     ]

@@ -1,8 +1,8 @@
-<h1 align="center"><img src="assets/finnshare-symbolic.svg" width="72" height="72" alt="FinnShare symbol"> FinnShare</h1>
+<h1 align="center"><img src="assets/finnshare-symbolic.svg" width="72" height="72" alt="Handshake symbol"> Handshake</h1>
 
 <p align="center">File sharing and AirPlay for FinnOS</p>
 
-FinnShare lets a FinnOS computer exchange files with nearby phones, tablets
+Handshake lets a FinnOS computer exchange files with nearby phones, tablets
 and PCs, and use AirPlay for screen and audio. It uses the protocols those
 devices already support: AirDrop, Quick Share, LocalSend and AirPlay. A browser
 pairing flow and Internet P2P through Wireweave cover cases where a local
@@ -13,13 +13,13 @@ Settings, Finn Files and incoming-file windows. The same service also provides
 a CLI, a browser UI and a standalone native window for testing and other Linux
 systems.
 
-This repository is the pre-production home for FinnShare. The official FinnOS
+This repository is the pre-production home for Handshake. The official FinnOS
 release does not include it yet. The MIT integration files are staged in
 [`finnos-integration/`](finnos-integration/) so testers can clone one project
 and try the complete FinnOS setup. See
 [docs/FINNOS-TESTING.md](docs/FINNOS-TESTING.md).
 
-FinnShare is a GPL-3.0-or-later fork of
+Handshake is a GPL-3.0-or-later fork of
 [MultiDrop](https://github.com/digitaldanis/multidrop), pinned at commit
 `60119f5d32ae2c68ca755c04776e0d62b6a43489`.
 
@@ -36,7 +36,7 @@ FinnShare is a GPL-3.0-or-later fork of
 | Browser pairing | The browser asks for access with a one-time code or QR. The local user confirms before a short-lived token is issued. | Implemented |
 | Internet P2P | Wireweave handles direct WebRTC transfers and a consent-based Nostr relay fallback between different networks. | Implemented, two-device transfer not tested |
 | Native window | `finn-share-ui` provides Share and AirPlay modes, incoming offers, QR codes and relay approval. | Implemented, VM tested |
-| FinnOS integration | Adds Settings -> Network -> FinnShare, Quick Settings actions and a Finn Files action. | Implemented, VM tested |
+| FinnOS integration | Adds Settings -> Network -> Handshake, Quick Settings actions and a Finn Files action. | Implemented, VM tested |
 
 Physical tests with Apple, Android and Windows devices are still open. The
 manual procedure is in [docs/HARDWARE-TESTS.md](docs/HARDWARE-TESTS.md), and
@@ -45,67 +45,75 @@ the current results are in
 
 ## Interface
 
-The native window, the FinnOS Settings page and the Quick Settings launcher
-share one layout language: flat surfaces, one accent color, glass only for
-temporary popups, and generous spacing instead of nested boxes.
+The native window, the FinnOS Settings page, the Quick Settings launcher and
+the web interfaces share the Handshake design language: Fixel Text and Fixel
+Display, one FinnOS blue accent (`#0066DB`), pill buttons, 24 px cards and
+temporary windows, 16 px file strips and inputs, and hand gesture animations
+for each transfer stage. Light and dark themes use the same layout, and reduced
+motion replaces the hand animations with still poses.
 
 ### Share window
 
-- **Share and Stream** sit in an animated switch centered at the top of the
-  window. Stream covers AirPlay receivers, mirroring and audio output on this
-  device.
+- **Share and AirPlay** sit in an animated switch centered at the top of the
+  window. AirPlay covers receivers, mirroring and audio output on this device.
 - **Layout** keeps chosen files at the top, nearby devices in the middle and
-  the primary actions plus the browser share and web interface links anchored
-  at the bottom.
-- **Empty state** asks for files first; nearby devices appear after a file or
-  folder is chosen.
+  the primary actions plus the browser share, code entry and web interface
+  links anchored at the bottom.
+- **Empty state** asks for files first with the waving hand gesture; nearby
+  devices appear after a file or folder is chosen.
 - **File and folder picker** is a compact in-window chooser with places on the
-  left, a path bar, filter and multi-select list. It replaces the oversized
-  desktop portal dialog and supports keyboard navigation.
+  left, a path bar, filter and multi-select list. Lists scroll with a thin
+  scrollbar and support keyboard navigation.
 - **Nearby devices** use a flat 2D radar for up to six devices. Further devices
-  continue in a four-column icon grid, so 10 or more devices stay visible
-  without a separate list mode. Several devices can be selected at once.
+  continue in the icon grid, so 10 or more devices stay visible without a
+  separate list mode. Several devices can be selected at once; selected
+  devices turn blue with a check badge.
 - **Sending and sent views** are borderless stages inside the same window:
-  target icon, progress, remaining time, and background/cancel actions.
+  hand gesture, target, progress, remaining time, and background/cancel
+  actions. The gesture moves from receiving to sending through a handshake,
+  then the paper plane and OK hand take over.
 - **Popups** (pairing code, code entry, browser QR, Quick Share QR, relay
-  consent) are focused glass cards with centered content and one task each.
-- **Notifications** show incoming offers and transfer results with actions on
-  the right.
-- **Web interfaces** share the same language: bone canvas, white surfaces, one
-  accent color, a flat device radar and a two-column workspace on wider screens.
+  consent) are glass cards over the blurred window with centered content, a
+  thin scrollbar when needed, and one task each.
+- **Background transfers and incoming offers** use separate 24 px frosted
+  glass windows with backdrop blur for progress, completion notices and file
+  approval.
+- **Web interfaces** use the same hand mark, Fixel fonts, blue accent, pill
+  buttons and radius scale, a flat device radar and a column workspace on
+  narrow screens.
 
 ### FinnOS integration
 
-- **Settings -> Network -> FinnShare** starts with the device banner and the
+- **Settings -> Network -> Handshake** starts with the device banner and the
   everyday sections Sharing, Who can send files and When receiving. Protocol
   order, background receiving, relays, paired devices and diagnostics stay
   under Advanced.
 - **Quick Settings -> Share** opens a four-item launcher: Send files, Show code,
-  Enter code and Open FinnShare. AirPlay stays a separate action and appears
+  Enter code and Open Handshake. AirPlay stays a separate action and appears
   only when an AirPlay engine is installed.
-- **Finn Files -> Share with FinnShare** hands the selected files to the same
+- **Finn Files -> Share with Handshake** hands the selected files to the same
   native window.
 
 ### English screenshots (FinnOS VM)
 
-| Share window, files selected | Empty state |
+| Handshake Share window, files selected | Empty state |
 |---|---|
-| ![Share window with three files selected](docs/screenshots/share-files.png) | ![Empty share window](docs/screenshots/share-empty.png) |
+| ![Handshake Share window with three files selected](docs/screenshots/share-files.png) | ![Empty Handshake Share window](docs/screenshots/share-empty.png) |
 
 | Browser sharing with QR and access code | Pairing code entry |
 |---|---|
-| ![Browser sharing overlay](docs/screenshots/browser-share.png) | ![Pairing code entry](docs/screenshots/pairing-enter.png) |
+| ![Browser sharing sheet](docs/screenshots/browser-share.png) | ![Pairing code entry sheet](docs/screenshots/pairing-enter.png) |
 
-| Quick Settings launcher | FinnShare Settings page |
+| Quick Settings launcher | Handshake Settings page |
 |---|---|
-| ![Quick Settings Share popover](docs/screenshots/quick-settings-share.png) | ![FinnShare Settings page](docs/screenshots/settings.png) |
+| ![Quick Settings Share launcher](docs/screenshots/quick-settings-share.png) | ![Handshake Settings page](docs/screenshots/settings.png) |
 
-| Stream mode (AirPlay) |
+| AirPlay page |
 |---|
-| ![Stream mode](docs/screenshots/airplay.png) |
+| ![Handshake AirPlay page](docs/screenshots/airplay.png) |
 
 The screenshots were taken from the installed build in the FinnOS test VM.
-Wire-based pairing and device discovery need a second FinnShare peer; the
+Wire-based pairing and device discovery need a second Handshake peer; the
 interfaces are tested, but no second physical device was available for these
 captures.
 
@@ -124,15 +132,15 @@ versions are in [`packaging/engines.toml`](packaging/engines.toml).
 
 ## Using it on FinnOS
 
-After the integration is installed, users reach FinnShare from three places:
+After the integration is installed, users reach Handshake from three places:
 
-- **Settings -> Network -> FinnShare**: alias, download folder, protocol order,
+- **Settings -> Network -> Handshake**: alias, download folder, protocol order,
   visibility, AirDrop status, AirPlay receiver, paired devices, diagnostics and
   history.
 - **Quick Settings**: Share opens a launcher popover with Send files, Show
-  code, Enter code and Open FinnShare. AirPlay appears only when an AirPlay
+  code, Enter code and Open Handshake. AirPlay appears only when an AirPlay
   sender engine is available.
-- **Finn Files**: right-click selected files and choose "Share with FinnShare".
+- **Finn Files**: right-click selected files and choose "Share with Handshake".
 
 Incoming files always open an approval window first. Auto-accept is off by
 default and only available for paired devices.
@@ -269,7 +277,7 @@ VM. Hardware tests remain `NOT RUN`.
 
 ## Credits and license
 
-FinnShare is mainly a fork of
+Handshake is mainly a fork of
 [MultiDrop](https://github.com/digitaldanis/multidrop) by digitaldanis.
 [CREDITS.md](CREDITS.md) lists all upstream projects, including Owly,
 omdrop-plugin, NearDrop, LocalSend, open-quickshare, doubletake, UxPlay,
@@ -281,5 +289,5 @@ The application is GPL-3.0-or-later; see [LICENSE](LICENSE) and
 [finnos-integration/LICENSE](finnos-integration/LICENSE).
 
 AirDrop and AirPlay are trademarks of Apple Inc. Quick Share is a trademark of
-Google LLC and Samsung Electronics. FinnShare is not affiliated with or
+Google LLC and Samsung Electronics. Handshake is not affiliated with or
 endorsed by them.

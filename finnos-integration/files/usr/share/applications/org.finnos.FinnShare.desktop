@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=FinnShare
+Name=Handshake
 GenericName=Nearby sharing
 Comment=Share files with nearby devices and AirPlay
 Exec=/usr/bin/finn-share-ui --share %F

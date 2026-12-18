@@ -10,13 +10,13 @@
   #define AppVersion "0.0.0"
 #endif
 #define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
-#define FirewallRule "FinnShare (local network)"
+#define FirewallRule "Handshake (local network)"
 
 [Setup]
 AppId={{10B10BCF-89B1-4852-A0E7-0464EA70C45A}
-AppName=FinnShare
+AppName=Handshake
 AppVersion={#AppVersion}
-AppPublisher=FinnShare
+AppPublisher=Handshake
 AppPublisherURL=https://github.com/Finn-Technologies/Share
 DefaultDirName={localappdata}\Programs\FinnShare
 DisableDirPage=yes
@@ -36,9 +36,9 @@ CloseApplications=force
 RestartApplications=no
 
 [Tasks]
-Name: sendto; Description: "Show FinnShare in Explorer's ""Send to"" menu"
-Name: autostart; Description: "Start FinnShare with Windows"
-Name: firewall; Description: "Let phones on my Wi-Fi reach FinnShare (Windows asks for permission once)"
+Name: sendto; Description: "Show Handshake in Explorer's ""Send to"" menu"
+Name: autostart; Description: "Start Handshake with Windows"
+Name: firewall; Description: "Let phones on my Wi-Fi reach Handshake (Windows asks for permission once)"
 Name: desktopicon; Description: "Desktop shortcut"; Flags: unchecked
 
 [Files]
@@ -47,19 +47,20 @@ Source: "..\..\dist\FinnShare.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\build\mirror\*"; DestDir: "{app}\mirror"; Flags: ignoreversion recursesubdirs
 
 [Icons]
-Name: "{userprograms}\FinnShare"; Filename: "{app}\FinnShare.exe"
-Name: "{usersendto}\FinnShare"; Filename: "{app}\FinnShare.exe"; Tasks: sendto
-Name: "{userdesktop}\FinnShare"; Filename: "{app}\FinnShare.exe"; Tasks: desktopicon
+Name: "{userprograms}\Handshake"; Filename: "{app}\FinnShare.exe"
+Name: "{usersendto}\Handshake"; Filename: "{app}\FinnShare.exe"; Tasks: sendto
+Name: "{userdesktop}\Handshake"; Filename: "{app}\FinnShare.exe"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "FinnShare"; \
+Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "Handshake"; \
   ValueData: """{app}\FinnShare.exe"" --no-browser"; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
-Filename: "{app}\FinnShare.exe"; Description: "Start FinnShare"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\FinnShare.exe"; Description: "Start Handshake"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Also switched on later from the tray menu.
+Type: files; Name: "{usersendto}\Handshake.lnk"
 Type: files; Name: "{usersendto}\FinnShare.lnk"
 
 [Code]
@@ -68,7 +69,7 @@ var
   ResultCode: Integer;
 begin
   { ShellExec instead of [Run]: saying "No" to the admin prompt is no error,
-    FinnShare then offers it again in its window. }
+    Handshake then offers it again in its window. }
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('firewall') then
     ShellExec('runas', ExpandConstant('{app}\FinnShare.exe'), '--allow-network', '',
               SW_HIDE, ewWaitUntilTerminated, ResultCode);
@@ -79,11 +80,12 @@ var
   ResultCode: Integer;
 begin
   if CurUninstallStep = usUninstall then
-    { Added by the installer or by FinnShare itself; needs admin rights to go. }
+    { Added by the installer or by Handshake itself; needs admin rights to go. }
     ShellExec('runas', ExpandConstant('{sys}\netsh.exe'),
               'advfirewall firewall delete rule name="{#FirewallRule}"', '',
               SW_HIDE, ewWaitUntilTerminated, ResultCode);
   { The tray menu may have added it without the installer task. }
   if CurUninstallStep = usPostUninstall then
+    RegDeleteValue(HKEY_CURRENT_USER, '{#RunKey}', 'Handshake');
     RegDeleteValue(HKEY_CURRENT_USER, '{#RunKey}', 'FinnShare');
 end;

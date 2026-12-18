@@ -1,9 +1,9 @@
-"""FinnShare's own window on Windows: the web UI in Edge WebView2 (pywebview),
+"""Handshake's own window on Windows: the web UI in Edge WebView2 (pywebview),
 plus what only the desktop can do, offered to the page as
 `window.pywebview.api`: Windows integration settings, AirPlay audio, AirPlay
 screen mirroring and the one-time welcome.
 
-Closing the window keeps FinnShare running in the tray, so phones can still
+Closing the window keeps Handshake running in the tray, so phones can still
 send files; "Quit" in the tray menu ends it.
 """
 
@@ -19,7 +19,7 @@ from finnshare import winshell
 
 log = logging.getLogger(__name__)
 
-TITLE = "FinnShare"
+TITLE = "Handshake"
 
 
 class DesktopApi:
@@ -145,7 +145,7 @@ class AppWindow:
         if self.quitting:
             return True
         self.window.hide()                  # keep receiving in the background
-        log.info("window closed: hidden, FinnShare keeps running")
+        log.info("window closed: hidden, Handshake keeps running")
         if not self._hidden_once:
             self._hidden_once = True
             try:

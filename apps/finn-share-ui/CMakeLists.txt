@@ -22,12 +22,41 @@ qt_add_executable(finn-share-ui
 )
 
 set_source_files_properties(qml/ShareWindow.qml PROPERTIES QT_RESOURCE_ALIAS ShareWindow.qml)
+set_source_files_properties(qml/HandshakeGesture.qml PROPERTIES QT_RESOURCE_ALIAS HandshakeGesture.qml)
 qt_add_qml_module(finn-share-ui
     URI FinnShareUI
     VERSION 1.0
     RESOURCE_PREFIX /qt/qml
     QML_FILES
         qml/ShareWindow.qml
+        qml/HandshakeGesture.qml
+)
+
+qt_add_resources(finn-share-ui "handshake_media"
+    PREFIX "/qt/qml/FinnShareUI"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/qml"
+    FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/gestures/discover.png
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/gestures/give.png
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/gestures/shake.png
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/gestures/success.png
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/gestures/wave-0.png
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/gestures/wave-1.png
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/gestures/wave-2.png
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/gestures/wave-3.png
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/gestures/wave-4.png
+)
+
+qt_add_resources(finn-share-ui "handshake_fonts"
+    PREFIX "/handshake/fonts"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/fonts"
+    FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/fonts/FixelText-Regular.ttf
+        ${CMAKE_CURRENT_SOURCE_DIR}/fonts/FixelText-Medium.ttf
+        ${CMAKE_CURRENT_SOURCE_DIR}/fonts/FixelText-SemiBold.ttf
+        ${CMAKE_CURRENT_SOURCE_DIR}/fonts/FixelDisplay-Medium.otf
+        ${CMAKE_CURRENT_SOURCE_DIR}/fonts/FixelDisplay-SemiBold.otf
+        ${CMAKE_CURRENT_SOURCE_DIR}/fonts/OFL.txt
 )
 
 qt_add_resources(finn-share-ui "ui_assets"
@@ -35,6 +64,7 @@ qt_add_resources(finn-share-ui "ui_assets"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/icons"
     FILES
         ${CMAKE_CURRENT_SOURCE_DIR}/icons/finnshare.svg
+        ${CMAKE_CURRENT_SOURCE_DIR}/icons/handshake.svg
 )
 
 qt_add_resources(finn-share-ui "wire_assets"

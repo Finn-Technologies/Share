@@ -6,17 +6,17 @@ $ErrorActionPreference = "Stop"
 
 $app = "$env:LOCALAPPDATA\Programs\FinnShare"
 $exe = "$app\FinnShare.exe"
-$sendTo = "$env:APPDATA\Microsoft\Windows\SendTo\FinnShare.lnk"
-$startMenu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\FinnShare.lnk"
+$sendTo = "$env:APPDATA\Microsoft\Windows\SendTo\Handshake.lnk"
+$startMenu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Handshake.lnk"
 $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 
 function Check($ok, $what) {
     if (-not $ok) { throw "FAIL: $what" }
     Write-Host "ok  $what"
 }
-function RunValue { (Get-ItemProperty $runKey -ErrorAction SilentlyContinue).FinnShare }
+function RunValue { (Get-ItemProperty $runKey -ErrorAction SilentlyContinue).Handshake }
 
-if ((Test-Path $app) -or (RunValue)) { throw "FinnShare is already installed here; not touching it" }
+if ((Test-Path $app) -or (RunValue)) { throw "Handshake is already installed here; not touching it" }
 
 $p = Start-Process $Setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=sendto,autostart" -Wait -PassThru
 Check ($p.ExitCode -eq 0) "setup exit code 0"

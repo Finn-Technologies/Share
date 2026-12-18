@@ -404,4 +404,4 @@ _PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 li{{margin:.6rem 0}} a{{color:#1f6feb}} small{{color:#777}} .err{{color:#c62828}}
 input,button{{font:inherit;padding:.4rem .7rem}} .btn{{display:inline-block;padding:.5rem 1rem;
 background:#1f6feb;color:#fff;border-radius:6px;text-decoration:none}}</style></head>
-<body><h1>{title}</h1>{body}<p><small>FinnShare · LocalSend download</small></p></body></html>"""
+<body><h1>{title}</h1>{body}<p><small>Handshake · LocalSend download</small></p></body></html>"""

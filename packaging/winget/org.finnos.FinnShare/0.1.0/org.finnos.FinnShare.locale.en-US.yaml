@@ -2,10 +2,10 @@
 PackageIdentifier: digitaldanis.FinnShare
 PackageVersion: 0.2.0
 PackageLocale: en-US
-Publisher: FinnShare
+Publisher: Handshake
 PublisherUrl: https://github.com/digitaldanis
 PublisherSupportUrl: https://github.com/Finn-Technologies/Share/issues
-PackageName: FinnShare
+PackageName: Handshake
 PackageUrl: https://github.com/Finn-Technologies/Share
 License: GPL-3.0-or-later
 LicenseUrl: https://github.com/Finn-Technologies/Share/blob/main/LICENSE

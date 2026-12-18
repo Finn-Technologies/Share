@@ -1,4 +1,4 @@
-# Pinned external engines and protocol references for FinnShare.
+# Pinned external engines and protocol references for Handshake.
 # Never build from an unpinned main/master at release time.
 
 [finnshare]

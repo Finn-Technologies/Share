@@ -200,5 +200,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "$GITHUB_REF_NAME" dist/*
-          --title "FinnShare $GITHUB_REF_NAME"
+          --title "Handshake $GITHUB_REF_NAME"
           --notes-file packaging/RELEASE_NOTES.md

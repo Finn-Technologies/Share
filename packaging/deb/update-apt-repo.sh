@@ -28,13 +28,13 @@ for arch in $ARCHES; do
   gzip -9nkf "$dir/Packages"
 done
 apt-ftparchive \
-  -o APT::FTPArchive::Release::Origin=FinnShare \
-  -o APT::FTPArchive::Release::Label=FinnShare \
+  -o APT::FTPArchive::Release::Origin=Handshake \
+  -o APT::FTPArchive::Release::Label=Handshake \
   -o APT::FTPArchive::Release::Suite=stable \
   -o APT::FTPArchive::Release::Codename=stable \
   -o "APT::FTPArchive::Release::Architectures=$ARCHES" \
   -o APT::FTPArchive::Release::Components=main \
-  -o APT::FTPArchive::Release::Description="FinnShare – nearby sharing for Linux" \
+  -o APT::FTPArchive::Release::Description="Handshake – nearby sharing for Linux" \
   release dists/stable > dists/stable/Release.new
 mv dists/stable/Release.new dists/stable/Release
 gpg --batch --yes --local-user "$KEY" --armor --detach-sign -o dists/stable/Release.gpg dists/stable/Release

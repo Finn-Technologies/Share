@@ -20,7 +20,7 @@ taking 0.5.0 blindly from the issue.
 | 7 | Diagnostics (version, chipset, driver, mode, limits) | `finnshare airdrop doctor [--json]` and `finnshare doctor`; desktop menu entry "AirDrop diagnostics"; clear messages for missing hardware, permissions, firewall, channel and version | verify display on target system |
 | 8 | Transfer completion in concurrent mode | discovery and transfer are evaluated separately; concurrent is marked experimental everywhere; the UI dialog and doctor name the unresolved transfer completion; the project does not claim full support | OPEN; RTL8922AE transfer test in both directions NOT RUN |
 | 9 | Document the RTL8922AE profile | profile documented below; not generalizing to other cards | NOT RUN |
-| 10 | `FinnShare Doctor` without changes | `finnshare doctor`, `finnshare airdrop doctor`, `finnshare airplay receivers`; all read-only and do not change Wi-Fi configuration | smoke test PASS without Owly hardware |
+| 10 | `Handshake Doctor` without changes | `finnshare doctor`, `finnshare airdrop doctor`, `finnshare airplay receivers`; all read-only and do not change Wi-Fi configuration | smoke test PASS without Owly hardware |
 
 ## RTL8922AE test profile (from the issue, unverified)
 

@@ -176,7 +176,7 @@ def test_autostart_and_send_to(tmp_path, monkeypatch):
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\FinnShareTest")
 
     winshell.set_sendto(True)
-    assert winshell.sendto_link() == tmp_path / "Microsoft/Windows/SendTo/FinnShare.lnk"
+    assert winshell.sendto_link() == tmp_path / "Microsoft/Windows/SendTo/Handshake.lnk"
     assert winshell.sendto_enabled() and winshell.sendto_link().stat().st_size > 0
     winshell.set_sendto(False)
     assert not winshell.sendto_enabled()
@@ -232,7 +232,8 @@ def test_desktop_api_speakers(tmp_path):
 def test_firewall_rule_any_network_local_devices_only():
     from finnshare import winshell
     *deletes, tcp, udp = winshell.firewall_commands([53320, 53317, 53317], [5353])
-    assert [d[-1] for d in deletes] == ["name=FinnShare (local network)", "name=FinnShare"]
+    assert [d[-1] for d in deletes] == ["name=Handshake (local network)",
+                                       "name=FinnShare (local network)", "name=FinnShare"]
     for rule in (tcp, udp):
         # Most Wi-Fis count as "public" on Windows; the subnet keeps the internet out.
         assert "profile=any" in rule and "remoteip=localsubnet" in rule and "dir=in" in rule
@@ -249,7 +250,7 @@ def test_allow_network_ignores_missing_old_rules(monkeypatch):
         return subprocess.CompletedProcess(args, 1 if args[3] == "delete" else 0, "", "")
     monkeypatch.setattr(winshell, "_run", run)
     assert winshell.allow_network([53317], [5353]) == 0
-    assert [a[3] for a in ran] == ["delete", "delete", "add", "add"]
+    assert [a[3] for a in ran] == ["delete", "delete", "delete", "add", "add"]
     monkeypatch.setattr(winshell, "_run", lambda args: subprocess.CompletedProcess(args, 1))
     assert winshell.allow_network([53317], [5353]) == 1
 

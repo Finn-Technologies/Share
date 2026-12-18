@@ -1,6 +1,6 @@
-# Testing FinnShare with FinnOS before release
+# Testing Handshake with FinnOS before release
 
-This guide is for pre-production testing. It shows how to add the FinnShare
+This guide is for pre-production testing. It shows how to add the Handshake
 surface to a test checkout of FinnOS so Quick Settings, Settings, Finn Files
 and incoming offers can be checked before anything goes into an official
 FinnOS release.
@@ -18,7 +18,7 @@ The two license boundaries stay separate:
   target 2026-12-24). It is not part of the GPL application and must not
   contain GPL code.
 
-The integration talks to FinnShare only through the daemon Unix socket, the
+The integration talks to Handshake only through the daemon Unix socket, the
 `finn-share-ui` process and `systemctl --user`. No GPL code or library is
 linked into FinnOS.
 
@@ -26,9 +26,9 @@ linked into FinnOS.
 
 | Surface | Result |
 |---|---|
-| Settings | A FinnShare page that reads and writes settings through the daemon API, shows AirDrop hardware status, exports diagnostics and clears history |
-| Quick Settings | A Share button with the FinnShare symbol, plus an AirPlay button that appears only when an AirPlay sender engine is available |
-| Finn Files | A "Share with FinnShare" context action that passes the selected files to `finn-share-ui --share` |
+| Settings | A Handshake page that reads and writes settings through the daemon API, shows AirDrop hardware status, exports diagnostics and clears history |
+| Quick Settings | A Share button with the Handshake symbol, plus an AirPlay button that appears only when an AirPlay sender engine is available |
+| Finn Files | A "Share with Handshake" context action that passes the selected files to `finn-share-ui --share` |
 | Incoming offers | `finnshared` starts `finn-share-ui --offer <id>` as a separate process |
 | Session setup | Hidden `NoDisplay=true` desktop entry, icons and a hardened `finnshared` systemd user unit |
 
@@ -41,7 +41,7 @@ You need:
   `main`, for the test build.
 - The MIT integration files in `finnos-integration/` from this repository,
   including the patch for a FinnOS test checkout.
-- The external FinnShare engines you want to test (Owly for AirDrop,
+- The external Handshake engines you want to test (Owly for AirDrop,
   doubletake for AirPlay send, UxPlay or Shairport Sync for AirPlay receive).
   None of these are required to test the Settings, Quick Settings or Files
   integration.
@@ -95,7 +95,7 @@ The patch is based on FinnOS commit `4862b78d`. If `finnos-test` already has
 newer commits, rebase the test branch or apply the changes on a fresh branch
 from that base. The patch changes these FinnOS source files:
 
-- `apps/settings/ui/FinnSharePage.qml`, `apps/settings/ui/SettingsApp.qml`
+- `apps/settings/ui/HandshakePage.qml`, `apps/settings/ui/SettingsApp.qml`
   and `apps/settings/settings_controller.{hpp,cpp}`
 - `apps/files/ui/FilesApp.qml` and
   `apps/files/files_controller.{hpp,cpp}`
@@ -156,7 +156,7 @@ the updated QML.
 
 Quick Settings:
 
-- Open the Quick Settings popover. The Share button must show the FinnShare
+- Open the Quick Settings popover. The Share button must show the Handshake
   symbol and start `finn-share-ui --share`.
 - The AirPlay button must stay hidden when no AirPlay sender engine is
   installed and appear when one is available. It starts
@@ -164,7 +164,7 @@ Quick Settings:
 
 Settings:
 
-- Open Settings -> Network -> FinnShare.
+- Open Settings -> Network -> Handshake.
 - Change the alias or a toggle and save. The change must be written through
   the daemon API and only the affected backends should restart.
 - Export the diagnostics report. It must appear as
@@ -176,7 +176,7 @@ Settings:
 Finn Files:
 
 - Select one or more files, open the context menu and click
-  "Share with FinnShare".
+  "Share with Handshake".
 - A running `finn-share-ui` process should receive the file list, or a new
   process should start with `--share <paths>`.
 

@@ -1,11 +1,11 @@
-# FinnShare FinnOS integration (MIT)
+# Handshake FinnOS integration (MIT)
 
 This directory contains the MIT-licensed integration files for a FinnOS test
 checkout. It is staged temporarily in the Share repository for pre-production
 testing, with a review target of 2026-12-24. It is not part of the official
 FinnOS release yet.
 
-The GPL-3.0-or-later FinnShare application lives in the parent repository.
+The GPL-3.0-or-later Handshake application lives in the parent repository.
 These files stay MIT and contain no GPL code. They cover:
 
 - `patches/finnshare-finnos-4862b78d.patch`: source changes for a FinnOS test

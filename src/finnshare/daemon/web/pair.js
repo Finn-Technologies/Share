@@ -29,7 +29,7 @@ function restoredToken() {
 }
 
 async function bridgeFetch(path, opts = {}) {
-  opts.headers = { ...(opts.headers || {}), "X-FinnShare-Bridge": bridgeToken };
+  opts.headers = { ...(opts.headers || {}), "X-Handshake-Bridge": bridgeToken };
   const r = await fetch(path, opts);
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
@@ -153,7 +153,7 @@ $("#send-form").addEventListener("submit", async (ev) => {
       }
       setText("#send-status", `Sending to ${info.to}…`);
     }
-    setText("#send-status", "Transfer is still running; check FinnShare on the computer.");
+    setText("#send-status", "Transfer is still running; check Handshake on the computer.");
   } catch (e) {
     setText("#send-status", `Error: ${e.message}`);
   } finally {

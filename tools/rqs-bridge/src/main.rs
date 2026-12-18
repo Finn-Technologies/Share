@@ -31,7 +31,7 @@ fn emit(v: Value) {
 }
 
 fn parse_args() -> (String, u32, PathBuf, bool, bool) {
-    let mut name = "FinnShare".to_string();
+    let mut name = "Handshake".to_string();
     let mut port: u32 = 0;
     let mut dir = PathBuf::from(".");
     let mut visible = true;
@@ -43,7 +43,7 @@ fn parse_args() -> (String, u32, PathBuf, bool, bool) {
     }
     while let Some(a) = args.next() {
         match a.as_str() {
-            "--name" => name = args.next().unwrap_or_else(|| "FinnShare".into()),
+            "--name" => name = args.next().unwrap_or_else(|| "Handshake".into()),
             "--port" => port = args.next().and_then(|v| v.parse().ok()).unwrap_or(0),
             "--dir" => dir = PathBuf::from(args.next().unwrap_or_else(|| ".".into())),
             "--no-ble" => {
@@ -120,7 +120,7 @@ async fn handle_command(
         }
         "send" => {
             let id = cmd["id"].as_str().unwrap_or("job").to_string();
-            let name = cmd["name"].as_str().unwrap_or("FinnShare").to_string();
+            let name = cmd["name"].as_str().unwrap_or("Handshake").to_string();
             let address = cmd["address"].as_str().unwrap_or("").to_string();
             let port = cmd["port"].as_u64().unwrap_or(53318);
             let ble = cmd["ble"].as_bool().unwrap_or(false);

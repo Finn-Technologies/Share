@@ -2,22 +2,46 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Effects
+import QtQuick.Shapes
 import FinnUI 1.0
 
 FinnApplicationWindow {
     id: win
 
     width: (FinnLaunchWidth > 0 ? FinnLaunchWidth : 720)
-    height: (FinnLaunchHeight > 0 ? FinnLaunchHeight : 660)
-    minimumWidth: 480
-    minimumHeight: 520
-    appTitle: "FinnShare"
-    pageTitle: Ctrl.mode === "airplay" ? tr("Streamen", "Stream") : tr("Teilen", "Share")
+    height: (FinnLaunchHeight > 0 ? FinnLaunchHeight : 640)
+    minimumWidth: 440
+    minimumHeight: 480
+    appTitle: "Handshake"
+    pageTitle: Ctrl.mode === "airplay" ? "AirPlay" : "Handshake"
+    fullBleedContent: true
+    windowContentColor: FinnTheme.tile
     navItems: []
     showSidebarSearch: false
 
     readonly property bool english: (Qt.locale().name || "").toLowerCase().indexOf("en") === 0
     function tr(de, en) { return english ? en : de }
+
+    FontLoader { id: fixelTextRegular; source: "qrc:/handshake/fonts/FixelText-Regular.ttf" }
+    FontLoader { id: fixelTextMedium; source: "qrc:/handshake/fonts/FixelText-Medium.ttf" }
+    FontLoader { id: fixelTextSemiBold; source: "qrc:/handshake/fonts/FixelText-SemiBold.ttf" }
+    FontLoader { id: fixelDisplayMedium; source: "qrc:/handshake/fonts/FixelDisplay-Medium.otf" }
+    FontLoader { id: fixelDisplaySemiBold; source: "qrc:/handshake/fonts/FixelDisplay-SemiBold.otf" }
+    readonly property string textFont: fixelTextRegular.status === FontLoader.Ready ? fixelTextRegular.name : FinnTheme.fontFamily
+    readonly property string displayFont: fixelDisplayMedium.status === FontLoader.Ready ? fixelDisplayMedium.name : FinnTheme.fontFamily
+    readonly property bool reducedMotion: FinnTheme.reducedMotion
+    readonly property bool compactWidth: win.width < 466
+    readonly property bool compactHeight: win.height < 600
+    readonly property bool tinyHeight: win.height < 570
+    readonly property real pickerSide: win.compactWidth ? 15 : 24
+    readonly property int pickerTop: (win.compactWidth && win.tinyHeight) ? 2 : 6
+    readonly property int pickerSpacing: (win.compactWidth && win.tinyHeight) ? 4 : ((win.compactWidth || win.compactHeight) ? 8 : 13)
+    readonly property int fileHeadHeight: (win.compactWidth && win.tinyHeight) ? 52 : ((win.compactWidth || win.compactHeight) ? 54 : 66)
+    readonly property real orbitPeerOffset: (win.compactWidth || win.compactHeight)
+        ? ((win.compactWidth && win.tinyHeight) ? 21 : 24) : 26
+    readonly property real sheetPadX: win.compactWidth ? 13 : 25
+    readonly property int sheetPadTop: win.compactWidth ? 31 : 32
+    readonly property int sheetPadBottom: win.compactWidth ? 20 : 25
 
     property string deviceFilter: ""
     property string pairingMode: "choose"
@@ -46,11 +70,27 @@ FinnApplicationWindow {
     property var pickerEntries: []
     property var pickerSelection: ({})
     property var pickerPlaces: []
+    property bool discovering: false
+    property bool manyMode: false
+    property bool searchOpen: false
+    property string copiedValue: ""
+    property string lastMode: "share"
+    property real pageShift: 0
+    property bool sendPending: false
+    property bool browserStarting: false
 
     readonly property bool browserPopupVisible: win.browserOpen &&
         !!Ctrl.browserShare && String(Ctrl.browserShare.url || "").length > 0
     readonly property bool anyPopupVisible: Ctrl.relayPromptVisible || win.pairingOpen ||
         win.browserPopupVisible || Ctrl.qrSendActive || win.pickerOpen
+    readonly property color sheetFill: FinnTheme.dark
+        ? FinnTheme.withAlpha(FinnTheme.tile, 0.96)
+        : FinnTheme.withAlpha("#FFFFFF", 0.96)
+    readonly property color glassFill: FinnTheme.withAlpha(FinnTheme.dark ? "#111622" : "#FFFFFF",
+        FinnTheme.dark ? 0.78 : 0.84)
+    readonly property color sheetBorder: FinnTheme.dark
+        ? FinnTheme.withAlpha("#FFFFFF", 0.14)
+        : FinnTheme.withAlpha("#0F141A", 0.08)
     readonly property color popupFill: FinnTheme.dark
         ? FinnTheme.withAlpha("#171B24", 0.96)
         : FinnTheme.withAlpha("#FFFFFF", 0.97)
@@ -58,7 +98,49 @@ FinnApplicationWindow {
     Timer {
         id: noticeTimer
         interval: 5200
-        onTriggered: win.noticeVisible = false
+        onTriggered: {
+            win.noticeVisible = false
+            win.quitIfBackgroundFinished()
+        }
+    }
+    Timer {
+        id: discoverTimer
+        interval: 1410
+        onTriggered: win.discovering = false
+    }
+    Timer {
+        id: copiedTimer
+        interval: 1800
+        onTriggered: win.copiedValue = ""
+    }
+    Timer {
+        id: sendPendingTimer
+        interval: 6000
+        onTriggered: {
+            if (win.sendPending && !Ctrl.activeTransfers && win.sharePhase === "sending") {
+                win.sendPending = false
+                win.sharePhase = "compose"
+            }
+        }
+    }
+    ParallelAnimation {
+        id: pageSwitchAnim
+        NumberAnimation {
+            target: pageArea
+            property: "opacity"
+            from: 0.55
+            to: 1
+            duration: 160
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: win
+            property: "pageShift"
+            from: 4
+            to: 0
+            duration: 160
+            easing.type: Easing.OutCubic
+        }
     }
 
     function fileCountLabel(n) {
@@ -78,14 +160,35 @@ FinnApplicationWindow {
         const list = Ctrl.devices || []
         const q = deviceFilter.trim().toLowerCase()
         if (!q.length) return list
-        return list.filter(d => String(d.name || "").toLowerCase().indexOf(q) >= 0)
+        return list.filter(d => {
+            const badges = (d.badges || []).join(" ")
+            const hay = (String(d.name || "") + " " + deviceKind(d) + " " + badges).toLowerCase()
+            return hay.indexOf(q) >= 0
+        })
+    }
+
+    function visibleOrbitDevices() {
+        return filteredDevices().slice(0, 6)
+    }
+
+    function extraSelectedNames() {
+        const first = visibleOrbitDevices()
+        const names = []
+        for (let i = 0; i < win.selectedDeviceKeys.length; ++i) {
+            const key = win.selectedDeviceKeys[i]
+            let visible = false
+            for (let k = 0; k < first.length; ++k)
+                if (first[k].key === key) visible = true
+            if (visible) continue
+            const all = filteredDevices()
+            for (let k = 0; k < all.length; ++k)
+                if (all[k].key === key) names.push(all[k].name || tr("Gerät", "device"))
+        }
+        return names
     }
 
     function browserQrSource() {
-        const svg = (Ctrl.browserShare && Ctrl.browserShare.svg) ? String(Ctrl.browserShare.svg) : ""
-        if (svg.length === 0) return ""
-        try { return "data:image/svg+xml;base64," + Qt.btoa(svg) }
-        catch (e) { return "" }
+        return (Ctrl.browserShare && Ctrl.browserShare.qrSource) ? String(Ctrl.browserShare.qrSource) : ""
     }
 
     function jobProgress(job) {
@@ -116,14 +219,18 @@ FinnApplicationWindow {
                     win.noticeTitle = tr("An " + target + " gesendet", "Sent to " + target)
                     win.noticeBody = (j.items || []).join(", ").slice(0, 52)
                     win.noticeTone = "success"
-                    win.noticeVisible = true
-                    noticeTimer.restart()
+                    if (!win.visible) {
+                        win.noticeVisible = true
+                        noticeTimer.restart()
+                    }
                 } else if (j.state === "failed" && prev !== undefined) {
                     win.noticeTitle = tr("Übertragung fehlgeschlagen", "Transfer failed")
                     win.noticeBody = j.error || (j.to || "")
                     win.noticeTone = "danger"
-                    win.noticeVisible = true
-                    noticeTimer.restart()
+                    if (!win.visible) {
+                        win.noticeVisible = true
+                        noticeTimer.restart()
+                    }
                 }
                 map[j.id] = j.state
             }
@@ -132,21 +239,28 @@ FinnApplicationWindow {
         }
         jobStates = map
         if (win.sharePhase === "sending" && !Ctrl.activeTransfers) {
-            if (list.length > 0 && (finished || failed)) win.sharePhase = failed && !finished ? "compose" : "sent"
-            else if (list.length === 0) win.sharePhase = "compose"
+            if (list.length > 0) {
+                win.sendPending = false
+                sendPendingTimer.stop()
+                if (finished || failed) win.sharePhase = failed && !finished ? "compose" : "sent"
+            } else if (!win.sendPending) {
+                win.sharePhase = "compose"
+            }
         }
     }
 
     function deviceIcon(device) {
+        const name = String(device && device.name || "").toLowerCase()
+        if (name.indexOf("iphone") >= 0) return "smartphone"
+        if (name.indexOf("ipad") >= 0 || name.indexOf("tab") >= 0) return "tablet"
         const text = ((device && device.badges) ? device.badges.join(" ") : "").toLowerCase()
         if (text.indexOf("quick") >= 0 || text.indexOf("android") >= 0) return "smartphone"
-        if (text.indexOf("airdrop") >= 0 || text.indexOf("apple") >= 0 || text.indexOf("mac") >= 0) return "laptop"
-        if (text.indexOf("windows") >= 0 || text.indexOf("desktop") >= 0) return "monitor"
+        if (text.indexOf("airdrop") >= 0 || text.indexOf("apple") >= 0 || text.indexOf("mac") >= 0) return "desktop"
+        if (text.indexOf("windows") >= 0 || text.indexOf("desktop") >= 0) return "desktop"
         if (text.indexOf("airplay") >= 0 || text.indexOf("tv") >= 0) return "tv"
         if (text.indexOf("localsend") >= 0) return "tablet"
-        const name = String(device && device.name || "").toLowerCase()
-        if (name.indexOf("mac") >= 0 || name.indexOf("book") >= 0) return "laptop"
-        if (name.indexOf("pc") >= 0 || name.indexOf("windows") >= 0) return "monitor"
+        if (name.indexOf("mac") >= 0 || name.indexOf("book") >= 0) return "desktop"
+        if (name.indexOf("pc") >= 0 || name.indexOf("windows") >= 0) return "desktop"
         if (name.indexOf("ipad") >= 0 || name.indexOf("tab") >= 0) return "tablet"
         if (name.indexOf("tv") >= 0) return "tv"
         return "smartphone"
@@ -165,6 +279,13 @@ FinnApplicationWindow {
         if (badges.indexOf("airdrop") >= 0) return "Apple"
         if (badges.indexOf("localsend") >= 0) return "LocalSend"
         return tr("In der Nähe", "Nearby")
+    }
+
+    function devicePaired(device) {
+        if (!device) return false
+        if (device.paired === true) return true
+        const text = ((device.badges || []).join(" ") + " " + String(device.badge || "")).toLowerCase()
+        return text.indexOf("pair") >= 0 || text.indexOf("gekoppelt") >= 0
     }
 
     function isDeviceSelected(key) { return selectedDeviceKeys.indexOf(key) >= 0 }
@@ -206,11 +327,19 @@ FinnApplicationWindow {
                 if (list[k].key === keys[i]) names.push(list[k].name || tr("Gerät", "device"))
         win.sendTargets = names.join(" · ")
         win.sendSummary = fileCountLabel((Ctrl.selectedFiles || []).length) + " · " + formatBytes(Ctrl.selectedBytes)
+        win.sendPending = true
+        sendPendingTimer.restart()
         win.sharePhase = "sending"
         for (let i = 0; i < keys.length; ++i) {
             Ctrl.selectDevice(keys[i])
             Ctrl.requestSend(keys[i])
         }
+    }
+
+    function refreshDiscovery() {
+        win.discovering = true
+        discoverTimer.restart()
+        Ctrl.refreshDevices(true)
     }
 
     function selectedOfferIds(offer) {
@@ -241,6 +370,16 @@ FinnApplicationWindow {
         return out
     }
 
+    function copyText(value) {
+        const s = String(value || "")
+        if (s.length === 0) return
+        clipboardHelper.text = s
+        clipboardHelper.selectAll()
+        clipboardHelper.copy()
+        win.copiedValue = s
+        copiedTimer.restart()
+    }
+
     function pairingStatusText(text) {
         const s = String(text || "")
         if (!s.length) return ""
@@ -255,6 +394,13 @@ FinnApplicationWindow {
             .replace("Kopplung abgelehnt.", "Pairing declined.")
             .replace("Der Code ist abgelaufen. Erzeugen Sie einen neuen.", "The code expired. Generate a new one.")
             .replace("Verbindung zum anderen Gerät verloren.", "Connection to the other device lost.")
+            .replace("Geräte sind gekoppelt.", "Devices are paired.")
+            .replace(/^Gekoppelt mit (.+)\. Geräte bleiben in Ihrer Zone\.$/, "Paired with $1. Devices stay in your zone.")
+    }
+
+    function pairingLinked() {
+        const text = String(Ctrl.pairingStatus || "")
+        return text.indexOf("Gekoppelt") === 0 || text === "Geräte sind gekoppelt." || text.indexOf(" sind gekoppelt") >= 0
     }
 
     function localizedMessage(text) {
@@ -310,9 +456,7 @@ FinnApplicationWindow {
         if (id === "desktop") return "desktop"
         if (id === "downloads") return "download"
         if (id === "pictures") return "image"
-        if (id === "music") return "file-text"
-        if (id === "videos") return "file-text"
-        if (id === "root") return "monitor"
+        if (id === "root") return "hard-drive"
         return "folder"
     }
     function loadPickerFolder(path) {
@@ -390,12 +534,13 @@ FinnApplicationWindow {
     }
     function openPairingChoose() {
         win.pairingOpen = true
-        win.pairingMode = "choose"
+        win.pairingMode = "show"
+        Ctrl.startWirePairing()
     }
     function closePopups() {
         if (win.pickerOpen) { win.closePicker(); return }
         if (Ctrl.qrSendActive) { Ctrl.cancelQuickShareQr(); return }
-        if (win.browserOpen) { win.browserOpen = false; return }
+        if (win.browserOpen) { win.browserOpen = false; win.browserStarting = false; return }
         if (win.pairingOpen) {
             win.closePairing()
             if (Ctrl.pairingActive) Ctrl.cancelWirePairing()
@@ -423,6 +568,12 @@ FinnApplicationWindow {
         if (Ctrl.offerOnly && Ctrl.offersLoaded && Ctrl.offers.length === 0) Qt.quit()
     }
 
+    function quitIfBackgroundFinished() {
+        if (win.visible || win.noticeVisible) return
+        if (Ctrl.activeTransfers || Ctrl.offers.length > 0) return
+        if (Ctrl.backgroundNotice) Qt.quit()
+    }
+
     Component.onCompleted: {
         if (Ctrl.offerOnly) win.visible = false
         if (Ctrl.startAction === "pair-show") win.openPairingShow()
@@ -431,8 +582,17 @@ FinnApplicationWindow {
 
     Connections {
         target: Ctrl
-        function onToast(message, severity) { if (message.length > 0) win.showToast(win.localizedMessage(message), severity || "info") }
-        function onCloseAfterBackgroundWork() { if (!win.visible) Qt.quit() }
+        function onToast(message, severity) {
+            if (message.length === 0) return
+            const tone = severity || "info"
+            if (win.anyPopupVisible) return
+            if (win.visible && (win.sharePhase === "sending" || win.sharePhase === "sent") &&
+                tone !== "error" && tone !== "warning") return
+            win.showToast(win.localizedMessage(message), tone)
+        }
+        function onCloseAfterBackgroundWork() {
+            if (!win.visible && !win.noticeVisible) Qt.quit()
+        }
         function onActivationRequested(mode, paths) {
             if (!Ctrl.offerOnly) { win.visible = true; win.requestActivate() }
             if (mode === "pair-show") win.openPairingShow()
@@ -442,11 +602,21 @@ FinnApplicationWindow {
         function onChanged() {
             win.maybeQuitOfferOnly()
             win.scanJobs()
+            if (Ctrl.mode !== win.lastMode) {
+                win.lastMode = Ctrl.mode
+                if (!win.reducedMotion) pageSwitchAnim.restart()
+            }
             if (Ctrl.pairingActive && !win.pairingOpen) {
                 win.pairingOpen = true
                 win.pairingMode = Ctrl.pairingRole === "joiner" ? "enter" : "show"
             }
-            if ((Ctrl.browserShare && Ctrl.browserShare.url || "").length > 0) win.browserOpen = true
+            const browserUrl = (Ctrl.browserShare && Ctrl.browserShare.url) ? String(Ctrl.browserShare.url) : ""
+            if (browserUrl.length > 0 && win.browserStarting) {
+                win.browserOpen = true
+                win.browserStarting = false
+            } else if (browserUrl.length === 0) {
+                win.browserStarting = false
+            }
             const keys = []
             const list = Ctrl.devices || []
             for (let i = 0; i < win.selectedDeviceKeys.length; ++i) {
@@ -464,57 +634,236 @@ FinnApplicationWindow {
         onActivated: win.closePopups()
     }
 
-    headerActions: [
+    component MediaRow: Item {
+        id: mediaRow
+        property string iconName: "tv"
+        property string title: ""
+        property string subtitle: ""
+        property string actionText: ""
+        property bool actionEnabled: true
+        property bool actionPrimary: false
+        property bool showDivider: false
+        signal actionClicked()
+        width: parent ? parent.width : 360
+        height: 64
+        Rectangle {
+            visible: mediaRow.showDivider
+            anchors.top: parent.top
+            width: parent.width
+            height: 1
+            color: FinnTheme.hair
+        }
         Row {
-            spacing: 8
-            anchors.verticalCenter: parent.verticalCenter
-
+            anchors.fill: parent
+            spacing: 14
             FinnSquircle {
-                width: 28
-                height: 28
-                radius: 8
+                width: 42
+                height: 42
+                radius: 13
                 anchors.verticalCenter: parent.verticalCenter
-                color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.20 : 0.10)
+                color: FinnTheme.surfaceInput
                 borderWidth: 0
-                Image {
+                specularRim: false
+                FinnIcon {
                     anchors.centerIn: parent
-                    width: 18
-                    height: 18
-                    sourceSize.width: 36
-                    sourceSize.height: 36
-                    source: "qrc:/icons/finnshare.svg"
-                    fillMode: Image.PreserveAspectFit
+                    name: mediaRow.iconName
+                    size: 20
+                    tint: FinnTheme.ink
                 }
             }
-
-            FinnIconButton {
-                iconName: "settings-03"
-                buttonSize: 30
-                iconSize: 17
+            Column {
+                width: Math.max(0, parent.width - 42 - 14 - actionButton.width - 14)
                 anchors.verticalCenter: parent.verticalCenter
-                tooltipText: win.tr("FinnOS-Einstellungen öffnen", "Open FinnOS Settings")
-                onClicked: Ctrl.openSettings()
+                spacing: 2
+                Text {
+                    width: parent.width
+                    text: mediaRow.title
+                    color: FinnTheme.ink
+                    font.family: win.textFont
+                    font.pixelSize: 14
+                    font.weight: Font.Medium
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: parent.width
+                    text: mediaRow.subtitle
+                    color: FinnTheme.dim
+                    font.family: win.textFont
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                }
+            }
+            FinnButton {
+                id: actionButton
+                visible: mediaRow.actionText.length > 0
+                text: mediaRow.actionText
+                variant: mediaRow.actionPrimary ? "primary" : "secondary"
+                enabled: mediaRow.actionEnabled
+                height: 34
+                implicitHeight: 34
+                radius: 17
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: mediaRow.actionClicked()
             }
         }
-    ]
+    }
 
-    component QrTile: FinnSquircle {
+    component HandIcon: Item {
+        id: handRoot
+        property int size: 24
+        property color tint: FinnTheme.ink
+        width: size
+        height: size
+        Image {
+            anchors.fill: parent
+            source: "qrc:/icons/handshake.svg"
+            sourceSize.width: Math.max(24, Math.round(handRoot.size * 2))
+            sourceSize.height: Math.max(24, Math.round(handRoot.size * 2))
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                autoPaddingEnabled: false
+                colorization: 1.0
+                colorizationColor: handRoot.tint
+                brightness: 1.0
+            }
+        }
+    }
+
+    component TextLink: Item {
+        id: linkRoot
+        property string label: ""
+        property string iconName: ""
+        property int iconSize: 15
+        property bool trailingArrow: false
+        property bool compact: false
+        property bool accentTone: false
+        signal clicked()
+        readonly property color tone: hover.hovered ? FinnTheme.ink : (accentTone ? FinnTheme.accent : FinnTheme.dim)
+        width: linkRow.implicitWidth
+        height: compact ? 22 : 30
+
+        Row {
+            id: linkRow
+            anchors.centerIn: parent
+            spacing: compact ? 5 : 6
+            FinnIcon {
+                visible: linkRoot.iconName.length > 0
+                name: linkRoot.iconName
+                size: linkRoot.iconSize
+                tint: linkRoot.tone
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Text {
+                text: linkRoot.label
+                color: linkRoot.tone
+                font.family: win.textFont
+                font.pixelSize: linkRoot.compact ? 12 : 13
+                font.weight: Font.Medium
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            FinnIcon {
+                visible: linkRoot.trailingArrow
+                name: "arrow-right"
+                size: 12
+                tint: linkRoot.tone
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        MouseArea {
+            id: hover
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: linkRoot.clicked()
+        }
+    }
+
+    component SheetScroll: Flickable {
+        id: scroll
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: contentHeight > height
+        contentWidth: width
+        ScrollBar.vertical: ScrollBar {
+            id: bar
+            policy: ScrollBar.AsNeeded
+            visible: scroll.contentHeight > scroll.height + 1
+            width: 6
+            opacity: 1
+            contentItem: Rectangle {
+                implicitWidth: 6
+                implicitHeight: 6
+                radius: 3
+                color: FinnTheme.withAlpha(FinnTheme.ink, 0.42)
+            }
+            background: Item {}
+        }
+    }
+
+    component SheetCard: FinnGlassPanel {
+        id: card
+        property bool shown: false
+        visible: shown
+        opacity: shown ? 1 : 0
+        scale: shown ? 1 : 0.95
+        radius: 24
+        fillColor: win.sheetFill
+        borderColor: win.sheetBorder
+        borderWidth: 1
+        outerShadow: true
+        backdropBlur: false
+        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            enabled: !win.reducedMotion
+            NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 1.12 }
+        }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+    }
+
+    component SheetTitle: Text {
+        width: parent ? parent.width : 0
+        horizontalAlignment: Text.AlignHCenter
+        color: FinnTheme.ink
+        font.family: win.displayFont
+        font.pixelSize: 22
+        font.weight: Font.DemiBold
+        font.letterSpacing: -0.7
+        wrapMode: Text.Wrap
+    }
+
+    component SheetNote: Text {
+        width: parent ? parent.width : 0
+        horizontalAlignment: Text.AlignHCenter
+        color: FinnTheme.dim
+        font.family: win.textFont
+        font.pixelSize: 13
+        lineHeight: 1.35
+        wrapMode: Text.Wrap
+    }
+
+    component SheetClose: FinnIconButton {
+        iconName: "x"
+        buttonSize: 32
+        iconSize: 15
+        radius: 16
+        tooltipText: win.tr("Dialog schließen", "Close dialog")
+    }
+
+    component QrTile: Rectangle {
         id: qrRoot
         property string source: ""
         property real qrSize: 158
-        width: qrSize + 28
-        height: width
-        radius: 20
+        width: qrSize
+        height: qrSize
+        radius: 12
         color: "#FFFFFF"
-        borderColor: FinnTheme.dark ? "#3A4354" : "#DDE3EC"
-        borderWidth: 1
-        specularRim: false
         Image {
-            anchors.centerIn: parent
-            width: qrRoot.qrSize
-            height: qrRoot.qrSize
-            sourceSize.width: qrRoot.qrSize * 2
-            sourceSize.height: qrRoot.qrSize * 2
+            anchors.fill: parent
+            anchors.margins: 8
+            sourceSize.width: Math.max(16, (qrRoot.qrSize - 16) * 2)
+            sourceSize.height: Math.max(16, (qrRoot.qrSize - 16) * 2)
             source: qrRoot.source
             fillMode: Image.PreserveAspectFit
             smooth: true
@@ -522,45 +871,35 @@ FinnApplicationWindow {
         }
     }
 
-    component ModalHeader: Item {
-        id: modalHeader
-        property string heading: ""
-        signal closed()
-        width: parent ? parent.width : 360
-        height: 30
-        Text {
-            anchors.centerIn: parent
-            width: Math.min(implicitWidth, parent.width - 72)
-            horizontalAlignment: Text.AlignHCenter
-            text: modalHeader.heading
-            color: FinnTheme.ink
-            font.family: FinnTheme.fontFamily
-            font.pixelSize: 16
-            font.weight: Font.DemiBold
-            elide: Text.ElideRight
-        }
-        FinnIconButton {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            iconName: "x"
-            buttonSize: 28
-            iconSize: 14
-            tooltipText: win.tr("Schließen", "Close")
-            onClicked: modalHeader.closed()
+    component EllipseRing: Shape {
+        id: ring
+        property color strokeColor: FinnTheme.hair
+        property real strokeOpacity: 0.76
+        ShapePath {
+            strokeColor: FinnTheme.withAlpha(ring.strokeColor, ring.strokeOpacity)
+            strokeWidth: 1
+            fillColor: "transparent"
+            PathAngleArc {
+                centerX: ring.width / 2
+                centerY: ring.height / 2
+                radiusX: Math.max(0, ring.width / 2 - 0.5)
+                radiusY: Math.max(0, ring.height / 2 - 0.5)
+                startAngle: 0
+                sweepAngle: 360
+            }
         }
     }
 
     component ModeSwitch: Item {
         id: modeSwitch
         readonly property bool streaming: Ctrl.mode === "airplay"
-        readonly property real shareWidth: shareLabel.implicitWidth + 26
-        readonly property real streamWidth: streamLabel.implicitWidth + 26
-        width: shareWidth + streamWidth + 6
-        height: 32
+        readonly property real halfWidth: (width - 6) / 2
+        width: 210
+        height: 37
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: modeSwitch.streaming
-            ? win.tr("Modus Streamen", "Stream mode")
+            ? win.tr("Modus AirPlay", "AirPlay mode")
             : win.tr("Modus Teilen", "Share mode")
         Keys.onSpacePressed: Ctrl.mode = modeSwitch.streaming ? "share" : "airplay"
         Keys.onReturnPressed: Ctrl.mode = modeSwitch.streaming ? "share" : "airplay"
@@ -568,145 +907,247 @@ FinnApplicationWindow {
 
         Rectangle {
             anchors.fill: parent
-            radius: 10
+            radius: height / 2
             color: FinnTheme.surfaceInput
             border.color: FinnTheme.hair
             border.width: 1
         }
         Rectangle {
             id: modeThumb
-            y: 2
-            height: 28
-            radius: 8
-            color: FinnTheme.accent
-            width: modeSwitch.streaming ? modeSwitch.streamWidth : modeSwitch.shareWidth
-            x: modeSwitch.streaming ? 2 + modeSwitch.shareWidth + 2 : 2
-            Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+            y: 3
+            height: 31
+            width: modeSwitch.halfWidth
+            radius: 15.5
+            color: FinnTheme.tile
+            border.color: FinnTheme.hair
+            border.width: 1
+            x: modeSwitch.streaming ? 3 + modeSwitch.halfWidth : 3
+            Behavior on x {
+                enabled: !win.reducedMotion
+                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            }
         }
-        Text {
-            id: shareLabel
-            x: 2 + (modeSwitch.shareWidth - implicitWidth) / 2
-            anchors.verticalCenter: parent.verticalCenter
-            text: win.tr("Teilen", "Share")
-            color: modeSwitch.streaming ? FinnTheme.ink : FinnTheme.fill
-            font.family: FinnTheme.fontFamily
-            font.pixelSize: 13
-            font.weight: Font.Medium
-            Behavior on color { ColorAnimation { duration: 150 } }
-        }
-        Text {
-            id: streamLabel
-            x: 2 + modeSwitch.shareWidth + 2 + (modeSwitch.streamWidth - implicitWidth) / 2
-            anchors.verticalCenter: parent.verticalCenter
-            text: win.tr("Streamen", "Stream")
-            color: modeSwitch.streaming ? FinnTheme.fill : FinnTheme.ink
-            font.family: FinnTheme.fontFamily
-            font.pixelSize: 13
-            font.weight: Font.Medium
-            Behavior on color { ColorAnimation { duration: 150 } }
+        Row {
+            anchors.fill: parent
+            anchors.margins: 3
+            spacing: 0
+            Item {
+                width: modeSwitch.halfWidth
+                height: 31
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    FinnIcon {
+                        name: "file-text"
+                        size: 15
+                        tint: modeSwitch.streaming ? FinnTheme.dim : FinnTheme.ink
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: win.tr("Teilen", "Share")
+                        color: modeSwitch.streaming ? FinnTheme.dim : FinnTheme.ink
+                        font.family: win.textFont
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Ctrl.mode = "share"
+                }
+            }
+            Item {
+                width: modeSwitch.halfWidth
+                height: 31
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    FinnIcon {
+                        name: "tv"
+                        size: 15
+                        tint: modeSwitch.streaming ? FinnTheme.ink : FinnTheme.dim
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: "AirPlay"
+                        color: modeSwitch.streaming ? FinnTheme.ink : FinnTheme.dim
+                        font.family: win.textFont
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Ctrl.mode = "airplay"
+                }
+            }
         }
         Rectangle {
             visible: modeSwitch.activeFocus
             anchors.fill: parent
             anchors.margins: -3
-            radius: 13
+            radius: height / 2 + 3
             color: "transparent"
             border.color: FinnTheme.accent
             border.width: 2
         }
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: function(mouse) {
-                if (mouse.x < 2 + modeSwitch.shareWidth + 1) Ctrl.mode = "share"
-                else Ctrl.mode = "airplay"
-            }
-        }
+        Behavior on opacity { NumberAnimation { duration: 140 } }
     }
 
-    component AirPlayRow: Item {
-        id: airRow
-        property string iconName: "tv"
-        property string title: ""
-        property string subtitle: ""
-        property string actionText: ""
-        property bool actionEnabled: true
-        property bool actionPrimary: true
-        property bool actionVisible: true
-        signal actionClicked()
-        width: parent ? parent.width : 360
-        height: 64
-        FinnSquircle {
-            anchors.fill: parent
-            radius: 14
-            color: FinnTheme.tile
-            borderColor: FinnTheme.hair
-            borderWidth: 1
-            specularRim: false
+    component DeviceButton: Item {
+        id: deviceButton
+        property var device: null
+        property bool selected: false
+        property bool paired: false
+        property int revealIndex: 0
+        property bool compact: false
+        readonly property bool tiny: win.compactWidth && win.tinyHeight
+        readonly property bool narrow: win.compactWidth || win.compactHeight
+        readonly property int iconDiameter: compact ? (win.compactWidth ? 42 : 44)
+            : (tiny ? 38 : (narrow ? 44 : 52))
+        readonly property int glyphSize: compact ? 17 : (tiny ? 17 : (narrow ? 19 : 23))
+        readonly property int nameSize: compact ? (win.compactWidth ? 12 : 13) : (tiny ? 11 : (narrow ? 12 : 13))
+        readonly property int kindSize: compact ? (win.compactWidth ? 11 : 12) : (tiny ? 10 : (narrow ? 11 : 12))
+        readonly property int labelGap: compact ? (win.compactWidth ? 5 : 7) : (tiny ? 3 : (narrow ? 5 : 7))
+        signal toggled()
+        width: tiny ? 98 : 116
+        height: compact ? 98 : (tiny ? 78 : (narrow ? 92 : 104))
+        property bool revealed: win.reducedMotion
+        Timer {
+            interval: Math.max(0, deviceButton.revealIndex) * 52
+            running: !win.reducedMotion && !deviceButton.revealed
+            onTriggered: deviceButton.revealed = true
         }
-        Row {
+        Item {
+            id: deviceBody
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 10
-            spacing: 12
-            FinnSquircle {
-                width: 38
-                height: 38
-                radius: 11
-                anchors.verticalCenter: parent.verticalCenter
-                color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.10)
-                borderWidth: 0
-                FinnIcon {
-                    anchors.centerIn: parent
-                    name: airRow.iconName
-                    size: 18
-                    tint: FinnTheme.accent
-                }
+            scale: deviceButton.revealed ? 1 : 0.78
+            opacity: deviceButton.revealed ? 1 : 0
+            y: deviceButton.revealed ? 0 : 9
+            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            Behavior on y {
+                enabled: !win.reducedMotion
+                NumberAnimation { duration: 360; easing.type: Easing.OutBack; easing.overshoot: 1.05 }
+            }
+            Behavior on scale {
+                enabled: !win.reducedMotion
+                NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.15 }
             }
             Column {
-                width: Math.max(0, parent.width - 38 - airAction.width - 24)
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-                Text {
-                    width: parent.width
-                    text: airRow.title
-                    color: FinnTheme.ink
-                    font.family: FinnTheme.fontFamily
-                    font.pixelSize: 13
-                    font.weight: Font.Medium
-                    elide: Text.ElideRight
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: deviceButton.labelGap
+                Item {
+                    width: deviceButton.iconDiameter
+                    height: width
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: deviceButton.selected ? -5 : 0
+                        radius: width / 2
+                        color: deviceButton.selected
+                            ? FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.18 : 0.10)
+                            : "transparent"
+                        opacity: deviceButton.selected ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 180 } }
+                    }
+                    Rectangle {
+                        id: deviceIconBg
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: deviceButton.selected ? FinnTheme.accent : FinnTheme.tile
+                        border.color: deviceButton.selected ? FinnTheme.accent : FinnTheme.hair
+                        border.width: 1
+                        scale: mouse.hovered ? 1.05 : (mouse.pressed ? 0.95 : 1.0)
+                        Behavior on color { ColorAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                        Behavior on border.color { ColorAnimation { duration: 170 } }
+                        Behavior on scale {
+                            enabled: !win.reducedMotion
+                            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                        }
+                        FinnIcon {
+                            anchors.centerIn: parent
+                            name: win.deviceIcon(deviceButton.device)
+                            size: deviceButton.glyphSize
+                            tint: deviceButton.selected ? FinnTheme.fill : FinnTheme.ink
+                        }
+                    }
+                    Rectangle {
+                        width: 20
+                        height: 20
+                        radius: 10
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.rightMargin: -2
+                        anchors.bottomMargin: -2
+                        color: FinnTheme.accent
+                        border.color: FinnTheme.tile
+                        border.width: 2
+                        scale: deviceButton.selected ? 1 : 0
+                        opacity: deviceButton.selected ? 1 : 0
+                        Behavior on scale {
+                            enabled: !win.reducedMotion
+                            NumberAnimation { duration: 230; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
+                        }
+                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        FinnIcon {
+                            anchors.centerIn: parent
+                            name: "check"
+                            size: 12
+                            tint: "#FFFFFF"
+                        }
+                    }
                 }
-                Text {
-                    width: parent.width
-                    text: airRow.subtitle
-                    color: FinnTheme.dim
-                    font.family: FinnTheme.fontFamily
-                    font.pixelSize: 11
-                    elide: Text.ElideRight
+                Item {
+                    width: deviceButton.width
+                    height: labels.implicitHeight
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    Rectangle {
+                        anchors.centerIn: labels
+                        width: Math.min(deviceButton.width, labels.width + 8)
+                        height: labels.height + 4
+                        radius: 4
+                        color: FinnTheme.tile
+                        opacity: 0.92
+                    }
+                    Column {
+                        id: labels
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 1
+                        Text {
+                            width: Math.min(implicitWidth, deviceButton.width - 8)
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: deviceButton.device ? (deviceButton.device.name || "") : ""
+                            color: FinnTheme.ink
+                            font.family: win.textFont
+                            font.pixelSize: deviceButton.nameSize
+                            font.weight: Font.DemiBold
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: deviceButton.paired
+                                ? win.tr("Gekoppelt", "Paired")
+                                : win.deviceKind(deviceButton.device)
+                            color: FinnTheme.mute
+                            font.family: win.textFont
+                            font.pixelSize: deviceButton.kindSize
+                        }
+                    }
                 }
             }
-            FinnButton {
-                id: airAction
-                visible: airRow.actionVisible
-                text: airRow.actionText
-                enabled: airRow.actionEnabled
-                variant: airRow.actionPrimary ? "primary" : "secondary"
-                implicitHeight: 30
-                anchors.verticalCenter: parent.verticalCenter
-                onClicked: airRow.actionClicked()
+            MouseArea {
+                id: mouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: deviceButton.toggled()
             }
-        }
-    }
-
-    DropArea {
-        anchors.fill: parent
-        onEntered: win.dragActive = true
-        onExited: win.dragActive = false
-        onDropped: function(drop) {
-            win.dragActive = false
-            const paths = win.pathsFromUrls(drop.urls)
-            if (paths.length > 0) Ctrl.addPaths(paths)
         }
     }
 
@@ -714,14 +1155,15 @@ FinnApplicationWindow {
         id: contentRoot
         anchors.fill: parent
 
-        ModeSwitch {
-            id: topModeSwitch
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 0
-            z: 30
+        TextEdit {
+            id: clipboardHelper
+            x: -20
+            y: -20
+            width: 1
+            height: 1
+            opacity: 0
         }
 
-        // The page content, captured and blurred while a popup is open.
         Item {
             id: mainContent
             anchors.fill: parent
@@ -730,680 +1172,838 @@ FinnApplicationWindow {
                 autoPaddingEnabled: false
                 blurEnabled: true
                 blur: 1.0
-                blurMax: 28
+                blurMax: 16
                 blurMultiplier: 1.0
                 saturation: 1.0
                 brightness: 1.0
                 contrast: 1.0
             }
 
-            // ---- Share mode ------------------------------------------------
             Item {
-                anchors.fill: parent
-                visible: Ctrl.mode !== "airplay"
+                id: topBar
+                width: parent.width
+                height: (win.compactWidth && win.tinyHeight) ? 52 : (win.compactHeight ? 56 : 70)
 
-                // Empty state: centered in the whole content area.
-                Item {
+                MouseArea {
                     anchors.fill: parent
-                    visible: (Ctrl.selectedFiles || []).length === 0
-
-                    Column {
-                        anchors.centerIn: parent
-                        width: Math.min(460, parent.width - 32)
-                        spacing: 14
-
-                        FinnSquircle {
-                            width: 64
-                            height: 64
-                            radius: 18
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            color: win.dragActive
-                                ? FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.26 : 0.16)
-                                : FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.18 : 0.10)
-                            borderWidth: 0
-                            Image {
-                                anchors.centerIn: parent
-                                width: 32
-                                height: 32
-                                sourceSize.width: 64
-                                sourceSize.height: 64
-                                source: "qrc:/icons/finnshare.svg"
-                                fillMode: Image.PreserveAspectFit
-                            }
-                        }
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: win.dragActive ? win.tr("Loslassen zum Hinzufügen", "Drop to add files")
-                                : win.tr("Was möchtest du teilen?", "What do you want to share?")
-                            color: FinnTheme.ink
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 19
-                            font.weight: Font.DemiBold
-                        }
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: win.tr("Wähle Dateien oder einen Ordner. Danach siehst du Geräte in deiner Nähe.",
-                                        "Choose files or a folder. Nearby devices appear after that.")
-                            color: FinnTheme.dim
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 13
-                            wrapMode: Text.Wrap
-                        }
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 10
-                            FinnButton {
-                                text: win.tr("Dateien auswählen", "Choose files")
-                                variant: "primary"
-                                iconName: "folder-plus"
-                                implicitHeight: 38
-                                onClicked: win.openPicker(false)
-                            }
-                            FinnButton {
-                                text: win.tr("Ordner auswählen", "Choose folder")
-                                iconName: "folder"
-                                implicitHeight: 38
-                                onClicked: win.openPicker(true)
-                            }
-                        }
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: win.tr("Oder Dateien hierher ziehen", "Or drag files here")
-                            color: FinnTheme.mute
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 12
-                        }
+                    onPressed: win.startSystemMove()
+                    onDoubleClicked: {
+                        if (win.visibility === Window.Maximized) win.showNormal()
+                        else win.showMaximized()
                     }
                 }
 
-                // Compose: files on top, devices in the middle, actions at the bottom.
+                Row {
+                    anchors.left: parent.left
+                    anchors.leftMargin: win.compactWidth ? 16 : 23
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 7
+                    HandIcon {
+                        size: 27
+                        tint: FinnTheme.ink
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        visible: win.width >= 660
+                        text: "Handshake"
+                        color: FinnTheme.ink
+                        font.family: win.displayFont
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: -0.8
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
                 Item {
-                    id: composeView
+                    width: Math.max(0, parent.width - 104)
+                    height: parent.height
+                    ModeSwitch {
+                        anchors.centerIn: parent
+                    }
+                }
+
+                FinnIconButton {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 112
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconName: "settings-03"
+                    buttonSize: 31
+                    iconSize: 16
+                    radius: 15.5
+                    tooltipText: win.tr("Einstellungen öffnen", "Open settings")
+                    onClicked: Ctrl.openSettings()
+                }
+            }
+
+            Item {
+                id: pageArea
+                anchors.top: topBar.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                transform: Translate { y: win.pageShift }
+
+                Item {
+                    id: shareView
                     anchors.fill: parent
-                    visible: (Ctrl.selectedFiles || []).length > 0 && win.sharePhase === "compose"
-                    readonly property real columnWidth: Math.min(600, width)
-
-                    // Chosen files: compact strip with a correctly sized list.
-                    FinnGlassPanel {
-                        id: filesCard
-                        width: composeView.columnWidth
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.top: parent.top
-                        anchors.topMargin: 46
-                        height: win.filesExpanded
-                            ? Math.min(260, filesCardCol.implicitHeight + 24)
-                            : 58
-                        radius: 14
-                        fillColor: FinnTheme.tile
-                        borderColor: FinnTheme.hair
-                        borderWidth: 1
-                        specularRim: false
-
-                                Column {
-                                    id: filesCardCol
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.top: parent.top
-                                    anchors.margins: 12
-                                    spacing: win.filesExpanded ? 10 : 0
-
-                                    Row {
-                                        width: parent.width
-                                        height: 34
-                                        spacing: 10
-
-                                        FinnSquircle {
-                                            width: 34
-                                            height: 34
-                                            radius: 10
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.10)
-                                            borderWidth: 0
-                                            FinnIcon {
-                                                anchors.centerIn: parent
-                                                name: "folder"
-                                                size: 17
-                                                tint: FinnTheme.accent
-                                            }
-                                        }
-                                        Column {
-                                            width: Math.max(0, parent.width - 34 - fileButtons.width - 20)
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            spacing: 1
-                                            Text {
-                                                width: parent.width
-                                                text: win.fileCountLabel((Ctrl.selectedFiles || []).length) +
-                                                      " · " + win.formatBytes(Ctrl.selectedBytes)
-                                                color: FinnTheme.ink
-                                                font.family: FinnTheme.fontFamily
-                                                font.pixelSize: 13
-                                                font.weight: Font.Medium
-                                                elide: Text.ElideRight
-                                            }
-                                            Text {
-                                                width: parent.width
-                                                text: (Ctrl.selectedFiles || []).map(f => f.name || "").join(", ")
-                                                color: FinnTheme.dim
-                                                font.family: FinnTheme.fontFamily
-                                                font.pixelSize: 12
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-                                        Row {
-                                            id: fileButtons
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            spacing: 4
-                                            FinnIconButton {
-                                                iconName: "chevron-right"
-                                                buttonSize: 26
-                                                iconSize: 14
-                                                rotation: win.filesExpanded ? 90 : 0
-                                                tooltipText: win.filesExpanded
-                                                    ? win.tr("Dateiliste einklappen", "Collapse file list")
-                                                    : win.tr("Dateiliste anzeigen", "Show file list")
-                                                onClicked: win.filesExpanded = !win.filesExpanded
-                                            }
-                                            FinnButton {
-                                                text: win.tr("Hinzufügen", "Add")
-                                                implicitHeight: 26
-                                                onClicked: win.openPicker(false)
-                                            }
-                                            FinnButton {
-                                                text: win.tr("Leeren", "Clear")
-                                                variant: "ghost"
-                                                implicitHeight: 26
-                                                onClicked: {
-                                                    win.filesExpanded = false
-                                                    Ctrl.clearFiles()
-                                                    win.selectedDeviceKeys = []
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        visible: win.filesExpanded
-                                        width: parent.width
-                                        height: 1
-                                        color: FinnTheme.hair
-                                    }
-
-                                    Flickable {
-                                        visible: win.filesExpanded
-                                        width: parent.width
-                                        height: Math.min(180, innerFiles.implicitHeight)
-                                        contentHeight: innerFiles.implicitHeight
-                                        clip: true
-                                        boundsBehavior: Flickable.StopAtBounds
-                                        Column {
-                                            id: innerFiles
-                                            width: parent.width
-                                            Repeater {
-                                                model: Ctrl.selectedFiles || []
-                                                delegate: Row {
-                                                    width: innerFiles.width
-                                                    height: 32
-                                                    spacing: 8
-                                                    FinnIcon {
-                                                        name: modelData.isDir ? "folder" : "file-text"
-                                                        size: 15
-                                                        tint: FinnTheme.dim
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                    }
-                                                    Text {
-                                                        width: Math.max(0, parent.width - 110)
-                                                        text: modelData.name || ""
-                                                        color: FinnTheme.ink
-                                                        font.family: FinnTheme.fontFamily
-                                                        font.pixelSize: 12
-                                                        elide: Text.ElideRight
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                    }
-                                                    Item { width: 1; height: 1 }
-                                                    Text {
-                                                        width: 58
-                                                        horizontalAlignment: Text.AlignRight
-                                                        text: modelData.sizeText || win.formatBytes(modelData.size)
-                                                        color: FinnTheme.mute
-                                                        font.family: FinnTheme.fontFamily
-                                                        font.pixelSize: 11
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                    }
-                                                    FinnIconButton {
-                                                        iconName: "x"
-                                                        buttonSize: 22
-                                                        iconSize: 11
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        tooltipText: win.tr("Datei entfernen", "Remove file")
-                                                        onClicked: Ctrl.removeFile(index)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                    visible: Ctrl.mode !== "airplay"
 
                     Item {
-                        id: composeMiddle
-                        width: composeView.columnWidth
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.top: filesCard.bottom
-                        anchors.topMargin: 14
-                        anchors.bottom: composeBottom.top
-                        anchors.bottomMargin: 12
+                        anchors.fill: parent
+                        visible: (Ctrl.selectedFiles || []).length === 0 && win.sharePhase === "compose"
 
-                        Flickable {
-                            id: nearbyFlick
-                            anchors.fill: parent
-                            clip: true
-                            contentWidth: width
-                            contentHeight: Math.max(height, nearbyCol.implicitHeight)
-                            boundsBehavior: Flickable.StopAtBounds
+                        Column {
+                            anchors.centerIn: parent
+                            width: Math.min(430, parent.width - 40)
+                            spacing: 8
 
-                            Column {
-                                id: nearbyCol
-                                width: nearbyFlick.width
-                                spacing: 10
-
-                            // Nearby header and search.
-                            Row {
-                                id: nearbyHeaderRow
-                                width: parent.width
-                                height: 28
-                                spacing: 8
-                                Text {
-                                    text: win.tr("In der Nähe", "Nearby")
-                                    color: FinnTheme.ink
-                                    font.family: FinnTheme.fontFamily
-                                    font.pixelSize: 14
-                                    font.weight: Font.Medium
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: Math.max(0, parent.width - searchBox.width - refreshBtn.width - 16)
-                                }
-                                Rectangle {
-                                    id: searchBox
-                                    width: 124
-                                    height: 28
-                                    radius: 8
-                                    color: FinnTheme.surfaceInput
-                                    border.color: FinnTheme.hair
-                                    border.width: 1
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    Row {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        spacing: 6
-                                        FinnIcon {
-                                            name: "search-01"
-                                            size: 12
-                                            tint: FinnTheme.mute
-                                            anchors.verticalCenter: parent.verticalCenter
-                                        }
-                                        TextInput {
-                                            width: Math.max(0, parent.width - 24)
-                                            height: parent.height
-                                            verticalAlignment: TextInput.AlignVCenter
-                                            color: FinnTheme.ink
-                                            font.family: FinnTheme.fontFamily
-                                            font.pixelSize: 12
-                                            selectByMouse: true
-                                            clip: true
-                                            text: win.deviceFilter
-                                            onTextChanged: win.deviceFilter = text
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                visible: parent.text.length === 0
-                                                text: win.tr("Suchen", "Search")
-                                                color: FinnTheme.mute
-                                                font.family: FinnTheme.fontFamily
-                                                font.pixelSize: 12
-                                            }
-                                        }
-                                    }
-                                }
-                                FinnIconButton {
-                                    id: refreshBtn
-                                    iconName: "refresh"
-                                    buttonSize: 26
-                                    iconSize: 13
-                                    tooltipText: win.tr("Geräte suchen", "Search devices")
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    onClicked: Ctrl.refreshDevices(true)
-                                }
+                            HandshakeGesture {
+                                width: 244
+                                height: 188
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                pose: "wave"
+                                loop: true
+                                ink: FinnTheme.ink
+                                motionEnabled: !win.reducedMotion
                             }
-
-                            // Flat 2D radar for up to six devices.
-                            Item {
-                                id: deviceRadar
-                                width: parent.width
-                                height: 292
-                                visible: win.filteredDevices().length > 0 || win.deviceFilter.length > 0
-                                readonly property var allDevices: win.filteredDevices()
-                                readonly property var shownDevices: allDevices.slice(0, 6)
-                                readonly property var extraDevices: allDevices.slice(6)
-                                readonly property real cx: width / 2
-                                readonly property real cy: 140
-                                readonly property real rx: Math.max(140, width / 2 - 88)
-                                readonly property real ry: 82
-                                readonly property var slotAngles: [-150, -90, -30, 30, 90, 150]
-                                function slotX(i) { return cx + rx * Math.cos(slotAngles[i % 6] * Math.PI / 180) }
-                                function slotY(i) { return cy + ry * Math.sin(slotAngles[i % 6] * Math.PI / 180) }
-
-                                Repeater {
-                                    model: 3
-                                    delegate: Rectangle {
-                                        width: 96 + index * 76
-                                        height: width
-                                        radius: width / 2
-                                        color: "transparent"
-                                        border.width: 1
-                                        border.color: FinnTheme.withAlpha(FinnTheme.accent, 0.12 - index * 0.025)
-                                        x: deviceRadar.cx - width / 2
-                                        y: deviceRadar.cy - height / 2
-                                    }
-                                }
-
-                                FinnSquircle {
-                                    width: 48
-                                    height: 48
-                                    radius: 24
-                                    x: deviceRadar.cx - 24
-                                    y: deviceRadar.cy - 24
-                                    color: FinnTheme.tile
-                                    borderColor: FinnTheme.accent
-                                    borderWidth: 2
-                                    specularRim: false
-                                    FinnIcon {
-                                        anchors.centerIn: parent
-                                        name: "monitor"
-                                        size: 19
-                                        tint: FinnTheme.accent
-                                    }
-                                }
-                                Text {
-                                    x: deviceRadar.cx - 90
-                                    y: deviceRadar.cy + 28
-                                    width: 180
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: Ctrl.aliasName.length > 0 ? Ctrl.aliasName : win.tr("Dieses Gerät", "This device")
-                                    color: FinnTheme.ink
-                                    font.family: FinnTheme.fontFamily
-                                    font.pixelSize: 11
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    visible: Ctrl.aliasName.length > 0
-                                    x: deviceRadar.cx - 60
-                                    y: deviceRadar.cy + 42
-                                    width: 120
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: win.tr("Dieses Gerät", "This device")
-                                    color: FinnTheme.mute
-                                    font.family: FinnTheme.fontFamily
-                                    font.pixelSize: 10
-                                }
-
-                                Repeater {
-                                    model: deviceRadar.shownDevices
-                                    delegate: Item {
-                                        readonly property bool selected: win.isDeviceSelected(modelData.key)
-                                        readonly property real px: deviceRadar.slotX(index)
-                                        readonly property real py: deviceRadar.slotY(index)
-                                        width: 108
-                                        height: 92
-                                        x: px - 54
-                                        y: py - 25
-
-                                        FinnSquircle {
-                                            width: selected ? 54 : 48
-                                            height: width
-                                            radius: width / 2
-                                            x: 54 - width / 2
-                                            y: selected ? 0 : 3
-                                            color: selected
-                                                ? FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.24 : 0.12)
-                                                : FinnTheme.tile
-                                            borderColor: selected ? FinnTheme.accent : FinnTheme.hair
-                                            borderWidth: selected ? 2 : 1
-                                            specularRim: false
-                                            opacity: modelData.online === false ? 0.5 : 1.0
-                                            FinnIcon {
-                                                anchors.centerIn: parent
-                                                name: win.deviceIcon(modelData)
-                                                size: selected ? 23 : 20
-                                                tint: selected ? FinnTheme.accent : FinnTheme.dim
-                                            }
-                                        }
-                                        Text {
-                                            y: 60
-                                            width: parent.width
-                                            horizontalAlignment: Text.AlignHCenter
-                                            text: modelData.name || win.tr("Gerät", "Device")
-                                            color: FinnTheme.ink
-                                            font.family: FinnTheme.fontFamily
-                                            font.pixelSize: 11
-                                            font.weight: selected ? Font.DemiBold : Font.Medium
-                                            elide: Text.ElideRight
-                                        }
-                                        Text {
-                                            y: 75
-                                            width: parent.width
-                                            horizontalAlignment: Text.AlignHCenter
-                                            text: selected ? win.tr("Ausgewählt", "Selected")
-                                                : (modelData.online === false ? win.tr("Offline", "Offline") : win.deviceKind(modelData))
-                                            color: selected ? FinnTheme.accent : FinnTheme.mute
-                                            font.family: FinnTheme.fontFamily
-                                            font.pixelSize: 10
-                                            elide: Text.ElideRight
-                                        }
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            enabled: modelData.online !== false
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: win.toggleDevice(modelData.key)
-                                        }
-                                    }
-                                }
-                            }
-
                             Text {
-                                visible: win.filteredDevices().length === 0
                                 width: parent.width
-                                height: Math.max(80, nearbyFlick.height - nearbyHeaderRow.height - 18)
-                                verticalAlignment: Text.AlignVCenter
+                                topPadding: 12
                                 horizontalAlignment: Text.AlignHCenter
-                                text: win.deviceFilter.length > 0
-                                    ? win.tr("Keine Geräte passen zur Suche.", "No devices match the search.")
-                                    : win.tr("Noch keine Geräte in der Nähe. Stelle sicher, dass beide Geräte im selben Netzwerk sind.",
-                                             "No nearby devices yet. Make sure both devices are on the same network.")
-                                color: FinnTheme.dim
-                                font.family: FinnTheme.fontFamily
-                                font.pixelSize: 12
+                                text: win.tr("Was möchtest du teilen?", "What do you want to share?")
+                                color: FinnTheme.ink
+                                font.family: win.displayFont
+                                font.pixelSize: 25
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: -0.8
                                 wrapMode: Text.Wrap
                             }
-
-                            // More than six devices: icon grid instead of a list.
-                            Column {
-                                visible: deviceRadar.extraDevices.length > 0
+                            Text {
                                 width: parent.width
-                                spacing: 8
-                                Text {
-                                    text: win.tr("Weitere Geräte", "More devices")
-                                    color: FinnTheme.mute
-                                    font.family: FinnTheme.fontFamily
-                                    font.pixelSize: 12
-                                    font.weight: Font.Medium
+                                horizontalAlignment: Text.AlignHCenter
+                                text: win.tr("Ziehe Dateien hierher oder wähle sie aus.", "Drop files here or pick them.")
+                                color: FinnTheme.dim
+                                font.family: win.textFont
+                                font.pixelSize: 14
+                                wrapMode: Text.Wrap
+                            }
+                            Item { width: 1; height: 8 }
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 9
+                                FinnButton {
+                                    text: win.tr("Dateien auswählen", "Choose files")
+                                    iconName: "files"
+                                    variant: "primary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: win.openPicker(false)
                                 }
-                                Grid {
-                                    width: parent.width
-                                    columns: 4
-                                    columnSpacing: 8
-                                    rowSpacing: 8
-                                    Repeater {
-                                        model: deviceRadar.extraDevices
-                                        delegate: Item {
-                                            readonly property bool selected: win.isDeviceSelected(modelData.key)
-                                            width: (deviceRadar.width - 24) / 4
-                                            height: 88
-                                            FinnSquircle {
-                                                width: selected ? 50 : 46
-                                                height: width
-                                                radius: width / 2
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                y: 3
-                                                color: selected
-                                                    ? FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.24 : 0.12)
-                                                    : FinnTheme.tile
-                                                borderColor: selected ? FinnTheme.accent : FinnTheme.hair
-                                                borderWidth: selected ? 2 : 1
-                                                specularRim: false
-                                                opacity: modelData.online === false ? 0.5 : 1.0
-                                                FinnIcon {
-                                                    anchors.centerIn: parent
-                                                    name: win.deviceIcon(modelData)
-                                                    size: selected ? 21 : 18
-                                                    tint: selected ? FinnTheme.accent : FinnTheme.dim
-                                                }
-                                            }
-                                            Text {
-                                                y: 56
-                                                width: parent.width
-                                                horizontalAlignment: Text.AlignHCenter
-                                                text: modelData.name || win.tr("Gerät", "Device")
-                                                color: FinnTheme.ink
-                                                font.family: FinnTheme.fontFamily
-                                                font.pixelSize: 11
-                                                font.weight: selected ? Font.DemiBold : Font.Medium
-                                                elide: Text.ElideRight
-                                            }
-                                            Text {
-                                                y: 71
-                                                width: parent.width
-                                                horizontalAlignment: Text.AlignHCenter
-                                                text: selected ? win.tr("Ausgewählt", "Selected") : win.deviceKind(modelData)
-                                                color: selected ? FinnTheme.accent : FinnTheme.mute
-                                                font.family: FinnTheme.fontFamily
-                                                font.pixelSize: 10
-                                                elide: Text.ElideRight
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                enabled: modelData.online !== false
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: win.toggleDevice(modelData.key)
-                                            }
-                                        }
-                                    }
+                                FinnButton {
+                                    text: win.tr("Ordner auswählen", "Choose folder")
+                                    iconName: "folder"
+                                    variant: "secondary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: win.openPicker(true)
                                 }
                             }
-
+                            Item { width: 1; height: 10 }
+                            TextLink {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                label: win.tr("Gerät mit Code koppeln", "Pair device with code")
+                                compact: true
+                                onClicked: win.openPairingShow()
                             }
                         }
                     }
 
                     Item {
-                        id: composeBottom
-                        width: composeView.columnWidth
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 4
-                        height: actionsRow.height + 12 + linksRow.height
+                        anchors.fill: parent
+                        visible: (Ctrl.selectedFiles || []).length > 0 && win.sharePhase === "compose"
 
-                        // Primary actions.
-                        Row {
-                            id: actionsRow
-                            width: parent.width
-                            height: 40
-                            spacing: 8
-                                FinnButton {
-                                    width: Math.max(0, parent.width - qrBtn.width - pairBtn.width - 16)
-                                    height: 40
-                                    text: win.primaryTargetLabel().length > 0 && win.selectedDeviceKeys.length > 0
-                                        ? (win.selectedDeviceKeys.length > 1
-                                            ? win.tr("An " + win.selectedDeviceKeys.length + " Geräte senden",
-                                                     "Send to " + win.selectedDeviceKeys.length + " devices")
-                                            : win.tr("An " + win.primaryTargetLabel() + " senden",
-                                                     "Send to " + win.primaryTargetLabel()))
-                                        : win.tr("Gerät auswählen", "Choose a device")
-                                    variant: "primary"
-                                    iconName: "forward"
-                                    enabled: win.selectedDeviceKeys.length > 0 || Ctrl.selectedDeviceKey.length > 0
-                                    onClicked: win.sendSelected()
-                                }
-                                FinnIconButton {
-                                    id: qrBtn
-                                    iconName: "grid"
-                                    buttonSize: 40
-                                    iconSize: 19
-                                    tooltipText: win.tr("Quick Share QR", "Quick Share QR")
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    onClicked: Ctrl.sendViaQuickShareQr()
-                                }
-                                FinnButton {
-                                    id: pairBtn
-                                    text: win.tr("Koppeln", "Pair")
-                                    height: 40
-                                    implicitHeight: 40
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    onClicked: win.openPairingChoose()
-                                }
-                            }
+                        SheetScroll {
+                            id: pickerFlick
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: pickerBottom.top
+                            contentHeight: Math.max(height, pickerInner.implicitHeight + (win.compactWidth ? 0 : 12))
 
-                        // Secondary links, centered under the main actions.
-                        Row {
-                            id: linksRow
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            height: 26
-                            spacing: 20
-                                Row {
-                                    spacing: 6
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    FinnIcon {
-                                        name: "grid"
-                                        size: 13
-                                        tint: FinnTheme.mute
-                                        anchors.verticalCenter: parent.verticalCenter
+                            Column {
+                                id: pickerInner
+                                width: pickerFlick.width - 2 * win.pickerSide
+                                x: win.pickerSide
+                                y: win.pickerTop
+                                spacing: win.pickerSpacing
+
+                                Item {
+                                    id: fileStrip
+                                    readonly property int expandedHeight: Math.min(win.compactHeight ? 140 : 184, Math.max(0, (Ctrl.selectedFiles || []).length) * 42 + 8)
+                                    width: parent.width
+                                    height: win.fileHeadHeight + (win.filesExpanded ? expandedHeight + 1 : 0)
+                                    clip: true
+                                    Behavior on height {
+                                        enabled: !win.reducedMotion
+                                        NumberAnimation { duration: 230; easing.type: Easing.OutCubic }
                                     }
-                                    Text {
-                                        text: win.tr("Im Browser teilen", "Share in browser")
-                                        color: FinnTheme.dim
-                                        font.family: FinnTheme.fontFamily
-                                        font.pixelSize: 12
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        MouseArea {
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: 16
+                                        color: FinnTheme.surfaceInput
+                                    }
+                                    Item {
+                                        width: parent.width
+                                        height: win.fileHeadHeight
+                                        anchors.top: parent.top
+                                        Row {
                                             anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                Ctrl.shareViaBrowser()
-                                                win.browserOpen = true
+                                            anchors.leftMargin: win.compactWidth ? 10 : 16
+                                            anchors.rightMargin: win.compactWidth ? 6 : 8
+                                            spacing: 8
+                                            Item {
+                                                width: Math.max(0, parent.width - stripButtons.width - 8)
+                                                height: win.fileHeadHeight
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: win.filesExpanded = !win.filesExpanded
+                                                }
+                                                Row {
+                                                    anchors.fill: parent
+                                                    spacing: win.compactWidth ? 6 : 12
+                                                    Item {
+                                                        visible: !win.compactWidth
+                                                        width: visible ? 42 : 0
+                                                        height: 39
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        Repeater {
+                                                            model: Math.min(3, (Ctrl.selectedFiles || []).length)
+                                                            delegate: Rectangle {
+                                                                width: 27
+                                                                height: 34
+                                                                radius: 6
+                                                                x: 7 + index * 4
+                                                                y: 3 - index * 2
+                                                                z: 3 - index
+                                                                rotation: index === 0 ? 0 : (index === 1 ? 8 : -9)
+                                                                color: FinnTheme.tile
+                                                                border.color: FinnTheme.hair
+                                                                border.width: 1
+                                                                FinnIcon {
+                                                                    anchors.centerIn: parent
+                                                                    name: "file-text"
+                                                                    size: 14
+                                                                    tint: FinnTheme.dim
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    Column {
+                                                        width: Math.max(0, parent.width - (win.compactWidth ? 0 : 54) - fileChevron.width - 6)
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        spacing: 2
+                                                        Text {
+                                                            width: parent.width
+                                                            text: win.fileCountLabel((Ctrl.selectedFiles || []).length) + " · " + win.formatBytes(Ctrl.selectedBytes)
+                                                            color: FinnTheme.ink
+                                                            font.family: win.textFont
+                                                            font.pixelSize: win.compactWidth ? 13 : 14
+                                                            font.weight: Font.DemiBold
+                                                            elide: Text.ElideRight
+                                                        }
+                                                        Text {
+                                                            width: parent.width
+                                                            text: (Ctrl.selectedFiles || []).map(f => String(f.name || f.path || "")).join(", ")
+                                                            color: FinnTheme.mute
+                                                            font.family: win.textFont
+                                                            font.pixelSize: win.compactWidth ? 11 : 12
+                                                            elide: Text.ElideRight
+                                                        }
+                                                    }
+                                                    FinnIcon {
+                                                        id: fileChevron
+                                                        name: "chevron-right"
+                                                        size: win.compactWidth ? 14 : 16
+                                                        tint: FinnTheme.dim
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        rotation: win.filesExpanded ? 270 : 90
+                                                        Behavior on rotation {
+                                                            enabled: !win.reducedMotion
+                                                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            Row {
+                                                id: stripButtons
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                spacing: 2
+                                                FinnButton {
+                                                    text: win.width >= 520 ? win.tr("Hinzufügen", "Add") : ""
+                                                    iconName: "plus"
+                                                    variant: "secondary"
+                                                    height: win.compactWidth ? 30 : 32
+                                                    implicitHeight: win.compactWidth ? 30 : 32
+                                                    radius: height / 2
+                                                    onClicked: win.openPicker(false)
+                                                }
+                                                FinnIconButton {
+                                                    iconName: "x"
+                                                    buttonSize: win.compactWidth ? 30 : 32
+                                                    iconSize: 15
+                                                    radius: height / 2
+                                                    tooltipText: win.tr("Auswahl leeren", "Clear selection")
+                                                    onClicked: {
+                                                        win.filesExpanded = false
+                                                        Ctrl.clearFiles()
+                                                        win.selectedDeviceKeys = []
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Rectangle {
+                                        y: win.fileHeadHeight
+                                        x: win.compactWidth ? 10 : 16
+                                        width: parent.width - 2 * x
+                                        height: 1
+                                        color: FinnTheme.hair
+                                        opacity: win.filesExpanded ? 1 : 0
+                                        Behavior on opacity { NumberAnimation { duration: 160 } }
+                                    }
+                                    SheetScroll {
+                                        y: win.fileHeadHeight + 1
+                                        width: parent.width
+                                        height: Math.max(0, parent.height - win.fileHeadHeight - 1)
+                                        visible: win.filesExpanded
+                                        contentHeight: fileListCol.implicitHeight + 8
+                                        Column {
+                                            id: fileListCol
+                                            width: parent.width
+                                            y: 4
+                                            Repeater {
+                                                model: Ctrl.selectedFiles || []
+                                                delegate: Item {
+                                                    width: fileListCol.width
+                                                    height: 42
+                                                    Rectangle {
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: 8
+                                                        anchors.rightMargin: 8
+                                                        radius: 8
+                                                        color: rowHover.hovered ? FinnTheme.tile : "transparent"
+                                                    }
+                                                    Row {
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: 18
+                                                        anchors.rightMargin: 8
+                                                        spacing: 10
+                                                        FinnIcon {
+                                                            name: modelData.isDir ? "folder" : "file-text"
+                                                            size: 16
+                                                            tint: FinnTheme.dim
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                        }
+                                                        Text {
+                                                            width: Math.max(0, parent.width - 16 - 10 - fileSize.width - 10 - 30 - 16)
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: String(modelData.name || modelData.path || "")
+                                                            color: FinnTheme.ink
+                                                            font.family: win.textFont
+                                                            font.pixelSize: 12
+                                                            elide: Text.ElideMiddle
+                                                        }
+                                                        Text {
+                                                            id: fileSize
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: win.formatBytes(modelData.size)
+                                                            color: FinnTheme.mute
+                                                            font.family: win.textFont
+                                                            font.pixelSize: 12
+                                                        }
+                                                        FinnIconButton {
+                                                            iconName: "x"
+                                                            buttonSize: 28
+                                                            iconSize: 13
+                                                            radius: 14
+                                                            tooltipText: win.tr("Datei entfernen", "Remove file")
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            onClicked: {
+                                                                if ((Ctrl.selectedFiles || []).length <= 1) {
+                                                                    win.filesExpanded = false
+                                                                    Ctrl.clearFiles()
+                                                                } else {
+                                                                    Ctrl.removeFile(index)
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                    MouseArea {
+                                                        id: rowHover
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        acceptedButtons: Qt.NoButton
+                                                    }
+                                                }
                                             }
                                         }
                                     }
                                 }
-                                Row {
-                                    spacing: 6
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    FinnIcon {
-                                        name: "globe"
-                                        size: 13
-                                        tint: FinnTheme.mute
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
+
+                                Item {
+                                    id: devicesHeader
+                                    width: parent.width
+                                    height: 32
                                     Text {
-                                        text: win.tr("Weboberfläche", "Web interface")
-                                        color: FinnTheme.dim
-                                        font.family: FinnTheme.fontFamily
-                                        font.pixelSize: 12
+                                        anchors.left: parent.left
                                         anchors.verticalCenter: parent.verticalCenter
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
+                                        text: win.tr("In der Nähe", "Nearby")
+                                        color: FinnTheme.ink
+                                        font.family: win.displayFont
+                                        font.pixelSize: win.compactWidth ? 15 : 16
+                                        font.weight: Font.DemiBold
+                                    }
+                                    Row {
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 2
+                                        Rectangle {
+                                            id: searchBox
+                                            visible: win.searchOpen
+                                            width: Math.min(190, Math.max(120, devicesHeader.width - 200))
+                                            height: 32
+                                            radius: 16
+                                            color: FinnTheme.surfaceInput
+                                            border.color: FinnTheme.hair
+                                            border.width: 1
+                                            onVisibleChanged: if (visible) Qt.callLater(function() { deviceSearchInput.forceActiveFocus() })
+                                            Row {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 4
+                                                spacing: 6
+                                                FinnIcon {
+                                                    name: "search-01"
+                                                    size: 15
+                                                    tint: FinnTheme.dim
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                }
+                                                TextInput {
+                                                    id: deviceSearchInput
+                                                    width: Math.max(0, parent.width - 15 - 6 - 24 - 12)
+                                                    height: parent.height
+                                                    verticalAlignment: TextInput.AlignVCenter
+                                                    color: FinnTheme.ink
+                                                    font.family: win.textFont
+                                                    font.pixelSize: 13
+                                                    selectByMouse: false
+                                                    clip: true
+                                                    text: win.deviceFilter
+                                                    onTextChanged: win.deviceFilter = text
+                                                    Keys.onEscapePressed: {
+                                                        win.deviceFilter = ""
+                                                        win.searchOpen = false
+                                                    }
+                                                    Text {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        visible: parent.text.length === 0
+                                                        text: win.tr("Gerät suchen", "Search devices")
+                                                        color: FinnTheme.mute
+                                                        font.family: win.textFont
+                                                        font.pixelSize: 13
+                                                    }
+                                                }
+                                                FinnIconButton {
+                                                    iconName: "x"
+                                                    buttonSize: 24
+                                                    iconSize: 12
+                                                    radius: 12
+                                                    tooltipText: win.tr("Suche schließen", "Close search")
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    onClicked: {
+                                                        win.deviceFilter = ""
+                                                        win.searchOpen = false
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        FinnIconButton {
+                                            visible: !win.searchOpen
+                                            iconName: "search-01"
+                                            buttonSize: 32
+                                            iconSize: 16
+                                            radius: 16
+                                            tooltipText: win.tr("Gerät suchen", "Search devices")
+                                            onClicked: win.searchOpen = true
+                                        }
+                                        FinnIconButton {
+                                            iconName: win.manyMode ? "compass" : "grid"
+                                            buttonSize: 32
+                                            iconSize: 16
+                                            radius: 16
+                                            tooltipText: win.manyMode ? win.tr("Radar anzeigen", "Show radar") : win.tr("Alle Geräte anzeigen", "Show all devices")
+                                            onClicked: win.manyMode = !win.manyMode
+                                        }
+                                        FinnIconButton {
+                                            iconName: "refresh"
+                                            buttonSize: 32
+                                            iconSize: 16
+                                            radius: 16
+                                            rotation: win.discovering ? 360 : 0
+                                            Behavior on rotation {
+                                                enabled: !win.reducedMotion
+                                                NumberAnimation { duration: 650; easing.type: Easing.OutCubic }
+                                            }
+                                            tooltipText: win.tr("Erneut suchen", "Search again")
+                                            onClicked: win.refreshDiscovery()
+                                        }
+                                    }
+                                }
+
+                                Item {
+                                    id: devicesBody
+                                    width: parent.width
+                                    height: win.discovering ? 270 : (win.filteredDevices().length === 0 ? 270 : (win.manyMode ? matrix.height + 36 : orbit.height))
+
+                                    Item {
+                                        anchors.fill: parent
+                                        visible: win.discovering
+                                        Column {
+                                            anchors.centerIn: parent
+                                            spacing: 10
+                                            HandshakeGesture {
+                                                width: 160
+                                                height: 123
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                pose: "discover"
+                                                loop: true
+                                                ink: FinnTheme.ink
+                                                motionEnabled: !win.reducedMotion
+                                            }
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: win.tr("Suche nach Geräten …", "Looking for devices …")
+                                                color: FinnTheme.dim
+                                                font.family: win.textFont
+                                                font.pixelSize: 14
+                                            }
+                                        }
+                                    }
+
+                                    Item {
+                                        anchors.fill: parent
+                                        visible: !win.discovering && win.filteredDevices().length === 0
+                                        Column {
+                                            anchors.centerIn: parent
+                                            width: Math.min(380, parent.width - 24)
+                                            spacing: 12
+                                            HandshakeGesture {
+                                                width: 132
+                                                height: 101
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                pose: "discover"
+                                                loop: false
+                                                ink: FinnTheme.ink
+                                                motionEnabled: !win.reducedMotion
+                                            }
+                                            Text {
+                                                width: parent.width
+                                                horizontalAlignment: Text.AlignHCenter
+                                                text: win.tr("Keine Geräte gefunden.", "No devices found.")
+                                                color: FinnTheme.dim
+                                                font.family: win.textFont
+                                                font.pixelSize: 14
+                                            }
+                                            FinnButton {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: win.deviceFilter.length > 0
+                                                    ? win.tr("Suche leeren", "Clear search")
+                                                    : win.tr("Einstellungen prüfen", "Check settings")
+                                                variant: "secondary"
+                                                height: 34
+                                                implicitHeight: 34
+                                                radius: 17
+                                                onClicked: {
+                                                    if (win.deviceFilter.length > 0) win.deviceFilter = ""
+                                                    else Ctrl.openSettings()
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Item {
+                                        anchors.fill: parent
+                                        visible: !win.discovering && win.filteredDevices().length > 0 && win.manyMode
+                                        Grid {
+                                            id: matrix
+                                            y: win.compactHeight ? 8 : 18
+                                            width: parent.width
+                                            columns: win.width < 560 ? 3 : 4
+                                            horizontalItemAlignment: Grid.AlignHCenter
+                                            verticalItemAlignment: Grid.AlignVCenter
+                                            columnSpacing: 4
+                                            rowSpacing: 4
+                                            Repeater {
+                                                model: win.filteredDevices()
+                                                delegate: DeviceButton {
+                                                    width: Math.floor((matrix.width - (matrix.columns - 1) * 4) / matrix.columns)
+                                                    height: 98
+                                                    compact: true
+                                                    device: modelData
+                                                    selected: win.isDeviceSelected(modelData.key)
+                                                    paired: win.devicePaired(modelData)
+                                                    revealIndex: index
+                                                    onToggled: win.toggleDevice(modelData.key)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Item {
+                                        id: orbit
+                                        visible: !win.discovering && win.filteredDevices().length > 0 && !win.manyMode
+                                        width: parent.width
+                                        height: Math.max((win.compactWidth && win.tinyHeight) ? 232 : 300,
+                                            Math.min(380, pickerFlick.height - (win.pickerTop + win.fileHeadHeight + win.pickerSpacing + devicesHeader.height + win.pickerSpacing + (win.compactWidth ? 0 : 10))))
+                                        property real rippleProgress: 0
+                                        NumberAnimation {
+                                            target: orbit
+                                            property: "rippleProgress"
+                                            from: 0
+                                            to: 1
+                                            duration: 4800
+                                            loops: Animation.Infinite
+                                            running: !win.reducedMotion && orbit.visible
+                                        }
+                                        Item {
+                                            id: rings
+                                            x: orbit.width * 0.12
+                                            y: orbit.height * 0.11
+                                            width: orbit.width * 0.76
+                                            height: orbit.height * 0.68
+                                            EllipseRing {
+                                                anchors.fill: parent
+                                                strokeOpacity: 0.76
+                                            }
+                                            EllipseRing {
+                                                x: rings.width * 0.14
+                                                y: rings.height * 0.14
+                                                width: rings.width * 0.72
+                                                height: rings.height * 0.72
+                                                strokeOpacity: 0.7
+                                            }
+                                            EllipseRing {
+                                                x: rings.width * 0.28
+                                                y: rings.height * 0.28
+                                                width: rings.width * 0.44
+                                                height: rings.height * 0.44
+                                                strokeOpacity: 0.65
+                                            }
+                                        }
+                                        EllipseRing {
+                                            visible: !win.reducedMotion
+                                            x: rings.x
+                                            y: rings.y
+                                            width: rings.width
+                                            height: rings.height
+                                            strokeColor: FinnTheme.accent
+                                            strokeOpacity: 0.4
+                                            transformOrigin: Item.Center
+                                            opacity: orbit.rippleProgress < 0.87 ? 0.9 * (1 - orbit.rippleProgress / 0.87) : 0
+                                            scale: 0.22 + 0.96 * orbit.rippleProgress
+                                        }
+                                        Item {
+                                            id: localDevice
+                                            readonly property bool localTiny: win.compactWidth && win.tinyHeight
+                                            readonly property bool localNarrow: win.compactWidth || win.compactHeight
+                                            readonly property int localIcon: localTiny ? 38 : (localNarrow ? 44 : 52)
+                                            x: orbit.width / 2 - width / 2
+                                            y: orbit.height * 0.45 - win.orbitPeerOffset
+                                            width: localTiny ? 106 : (win.compactWidth ? 132 : 145)
+                                            height: 100
+                                            Column {
+                                                anchors.top: parent.top
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                spacing: localDevice.localTiny ? 5 : 7
+                                                Item {
+                                                    width: localDevice.localIcon
+                                                    height: width
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    Rectangle {
+                                                        anchors.centerIn: parent
+                                                        width: parent.width + (localDevice.localTiny ? 11 : 14)
+                                                        height: width
+                                                        radius: width / 2
+                                                        color: FinnTheme.tile
+                                                    }
+                                                    Rectangle {
+                                                        anchors.fill: parent
+                                                        radius: width / 2
+                                                        color: FinnTheme.surfaceInput
+                                                        HandIcon {
+                                                            anchors.centerIn: parent
+                                                            size: localDevice.localTiny ? 22 : (localDevice.localIcon === 44 ? 26 : 31)
+                                                            tint: FinnTheme.ink
+                                                        }
+                                                    }
+                                                }
+                                                Item {
+                                                    width: parent.width
+                                                    height: localLabels.implicitHeight
+                                                    Rectangle {
+                                                        anchors.centerIn: localLabels
+                                                        width: localLabels.width + 8
+                                                        height: localLabels.height + 4
+                                                        radius: 4
+                                                        color: FinnTheme.tile
+                                                        opacity: 0.92
+                                                    }
+                                                    Column {
+                                                        id: localLabels
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        spacing: 1
+                                                        Text {
+                                                            width: Math.min(implicitWidth, localDevice.localTiny ? 100 : 132)
+                                                            anchors.horizontalCenter: parent.horizontalCenter
+                                                            text: Ctrl.aliasName.length > 0 ? Ctrl.aliasName : "Handshake"
+                                                            color: FinnTheme.ink
+                                                            font.family: win.textFont
+                                                            font.pixelSize: localDevice.localTiny ? 11 : (win.compactWidth || win.compactHeight ? 12 : 13)
+                                                            font.weight: Font.DemiBold
+                                                            elide: Text.ElideRight
+                                                        }
+                                                        Text {
+                                                            anchors.horizontalCenter: parent.horizontalCenter
+                                                            text: win.tr("Dieses Gerät", "This device")
+                                                            color: FinnTheme.mute
+                                                            font.family: win.textFont
+                                                            font.pixelSize: localDevice.localTiny ? 10 : 12
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Repeater {
+                                            model: win.visibleOrbitDevices()
+                                            delegate: DeviceButton {
+                                                readonly property int orbitCount: Math.min(win.filteredDevices().length, 6)
+                                                readonly property real angle: (((orbitCount === 2 ? 0 : -90) + index * 360 / Math.max(1, orbitCount) + (orbitCount === 6 ? -60 : 0)) * Math.PI) / 180
+                                                x: orbit.width * 0.5 + orbit.width * 0.38 * Math.cos(angle) - width / 2
+                                                y: orbit.height * 0.45 + orbit.height * 0.34 * Math.sin(angle) - win.orbitPeerOffset
+                                                device: modelData
+                                                selected: win.isDeviceSelected(modelData.key)
+                                                paired: win.devicePaired(modelData)
+                                                revealIndex: index
+                                                onToggled: win.toggleDevice(modelData.key)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Item {
+                            id: pickerBottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            height: (win.compactWidth ? 84 : 106) + (win.extraSelectedNames().length > 0 ? 22 : 0)
+                            Column {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.leftMargin: win.pickerSide
+                                anchors.rightMargin: win.pickerSide
+                                anchors.bottomMargin: win.compactWidth ? 10 : 19
+                                spacing: 0
+                                Text {
+                                    visible: win.extraSelectedNames().length > 0
+                                    height: visible ? 22 : 0
+                                    width: parent.width
+                                    text: win.tr("Auswahl: ", "Selected: ") + win.extraSelectedNames().join(", ")
+                                    color: FinnTheme.dim
+                                    font.family: win.textFont
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+                                Row {
+                                    id: sendRow
+                                    readonly property bool canSend: win.selectedDeviceKeys.length > 0 || String(Ctrl.selectedDeviceKey || "").length > 0
+                                    readonly property string targetLabel: win.primaryTargetLabel() || win.tr("Gerät", "device")
+                                    width: parent.width
+                                    height: win.compactWidth ? 40 : 44
+                                    spacing: 10
+                                    FinnButton {
+                                        width: Math.max(0, sendRow.width - qrButton.width - pairButton.width - 20)
+                                        height: win.compactWidth ? 40 : 44
+                                        implicitHeight: win.compactWidth ? 40 : 44
+                                        radius: win.compactWidth ? 20 : 22
+                                        variant: "primary"
+                                        iconName: sendRow.canSend ? "forward" : ""
+                                        text: sendRow.canSend
+                                            ? win.tr("An " + sendRow.targetLabel + " senden", "Send to " + sendRow.targetLabel)
+                                            : win.tr("Gerät auswählen", "Choose a device")
+                                        enabled: sendRow.canSend && !win.discovering
+                                        onClicked: win.sendSelected()
+                                    }
+                                    FinnButton {
+                                        id: qrButton
+                                        width: win.compactWidth ? 40 : 44
+                                        height: win.compactWidth ? 40 : 44
+                                        implicitHeight: win.compactWidth ? 40 : 44
+                                        radius: win.compactWidth ? 20 : 22
+                                        variant: "secondary"
+                                        iconName: "grid"
+                                        text: ""
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: win.tr("Quick Share QR-Code", "Quick Share QR code")
+                                        onClicked: Ctrl.sendViaQuickShareQr()
+                                    }
+                                    FinnButton {
+                                        id: pairButton
+                                        text: win.tr("Koppeln", "Pair")
+                                        variant: "secondary"
+                                        height: win.compactWidth ? 40 : 44
+                                        implicitHeight: win.compactWidth ? 40 : 44
+                                        radius: win.compactWidth ? 20 : 22
+                                        onClicked: win.openPairingShow()
+                                    }
+                                }
+                                Item { width: 1; height: win.compactWidth ? 4 : 13 }
+                                Item {
+                                    width: parent.width
+                                    height: 22
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: win.compactWidth ? 10 : 24
+                                        TextLink {
+                                            label: win.tr("Im Browser teilen", "Share in browser")
+                                            iconName: "globe"
+                                            iconSize: 15
+                                            trailingArrow: true
+                                            compact: true
+                                            onClicked: {
+                                                win.browserStarting = true
+                                                win.browserOpen = true
+                                                Ctrl.shareViaBrowser()
+                                            }
+                                        }
+                                        TextLink {
+                                            label: win.tr("Code eingeben", "Enter code")
+                                            iconName: "keyboard"
+                                            iconSize: 15
+                                            compact: true
+                                            onClicked: win.openPairingEnter()
+                                        }
+                                        TextLink {
+                                            label: win.tr("Weboberfläche", "Web interface")
+                                            iconName: "internet"
+                                            iconSize: 15
+                                            compact: true
                                             onClicked: Ctrl.openWebUi()
                                         }
                                     }
@@ -1412,463 +2012,517 @@ FinnApplicationWindow {
                         }
                     }
 
-                // Sending stage: borderless, vertically centered.
-                Item {
-                    anchors.fill: parent
-                    visible: win.sharePhase === "sending"
-                    readonly property var job: win.activeJob()
-
-                    Column {
-                        anchors.centerIn: parent
-                        width: Math.min(460, parent.width - 32)
-                        spacing: 18
-
-                        Item {
-                            width: 88
-                            height: 88
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: width / 2
-                                color: "transparent"
-                                border.width: 1
-                                border.color: FinnTheme.withAlpha(FinnTheme.accent, 0.22)
-                            }
-                            FinnSquircle {
-                                width: 60
-                                height: 60
-                                radius: 30
-                                anchors.centerIn: parent
-                                color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.10)
-                                borderWidth: 0
-                                FinnIcon {
-                                    anchors.centerIn: parent
-                                    name: "smartphone"
-                                    size: 26
-                                    tint: FinnTheme.accent
-                                }
-                            }
-                        }
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: {
-                                const job = win.activeJob()
-                                const target = win.sendTargets.length > 0
-                                    ? win.sendTargets
-                                    : (Ctrl.selectedDeviceKey ? win.primaryTargetLabel() : win.tr("Gerät", "device"))
-                                if (job && job.state === "waiting")
-                                    return win.tr("Wartet auf " + (job.to || target), "Waiting for " + (job.to || target))
-                                return win.tr("Wird an " + target + " gesendet", "Sending to " + target)
-                            }
-                            color: FinnTheme.ink
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 20
-                            font.weight: Font.DemiBold
-                            wrapMode: Text.Wrap
-                        }
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: win.sendSummary.length > 0
-                                ? win.sendSummary
-                                : (win.fileCountLabel((Ctrl.selectedFiles || []).length) + " · " + win.formatBytes(Ctrl.selectedBytes))
-                            color: FinnTheme.dim
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 13
-                        }
+                    Item {
+                        anchors.fill: parent
+                        visible: win.sharePhase === "sending"
                         Column {
-                            width: parent.width
-                            spacing: 10
-                            Rectangle {
-                                width: parent.width
-                                height: 8
-                                radius: 4
-                                color: FinnTheme.surfaceInput
-                                Rectangle {
-                                    width: parent.width * win.jobProgress(win.activeJob())
-                                    height: parent.height
-                                    radius: 4
-                                    color: FinnTheme.accent
+                            anchors.centerIn: parent
+                            width: Math.min(420, parent.width - 40)
+                            spacing: 0
+                            HandshakeGesture {
+                                width: 244
+                                height: 188
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                pose: {
+                                    const job = win.activeJob()
+                                    return (job && job.state === "waiting") ? "receive" : "send"
                                 }
+                                loop: true
+                                ink: FinnTheme.ink
+                                motionEnabled: !win.reducedMotion
                             }
-                            Row {
-                                width: parent.width
-                                Text {
-                                    width: parent.width / 2
-                                    text: win.activeJob() ? (win.activeJob().progressText || "") : ""
-                                    color: FinnTheme.dim
-                                    font.family: FinnTheme.fontFamily
-                                    font.pixelSize: 12
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    width: parent.width / 2
-                                    horizontalAlignment: Text.AlignRight
-                                    text: Math.round(win.jobProgress(win.activeJob()) * 100) + " %"
-                                    color: FinnTheme.dim
-                                    font.family: FinnTheme.fontFamily
-                                    font.pixelSize: 12
-                                    font.weight: Font.Medium
-                                }
-                            }
-                        }
-                        Row {
-                            width: parent.width
-                            spacing: 8
-                            FinnButton {
-                                width: (parent.width - 8) / 2
-                                height: 38
-                                text: win.tr("Im Hintergrund", "Continue in background")
-                                onClicked: {
-                                    win.visible = false
-                                    Ctrl.setBackgroundNotice(true)
-                                }
-                            }
-                            FinnButton {
-                                width: (parent.width - 8) / 2
-                                height: 38
-                                text: win.tr("Abbrechen", "Cancel")
-                                onClicked: {
-                                    const j = win.activeJob()
-                                    if (j) Ctrl.cancelJob(j.id)
-                                    win.sharePhase = "compose"
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Sent stage: borderless, vertically centered.
-                Item {
-                    anchors.fill: parent
-                    visible: win.sharePhase === "sent"
-
-                    Column {
-                        anchors.centerIn: parent
-                        width: Math.min(460, parent.width - 32)
-                        spacing: 18
-
-                        Item {
-                            width: 88
-                            height: 88
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: width / 2
-                                color: "transparent"
-                                border.width: 1
-                                border.color: FinnTheme.withAlpha(FinnTheme.success, 0.22)
-                            }
-                            FinnSquircle {
-                                width: 60
-                                height: 60
-                                radius: 30
-                                anchors.centerIn: parent
-                                color: FinnTheme.withAlpha(FinnTheme.success, 0.12)
-                                borderWidth: 0
-                                FinnIcon {
-                                    anchors.centerIn: parent
-                                    name: "check"
-                                    size: 28
-                                    tint: FinnTheme.success
-                                }
-                            }
-                        }
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: win.tr("An " + (win.sendTargets.length > 0 ? win.sendTargets : "Gerät") + " gesendet",
-                                        "Sent to " + (win.sendTargets.length > 0 ? win.sendTargets : "device"))
-                            color: FinnTheme.ink
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 20
-                            font.weight: Font.DemiBold
-                            wrapMode: Text.Wrap
-                        }
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: win.sendSummary
-                            color: FinnTheme.dim
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 13
-                        }
-                        Row {
-                            width: parent.width
-                            spacing: 8
-                            FinnButton {
-                                width: (parent.width - 8) / 2
-                                height: 38
-                                text: win.tr("Weiter teilen", "Share more")
-                                onClicked: {
-                                    win.sharePhase = "compose"
-                                    win.sendTargets = ""
-                                    win.sendSummary = ""
-                                }
-                            }
-                            FinnButton {
-                                width: (parent.width - 8) / 2
-                                height: 38
-                                text: win.tr("Fertig", "Done")
-                                variant: "primary"
-                                onClicked: {
-                                    win.sharePhase = "compose"
-                                    win.sendTargets = ""
-                                    win.sendSummary = ""
-                                    Ctrl.clearFiles()
-                                    win.selectedDeviceKeys = []
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ---- Stream mode ------------------------------------------------
-            Item {
-                anchors.fill: parent
-                visible: Ctrl.mode === "airplay"
-
-                Flickable {
-                    id: airFlick
-                    anchors.fill: parent
-                    anchors.topMargin: 42
-                    clip: true
-                    contentWidth: width
-                    contentHeight: Math.max(height, airCol.implicitHeight + 32)
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    Column {
-                        id: airCol
-                        width: Math.min(600, airFlick.width)
-                        x: (airFlick.width - width) / 2
-                        y: Math.max(8, (airFlick.height - airCol.implicitHeight) / 2)
-                        spacing: 16
-
-                        Row {
-                            width: parent.width
-                            height: 32
+                            Item { width: 1; height: 4 }
                             Text {
-                                text: win.tr("An ein Gerät senden", "Send to a device")
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: {
+                                    const job = win.activeJob()
+                                    const target = win.sendTargets.length > 0
+                                        ? win.sendTargets
+                                        : (job && job.to ? job.to : (Ctrl.selectedDeviceKey ? win.primaryTargetLabel() : win.tr("Gerät", "device")))
+                                    if (job && job.state === "waiting")
+                                        return win.tr("Warte auf " + target, "Waiting for " + target)
+                                    return win.tr("Sende an " + target, "Sending to " + target)
+                                }
                                 color: FinnTheme.ink
-                                font.family: FinnTheme.fontFamily
-                                font.pixelSize: 16
+                                font.family: win.displayFont
+                                font.pixelSize: 23
                                 font.weight: Font.DemiBold
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.max(0, parent.width - refreshAir.width - 12)
+                                font.letterSpacing: -0.8
+                                wrapMode: Text.Wrap
                             }
-                            FinnButton {
-                                id: refreshAir
-                                text: Ctrl.airPlayBusy ? win.tr("Suche läuft…", "Searching…") : win.tr("Erneut suchen", "Search again")
-                                implicitHeight: 30
-                                enabled: !Ctrl.airPlayBusy
-                                anchors.verticalCenter: parent.verticalCenter
-                                onClicked: Ctrl.refreshAirPlay()
+                            Item { width: 1; height: 6 }
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: win.sendSummary.length > 0
+                                    ? win.sendSummary
+                                    : (win.fileCountLabel((Ctrl.selectedFiles || []).length) + " · " + win.formatBytes(Ctrl.selectedBytes))
+                                color: FinnTheme.dim
+                                font.family: win.textFont
+                                font.pixelSize: 14
                             }
-                        }
-
-                        Text {
-                            visible: Ctrl.airPlayError.length > 0
-                            width: parent.width
-                            text: Ctrl.airPlayError
-                            color: FinnTheme.danger
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 12
-                            wrapMode: Text.Wrap
-                        }
-
-                        Column {
-                            width: parent.width
-                            spacing: 8
-                            Repeater {
-                                model: Ctrl.airPlayReceivers
-                                delegate: AirPlayRow {
-                                    iconName: modelData.screen === false ? "volume-max" : "tv"
-                                    title: modelData.name || "AirPlay"
-                                    subtitle: modelData.screen === true ? win.tr("Bildschirm und Audio", "Screen and audio")
-                                        : (modelData.screen === false ? win.tr("Nur Audio", "Audio only") : win.tr("Empfänger", "Receiver"))
-                                    actionText: win.tr("Spiegeln", "Mirror")
-                                    actionEnabled: Ctrl.airPlayMirrorAvailable && !Ctrl.airPlayBusy && (modelData.ip || "").length > 0
-                                    onActionClicked: Ctrl.airPlayMirrorConnect(modelData.ip, 0, "")
-                                }
-                            }
-                            Repeater {
-                                model: Ctrl.airPlayMirrorDevices
-                                delegate: AirPlayRow {
-                                    iconName: "tv"
-                                    title: modelData.name || "AirPlay"
-                                    subtitle: modelData.ip || ""
-                                    actionText: win.tr("Spiegeln", "Mirror")
-                                    actionEnabled: Ctrl.airPlayMirrorAvailable && !Ctrl.airPlayBusy
-                                    onActionClicked: Ctrl.airPlayMirrorConnect(modelData.ip, modelData.port || 0, "")
-                                }
-                            }
-                            Repeater {
-                                model: Ctrl.airPlaySpeakers
-                                delegate: AirPlayRow {
-                                    iconName: "volume-02"
-                                    title: modelData.name || "AirPlay"
-                                    subtitle: win.tr("Lautsprecher", "Speaker")
-                                    actionText: win.tr("Abspielen", "Play")
-                                    actionEnabled: !Ctrl.airPlayBusy
-                                    onActionClicked: Ctrl.airPlaySpeakersPlay(modelData.id)
-                                }
-                            }
-                        }
-
-                        FinnGlassPanel {
-                            visible: Ctrl.airPlayReceivers.length === 0 &&
-                                Ctrl.airPlayMirrorDevices.length === 0 &&
-                                Ctrl.airPlaySpeakers.length === 0
-                            width: parent.width
-                            height: 86
-                            radius: 14
-                            fillColor: FinnTheme.tile
-                            borderColor: FinnTheme.hair
-                            borderWidth: 1
-                            specularRim: false
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                spacing: 12
-                                FinnSquircle {
-                                    width: 38
-                                    height: 38
-                                    radius: 11
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.10)
-                                    borderWidth: 0
-                                    FinnIcon {
-                                        anchors.centerIn: parent
-                                        name: "tv"
-                                        size: 18
-                                        tint: FinnTheme.accent
+                            Item { width: 1; height: 20 }
+                            Column {
+                                width: parent.width
+                                spacing: 8
+                                Rectangle {
+                                    id: sendTrack
+                                    width: parent.width
+                                    height: 7
+                                    radius: 3.5
+                                    color: FinnTheme.surfaceInput
+                                    Rectangle {
+                                        height: parent.height
+                                        radius: 3.5
+                                        color: FinnTheme.accent
+                                        width: parent.width * win.jobProgress(win.activeJob())
+                                        Behavior on width {
+                                            enabled: !win.reducedMotion
+                                            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                                        }
                                     }
                                 }
+                                Row {
+                                    width: parent.width
+                                    Text {
+                                        width: parent.width - 56
+                                        text: win.activeJob() ? (win.activeJob().progressText || "") : ""
+                                        color: FinnTheme.dim
+                                        font.family: win.textFont
+                                        font.pixelSize: 12
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        width: 56
+                                        horizontalAlignment: Text.AlignRight
+                                        text: Math.round(win.jobProgress(win.activeJob()) * 100) + " %"
+                                        color: FinnTheme.ink
+                                        font.family: win.textFont
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                    }
+                                }
+                            }
+                            Item { width: 1; height: 22 }
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 9
+                                FinnButton {
+                                    text: win.tr("Im Hintergrund", "Continue in background")
+                                    iconName: "minus-sign"
+                                    variant: "secondary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: {
+                                        win.visible = false
+                                        Ctrl.setBackgroundNotice(true)
+                                    }
+                                }
+                                FinnButton {
+                                    text: win.tr("Abbrechen", "Cancel")
+                                    variant: "ghost"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: {
+                                        const job = win.activeJob()
+                                        if (job) Ctrl.cancelJob(job.id)
+                                        win.sendPending = false
+                                        sendPendingTimer.stop()
+                                        win.sharePhase = "compose"
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Item {
+                        anchors.fill: parent
+                        visible: win.sharePhase === "sent"
+                        Column {
+                            anchors.centerIn: parent
+                            width: Math.min(420, parent.width - 40)
+                            spacing: 0
+                            HandshakeGesture {
+                                width: 244
+                                height: 188
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                pose: "success"
+                                ink: FinnTheme.ink
+                                motionEnabled: !win.reducedMotion
+                            }
+                            Item { width: 1; height: 4 }
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: win.tr("An " + (win.sendTargets.length > 0 ? win.sendTargets : "Gerät") + " gesendet",
+                                             "Sent to " + (win.sendTargets.length > 0 ? win.sendTargets : "device"))
+                                color: FinnTheme.ink
+                                font.family: win.displayFont
+                                font.pixelSize: 23
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: -0.8
+                                wrapMode: Text.Wrap
+                            }
+                            Item { width: 1; height: 6 }
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: win.sendSummary
+                                color: FinnTheme.dim
+                                font.family: win.textFont
+                                font.pixelSize: 14
+                            }
+                            Item { width: 1; height: 22 }
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 9
+                                FinnButton {
+                                    text: win.tr("Weiter teilen", "Share more")
+                                    variant: "secondary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: {
+                                        win.sharePhase = "compose"
+                                        win.sendTargets = ""
+                                        win.sendSummary = ""
+                                    }
+                                }
+                                FinnButton {
+                                    text: win.tr("Fertig", "Done")
+                                    variant: "primary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: {
+                                        win.sharePhase = "compose"
+                                        win.sendPending = false
+                                        sendPendingTimer.stop()
+                                        win.sendTargets = ""
+                                        win.sendSummary = ""
+                                        Ctrl.clearFiles()
+                                        win.selectedDeviceKeys = []
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Item {
+                    id: airView
+                    anchors.fill: parent
+                    visible: Ctrl.mode === "airplay"
+
+                    SheetScroll {
+                        id: airFlick
+                        anchors.fill: parent
+                        contentHeight: Math.max(height, airCol.implicitHeight + 64)
+
+                        Column {
+                            id: airCol
+                            width: Math.min(670, airFlick.width - 60)
+                            x: (airFlick.width - width) / 2
+                            y: 12
+                            spacing: 0
+
+                            Item {
+                                width: parent.width
+                                height: 44
                                 Text {
-                                    width: Math.max(0, parent.width - 50)
+                                    anchors.left: parent.left
                                     anchors.verticalCenter: parent.verticalCenter
+                                    text: "AirPlay"
+                                    color: FinnTheme.ink
+                                    font.family: win.displayFont
+                                    font.pixelSize: 25
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: -0.8
+                                }
+                                TextLink {
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    label: win.tr("Erneut suchen", "Search again")
+                                    iconName: "refresh"
+                                    iconSize: 14
+                                    compact: true
+                                    onClicked: if (!Ctrl.airPlayBusy) Ctrl.refreshAirPlay()
+                                }
+                            }
+
+                            Text {
+                                visible: (Ctrl.airPlayError || "").length > 0
+                                width: parent.width
+                                topPadding: 8
+                                bottomPadding: 4
+                                text: Ctrl.airPlayError || ""
+                                color: FinnTheme.danger
+                                font.family: win.textFont
+                                font.pixelSize: 12
+                                wrapMode: Text.Wrap
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: 50
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 7
+                                    text: win.tr("An ein Gerät senden", "Send to a device")
+                                    color: FinnTheme.ink
+                                    font.family: win.textFont
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: -0.4
+                                }
+                            }
+
+                            Column {
+                                width: parent.width
+                                spacing: 0
+                                Repeater {
+                                    model: Ctrl.airPlayReceivers
+                                    delegate: MediaRow {
+                                        iconName: modelData.screen === false ? "volume-max" : "tv"
+                                        title: modelData.name || "AirPlay"
+                                        subtitle: modelData.screen === true
+                                            ? win.tr("Bildschirm und Audio", "Screen and audio")
+                                            : (modelData.screen === false ? win.tr("Nur Audio", "Audio only") : win.tr("Empfänger", "Receiver"))
+                                        actionText: win.tr("Spiegeln", "Mirror")
+                                        actionEnabled: Ctrl.airPlayMirrorAvailable && !Ctrl.airPlayBusy && (modelData.ip || "").length > 0
+                                        showDivider: index > 0
+                                        onActionClicked: Ctrl.airPlayMirrorConnect(modelData.ip, 0, "")
+                                    }
+                                }
+                                Repeater {
+                                    model: Ctrl.airPlayMirrorDevices
+                                    delegate: MediaRow {
+                                        iconName: "tv"
+                                        title: modelData.name || "AirPlay"
+                                        subtitle: modelData.ip || ""
+                                        actionText: win.tr("Spiegeln", "Mirror")
+                                        actionEnabled: Ctrl.airPlayMirrorAvailable && !Ctrl.airPlayBusy
+                                        showDivider: index > 0 || Ctrl.airPlayReceivers.length > 0
+                                        onActionClicked: Ctrl.airPlayMirrorConnect(modelData.ip, modelData.port || 0, "")
+                                    }
+                                }
+                                Repeater {
+                                    model: Ctrl.airPlaySpeakers
+                                    delegate: MediaRow {
+                                        iconName: "volume-02"
+                                        title: modelData.name || "AirPlay"
+                                        subtitle: win.tr("Lautsprecher", "Speaker")
+                                        actionText: win.tr("Abspielen", "Play")
+                                        actionEnabled: !Ctrl.airPlayBusy
+                                        showDivider: index > 0 || Ctrl.airPlayReceivers.length > 0 || Ctrl.airPlayMirrorDevices.length > 0
+                                        onActionClicked: Ctrl.airPlaySpeakersPlay(modelData.id)
+                                    }
+                                }
+                            }
+
+                            Item {
+                                visible: Ctrl.airPlayReceivers.length === 0 && Ctrl.airPlayMirrorDevices.length === 0 && Ctrl.airPlaySpeakers.length === 0
+                                width: parent.width
+                                height: 164
+                                Text {
+                                    anchors.centerIn: parent
+                                    width: Math.min(360, parent.width - 24)
+                                    horizontalAlignment: Text.AlignHCenter
                                     text: win.tr("Keine Empfänger gefunden. Apple TV oder AirPlay-Lautsprecher müssen im selben Netzwerk sichtbar sein.",
-                                                 "No receivers found. Apple TV or AirPlay speakers must be visible on the same network.")
+                                               "No receivers found. Apple TV or AirPlay speakers must be visible on the same network.")
                                     color: FinnTheme.dim
-                                    font.family: FinnTheme.fontFamily
-                                    font.pixelSize: 12
+                                    font.family: win.textFont
+                                    font.pixelSize: 13
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: 50
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 7
+                                    text: win.tr("Auf diesem Gerät empfangen", "Receive on this device")
+                                    color: FinnTheme.ink
+                                    font.family: win.textFont
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: -0.4
+                                }
+                            }
+
+                            Column {
+                                width: parent.width
+                                spacing: 0
+                                MediaRow {
+                                    iconName: "tv"
+                                    title: win.tr("Bildschirm und Audio", "Screen and audio")
+                                    subtitle: Ctrl.airPlayReceiverActive === "mirror"
+                                        ? win.tr("Empfang aktiv", "Reception active")
+                                        : (Ctrl.airPlayReceiverMirrorAvailable
+                                            ? win.tr("Über UxPlay empfangen", "Receive via UxPlay")
+                                            : win.tr("UxPlay ist nicht installiert", "UxPlay is not installed"))
+                                    actionText: Ctrl.airPlayReceiverActive === "mirror"
+                                        ? win.tr("Beenden", "Stop")
+                                        : win.tr("Starten", "Start")
+                                    actionPrimary: Ctrl.airPlayReceiverActive === "mirror"
+                                    actionEnabled: Ctrl.airPlayReceiverActive === "mirror" || (Ctrl.airPlayReceiverMirrorAvailable && !Ctrl.airPlayBusy)
+                                    onActionClicked: {
+                                        if (Ctrl.airPlayReceiverActive === "mirror") Ctrl.airPlayReceiverStop()
+                                        else Ctrl.airPlayReceiverStart("mirror")
+                                    }
+                                }
+                                MediaRow {
+                                    iconName: "play"
+                                    title: win.tr("Nur Audio", "Audio only")
+                                    subtitle: Ctrl.airPlayReceiverActive === "audio"
+                                        ? win.tr("Empfang aktiv", "Reception active")
+                                        : (Ctrl.airPlayReceiverAudioAvailable
+                                            ? win.tr("Über Shairport Sync empfangen", "Receive via Shairport Sync")
+                                            : win.tr("Shairport Sync ist nicht installiert", "Shairport Sync is not installed"))
+                                    actionText: Ctrl.airPlayReceiverActive === "audio"
+                                        ? win.tr("Beenden", "Stop")
+                                        : win.tr("Starten", "Start")
+                                    actionPrimary: Ctrl.airPlayReceiverActive === "audio"
+                                    actionEnabled: Ctrl.airPlayReceiverActive === "audio" || (Ctrl.airPlayReceiverAudioAvailable && !Ctrl.airPlayBusy)
+                                    showDivider: true
+                                    onActionClicked: {
+                                        if (Ctrl.airPlayReceiverActive === "audio") Ctrl.airPlayReceiverStop()
+                                        else Ctrl.airPlayReceiverStart("audio")
+                                    }
+                                }
+                            }
+
+                            Row {
+                                width: parent.width
+                                topPadding: 18
+                                spacing: 8
+                                FinnIcon {
+                                    name: "info"
+                                    size: 15
+                                    tint: FinnTheme.dim
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Text {
+                                    width: Math.max(0, parent.width - 23)
+                                    text: Ctrl.airPlayReceiverActive.length > 0
+                                        ? win.tr((Ctrl.airPlayReceiverActive === "mirror" ? "Bildschirm und Audio" : "Nur Audio") + " ist aktiv. Beende die Sitzung, um zu wechseln.",
+                                                 (Ctrl.airPlayReceiverActive === "mirror" ? "Screen and audio" : "Audio only") + " is active. Stop the session to switch.")
+                                        : win.tr("Es kann immer nur eine AirPlay-Sitzung aktiv sein.", "Only one AirPlay session can be active at a time.")
+                                    color: FinnTheme.dim
+                                    font.family: win.textFont
+                                    font.pixelSize: 13
                                     wrapMode: Text.Wrap
                                 }
                             }
                         }
+                    }
+                }
 
-                        Rectangle {
-                            width: parent.width
-                            height: 1
-                            color: FinnTheme.hair
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    z: 40
+                    visible: win.dragActive
+                    radius: 22
+                    color: FinnTheme.withAlpha(FinnTheme.tile, 0.94)
+                    border.color: FinnTheme.withAlpha(FinnTheme.accent, 0.55)
+                    border.width: 1.5
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 8
+                        HandshakeGesture {
+                            width: 190
+                            height: 146
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            pose: "receive"
+                            loop: true
+                            ink: FinnTheme.ink
+                            motionEnabled: !win.reducedMotion
                         }
-
                         Text {
-                            text: win.tr("Auf diesem Gerät empfangen", "Receive on this device")
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: win.tr("Zum Hinzufügen loslassen", "Release to add")
                             color: FinnTheme.ink
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 16
+                            font.family: win.displayFont
+                            font.pixelSize: 22
                             font.weight: Font.DemiBold
                         }
-
-                        Column {
-                            width: parent.width
-                            spacing: 8
-                            AirPlayRow {
-                                iconName: "tv"
-                                title: win.tr("Bildschirm und Audio", "Screen and audio")
-                                subtitle: Ctrl.airPlayReceiverActive === "mirror"
-                                    ? win.tr("UxPlay läuft", "UxPlay is running")
-                                    : (Ctrl.airPlayReceiverMirrorAvailable
-                                        ? win.tr("UxPlay ist verfügbar", "UxPlay is available")
-                                        : win.tr("UxPlay ist nicht installiert", "UxPlay is not installed"))
-                                actionText: Ctrl.airPlayReceiverActive === "mirror"
-                                    ? win.tr("Stoppen", "Stop")
-                                    : win.tr("Starten", "Start")
-                                actionPrimary: Ctrl.airPlayReceiverActive !== "mirror"
-                                actionEnabled: Ctrl.airPlayReceiverMirrorAvailable && !Ctrl.airPlayBusy
-                                onActionClicked: {
-                                    if (Ctrl.airPlayReceiverActive === "mirror") Ctrl.airPlayReceiverStop()
-                                    else Ctrl.airPlayReceiverStart("mirror")
-                                }
-                            }
-                            AirPlayRow {
-                                iconName: "play"
-                                title: win.tr("Nur Audio", "Audio only")
-                                subtitle: Ctrl.airPlayReceiverActive === "audio"
-                                    ? win.tr("Shairport Sync läuft", "Shairport Sync is running")
-                                    : (Ctrl.airPlayReceiverAudioAvailable
-                                        ? win.tr("Shairport Sync ist verfügbar", "Shairport Sync is available")
-                                        : win.tr("Shairport Sync ist nicht installiert", "Shairport Sync is not installed"))
-                                actionText: Ctrl.airPlayReceiverActive === "audio"
-                                    ? win.tr("Stoppen", "Stop")
-                                    : win.tr("Starten", "Start")
-                                actionPrimary: Ctrl.airPlayReceiverActive !== "audio"
-                                actionEnabled: Ctrl.airPlayReceiverAudioAvailable && !Ctrl.airPlayBusy
-                                onActionClicked: {
-                                    if (Ctrl.airPlayReceiverActive === "audio") Ctrl.airPlayReceiverStop()
-                                    else Ctrl.airPlayReceiverStart("audio")
-                                }
-                            }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: win.tr("Dateien werden zu Handshake hinzugefügt.", "Files will be added to Handshake.")
+                            color: FinnTheme.dim
+                            font.family: win.textFont
+                            font.pixelSize: 14
                         }
                     }
                 }
             }
         }
 
-        // ---- Real in-app blur behind popups, no dim scrim ----------------
-        Item {
-            id: blurBackdrop
+        Rectangle {
             anchors.fill: parent
-            visible: win.anyPopupVisible
             z: 50
-
+            visible: win.anyPopupVisible
+            color: FinnTheme.withAlpha("#111111", 0.07)
+            opacity: win.anyPopupVisible ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 150 } }
             MouseArea {
                 anchors.fill: parent
-                hoverEnabled: true
                 onClicked: win.closePopups()
             }
         }
 
-        // ---- Popups ------------------------------------------------------
         Item {
             id: popupLayer
             anchors.fill: parent
             z: 60
             visible: win.anyPopupVisible
 
-            // Native file and folder chooser
-            FinnGlassPanel {
+            SheetCard {
                 id: pickerCard
-                visible: win.pickerOpen
-                onVisibleChanged: if (visible) Qt.callLater(function() { pickerFilterInput.forceActiveFocus() })
+                shown: win.pickerOpen
                 anchors.centerIn: parent
-                width: Math.min(600, parent.width - 24)
-                height: Math.min(500, parent.height - 24)
-                radius: 20
-                fillColor: win.popupFill
-                borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.08)
-                borderWidth: 1
-                outerShadow: true
-                backdropBlur: false
-
-                MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+                width: Math.min(660, parent.width - 28)
+                height: Math.min(520, parent.height - 72)
+                onVisibleChanged: if (visible) Qt.callLater(function() { pickerFilterInput.forceActiveFocus() })
 
                 Column {
                     id: pickerCol
+                    readonly property real sidePad: win.compactWidth ? 16 : 24
                     anchors.fill: parent
-                    anchors.margins: 18
+                    anchors.leftMargin: sidePad
+                    anchors.rightMargin: sidePad
+                    anchors.topMargin: win.compactWidth ? 24 : 28
+                    anchors.bottomMargin: win.compactWidth ? 16 : 24
                     spacing: 12
 
-                    ModalHeader {
+                    Item {
                         id: pickerHeader
-                        heading: win.pickerFolderMode
-                            ? win.tr("Ordner auswählen", "Choose folder")
-                            : win.tr("Dateien auswählen", "Choose files")
-                        onClosed: win.closePicker()
+                        width: parent.width
+                        height: 32
+                        SheetTitle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: 36
+                            anchors.rightMargin: 36
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: win.pickerFolderMode
+                                ? win.tr("Ordner auswählen", "Choose folder")
+                                : win.tr("Dateien auswählen", "Choose files")
+                        }
+                        SheetClose {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.rightMargin: win.compactWidth ? -8 : -14
+                            onClicked: win.closePicker()
+                        }
                     }
 
                     Row {
@@ -1879,57 +2533,58 @@ FinnApplicationWindow {
                         FinnIconButton {
                             id: pickerBack
                             iconName: "arrow-left"
-                            buttonSize: 30
+                            buttonSize: 32
                             iconSize: 15
+                            radius: 16
                             enabled: win.pickerPath !== win.pickerParent
                             tooltipText: win.tr("Übergeordneter Ordner", "Parent folder")
                             onClicked: win.loadPickerFolder(win.pickerParent)
                         }
                         Rectangle {
-                            width: pickerPathRow.width - 30 - pickerFilterBox.width - 16
+                            width: Math.max(0, pickerPathRow.width - pickerBack.width - pickerFilterBox.width - 16)
                             height: 32
-                            radius: 8
+                            radius: 16
                             color: FinnTheme.surfaceInput
                             border.color: FinnTheme.hair
                             border.width: 1
                             Text {
                                 anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
                                 verticalAlignment: Text.AlignVCenter
                                 text: win.prettifyPickerPath(win.pickerPath)
                                 color: FinnTheme.ink
-                                font.family: FinnTheme.fontFamily
+                                font.family: win.textFont
                                 font.pixelSize: 12
                                 elide: Text.ElideMiddle
                             }
                         }
                         Rectangle {
                             id: pickerFilterBox
-                            width: 120
+                            width: 138
                             height: 32
-                            radius: 8
+                            radius: 16
                             color: FinnTheme.surfaceInput
                             border.color: FinnTheme.hair
                             border.width: 1
                             Row {
                                 anchors.fill: parent
-                                anchors.leftMargin: 8
+                                anchors.leftMargin: 10
                                 anchors.rightMargin: 8
-                                spacing: 5
+                                spacing: 6
                                 FinnIcon {
                                     name: "search-01"
-                                    size: 12
+                                    size: 13
                                     tint: FinnTheme.mute
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 TextInput {
                                     id: pickerFilterInput
-                                    width: Math.max(0, parent.width - 17)
+                                    width: Math.max(0, parent.width - 19)
                                     height: parent.height
                                     verticalAlignment: TextInput.AlignVCenter
                                     color: FinnTheme.ink
-                                    font.family: FinnTheme.fontFamily
+                                    font.family: win.textFont
                                     font.pixelSize: 12
                                     selectByMouse: true
                                     clip: true
@@ -1940,7 +2595,7 @@ FinnApplicationWindow {
                                         visible: parent.text.length === 0
                                         text: win.tr("Filtern", "Filter")
                                         color: FinnTheme.mute
-                                        font.family: FinnTheme.fontFamily
+                                        font.family: win.textFont
                                         font.pixelSize: 12
                                     }
                                 }
@@ -1951,17 +2606,13 @@ FinnApplicationWindow {
                     Row {
                         id: pickerBody
                         width: parent.width
-                        height: Math.max(120, pickerCol.height - pickerHeader.height -
-                            pickerPathRow.height - pickerFooter.height - pickerCol.spacing * 3)
+                        height: Math.max(120, pickerCol.height - pickerHeader.height - pickerPathRow.height - pickerFooter.height - pickerCol.spacing * 3)
                         spacing: 12
 
-                        Flickable {
-                            width: 126
+                        SheetScroll {
+                            width: win.compactWidth ? 112 : 132
                             height: parent.height
-                            clip: true
-                            contentWidth: width
                             contentHeight: pickerPlacesCol.implicitHeight
-                            boundsBehavior: Flickable.StopAtBounds
                             Column {
                                 id: pickerPlacesCol
                                 width: parent.width
@@ -1972,38 +2623,38 @@ FinnApplicationWindow {
                                         id: pickerPlace
                                         readonly property bool active: win.pickerPath === String(modelData.path || "")
                                         width: pickerPlacesCol.width
-                                        height: 32
-                                        radius: 8
+                                        height: 34
+                                        radius: 10
                                         activeFocusOnTab: true
                                         Accessible.role: Accessible.Button
                                         Accessible.name: win.placeLabel(String(modelData.id || ""))
                                         Keys.onSpacePressed: win.loadPickerFolder(String(modelData.path || ""))
                                         Keys.onReturnPressed: win.loadPickerFolder(String(modelData.path || ""))
                                         Keys.onEnterPressed: win.loadPickerFolder(String(modelData.path || ""))
-                                        color: active
+                                        color: pickerPlace.active
                                             ? FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.10)
                                             : (placeMa.containsMouse ? FinnTheme.surfaceInput : "transparent")
                                         border.color: pickerPlace.activeFocus ? FinnTheme.accent : "transparent"
                                         border.width: pickerPlace.activeFocus ? 1 : 0
                                         Row {
                                             anchors.fill: parent
-                                            anchors.leftMargin: 8
+                                            anchors.leftMargin: 10
                                             anchors.rightMargin: 8
                                             spacing: 8
                                             FinnIcon {
                                                 name: win.placeIcon(String(modelData.id || ""))
                                                 size: 14
-                                                tint: active ? FinnTheme.accent : FinnTheme.dim
+                                                tint: pickerPlace.active ? FinnTheme.accent : FinnTheme.dim
                                                 anchors.verticalCenter: parent.verticalCenter
                                             }
                                             Text {
                                                 width: Math.max(0, parent.width - 22)
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: win.placeLabel(String(modelData.id || ""))
-                                                color: active ? FinnTheme.accent : FinnTheme.ink
-                                                font.family: FinnTheme.fontFamily
+                                                color: pickerPlace.active ? FinnTheme.accent : FinnTheme.ink
+                                                font.family: win.textFont
                                                 font.pixelSize: 12
-                                                font.weight: active ? Font.Medium : Font.Normal
+                                                font.weight: pickerPlace.active ? Font.Medium : Font.Normal
                                                 elide: Text.ElideRight
                                             }
                                         }
@@ -2026,15 +2677,11 @@ FinnApplicationWindow {
                         }
 
                         Item {
-                            width: parent.width - 126 - 1 - 24
+                            width: Math.max(0, parent.width - (win.compactWidth ? 112 : 132) - 1 - 24)
                             height: parent.height
-
-                            Flickable {
+                            SheetScroll {
                                 anchors.fill: parent
-                                clip: true
-                                contentWidth: width
                                 contentHeight: pickerEntriesCol.implicitHeight
-                                boundsBehavior: Flickable.StopAtBounds
                                 Column {
                                     id: pickerEntriesCol
                                     width: parent.width
@@ -2045,7 +2692,7 @@ FinnApplicationWindow {
                                             id: pickerEntry
                                             readonly property bool selected: !!win.pickerSelection[String(modelData.path || "")]
                                             width: pickerEntriesCol.width
-                                            height: 38
+                                            height: 40
                                             activeFocusOnTab: true
                                             Accessible.role: modelData.isDir ? Accessible.Button : Accessible.CheckBox
                                             Accessible.name: String(modelData.name || "")
@@ -2055,7 +2702,7 @@ FinnApplicationWindow {
                                             Keys.onEnterPressed: win.togglePickerEntry(modelData)
                                             Rectangle {
                                                 anchors.fill: parent
-                                                radius: 8
+                                                radius: 10
                                                 color: pickerEntry.selected
                                                     ? FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.10)
                                                     : (entryMa.containsMouse || pickerEntry.activeFocus ? FinnTheme.surfaceInput : "transparent")
@@ -2066,8 +2713,8 @@ FinnApplicationWindow {
                                             }
                                             Row {
                                                 anchors.fill: parent
-                                                anchors.leftMargin: 8
-                                                anchors.rightMargin: 8
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 10
                                                 spacing: 10
                                                 Item {
                                                     width: 18
@@ -2076,7 +2723,7 @@ FinnApplicationWindow {
                                                     Rectangle {
                                                         visible: !modelData.isDir
                                                         anchors.fill: parent
-                                                        radius: 5
+                                                        radius: 6
                                                         color: pickerEntry.selected ? FinnTheme.accent : "transparent"
                                                         border.color: pickerEntry.selected ? FinnTheme.accent : FinnTheme.hair
                                                         border.width: 1
@@ -2085,16 +2732,18 @@ FinnApplicationWindow {
                                                             visible: pickerEntry.selected
                                                             name: "check"
                                                             size: 11
-                                                            tint: FinnTheme.fill
+                                                            tint: "#FFFFFF"
                                                         }
                                                     }
                                                 }
                                                 FinnSquircle {
                                                     width: 28
                                                     height: 28
-                                                    radius: 8
+                                                    radius: 9
                                                     anchors.verticalCenter: parent.verticalCenter
-                                                    color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.20 : 0.10)
+                                                    color: FinnTheme.dark
+                                                        ? FinnTheme.withAlpha(FinnTheme.accent, 0.20)
+                                                        : FinnTheme.withAlpha(FinnTheme.accent, 0.10)
                                                     borderWidth: 0
                                                     specularRim: false
                                                     FinnIcon {
@@ -2109,7 +2758,7 @@ FinnApplicationWindow {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     text: String(modelData.name || "")
                                                     color: FinnTheme.ink
-                                                    font.family: FinnTheme.fontFamily
+                                                    font.family: win.textFont
                                                     font.pixelSize: 12
                                                     font.weight: pickerEntry.selected ? Font.Medium : Font.Normal
                                                     elide: Text.ElideRight
@@ -2123,8 +2772,8 @@ FinnApplicationWindow {
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         text: win.formatBytes(modelData.size)
                                                         color: FinnTheme.mute
-                                                        font.family: FinnTheme.fontFamily
-                                                        font.pixelSize: 11
+                                                        font.family: win.textFont
+                                                        font.pixelSize: 12
                                                     }
                                                     FinnIcon {
                                                         visible: modelData.isDir
@@ -2162,7 +2811,7 @@ FinnApplicationWindow {
                                                 ? win.tr("Keine Unterordner.", "No subfolders.")
                                                 : win.tr("Dieser Ordner ist leer.", "This folder is empty."))))
                                 color: FinnTheme.dim
-                                font.family: FinnTheme.fontFamily
+                                font.family: win.textFont
                                 font.pixelSize: 12
                                 wrapMode: Text.Wrap
                             }
@@ -2172,7 +2821,7 @@ FinnApplicationWindow {
                     Item {
                         id: pickerFooter
                         width: parent.width
-                        height: 34
+                        height: 42
                         Text {
                             anchors.left: parent.left
                             anchors.right: pickerFooterButtons.left
@@ -2184,8 +2833,8 @@ FinnApplicationWindow {
                                     ? win.fileCountLabel(win.pickerSelectedCount()) + " " + win.tr("ausgewählt", "selected")
                                     : win.tr("Dateien auswählen", "Select files"))
                             color: FinnTheme.mute
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 11
+                            font.family: win.textFont
+                            font.pixelSize: 12
                             elide: Text.ElideMiddle
                         }
                         Row {
@@ -2195,8 +2844,9 @@ FinnApplicationWindow {
                             spacing: 8
                             FinnButton {
                                 text: win.tr("Abbrechen", "Cancel")
-                                height: 34
-                                implicitHeight: 34
+                                height: 42
+                                implicitHeight: 42
+                                radius: 21
                                 onClicked: win.closePicker()
                             }
                             FinnButton {
@@ -2204,8 +2854,9 @@ FinnApplicationWindow {
                                     ? win.tr("Ordner hinzufügen", "Add folder")
                                     : win.tr("Hinzufügen", "Add")
                                 variant: "primary"
-                                height: 34
-                                implicitHeight: 34
+                                height: 42
+                                implicitHeight: 42
+                                radius: 21
                                 enabled: win.pickerFolderMode
                                     ? win.pickerPath.length > 0
                                     : win.pickerSelectedCount() > 0
@@ -2216,621 +2867,759 @@ FinnApplicationWindow {
                 }
             }
 
-            // Relay confirmation
-            FinnGlassPanel {
-                visible: Ctrl.relayPromptVisible
+            SheetCard {
+                id: pairCard
+                shown: win.pairingOpen
                 anchors.centerIn: parent
-                width: Math.min(420, parent.width - 40)
-                height: relayCol.implicitHeight + 40
-                radius: 20
-                fillColor: win.popupFill
-                borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.08)
-                borderWidth: 1
-                outerShadow: true
-                backdropBlur: false
-
-                MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
-
-                Column {
-                    id: relayCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 20
-                    spacing: 14
-                    ModalHeader {
-                        heading: win.tr("Über Relay senden?", "Send via relay?")
-                        onClosed: Ctrl.cancelRelaySend()
-                    }
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: win.tr("Dieses Gerät ist nicht direkt erreichbar. Die Übertragung kann verschlüsselt über Relays laufen. Langsamer; Relays sehen Zeitpunkt und Datenmenge, nicht den Inhalt.",
-                                     "This device is not reachable directly. The transfer can run encrypted through relays. Slower; relays see timing and size, not content.")
-                        color: FinnTheme.dim
-                        font.family: FinnTheme.fontFamily
-                        font.pixelSize: 12
-                        wrapMode: Text.Wrap
-                    }
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: (Ctrl.relayPrompt.name || "") + " · " + (Ctrl.relayPrompt.files || 0) + " " +
-                              win.tr("Datei(en)", "file(s)") + ", " + (Ctrl.relayPrompt.totalSize || "")
-                        color: FinnTheme.mute
-                        font.family: FinnTheme.fontFamily
-                        font.pixelSize: 12
-                        wrapMode: Text.Wrap
-                    }
-                    Row {
-                        width: parent.width
-                        spacing: 8
-                        FinnButton {
-                            width: (parent.width - 8) / 2
-                            height: 36
-                            text: win.tr("Abbrechen", "Cancel")
-                            onClicked: Ctrl.cancelRelaySend()
-                        }
-                        FinnButton {
-                            width: (parent.width - 8) / 2
-                            height: 36
-                            text: win.tr("Über Relay senden", "Send via relay")
-                            variant: "primary"
-                            onClicked: Ctrl.confirmRelaySend()
-                        }
-                    }
+                width: Math.min(396, parent.width - 28)
+                height: Math.min(parent.height - 72, pairCol.implicitHeight + win.sheetPadTop + win.sheetPadBottom)
+                Behavior on height {
+                    enabled: !win.reducedMotion
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                 }
-            }
 
-            // Pairing overlay
-            FinnGlassPanel {
-                visible: win.pairingOpen
-                anchors.centerIn: parent
-                width: Math.min(420, parent.width - 40)
-                height: pairCol.implicitHeight + 40
-                radius: 20
-                fillColor: win.popupFill
-                borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.08)
-                borderWidth: 1
-                outerShadow: true
-                backdropBlur: false
-
-                MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
-
-                Column {
-                    id: pairCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 20
-                    spacing: 14
-
-                    ModalHeader {
-                        heading: win.pairingMode === "enter"
-                            ? win.tr("Code eingeben", "Enter code")
-                            : (win.pairingMode === "show"
-                                ? win.tr("Code anzeigen", "Show code")
-                                : win.tr("Gerät koppeln", "Pair device"))
-                        onClosed: win.closePopups()
-                    }
-
-                    Row {
-                        visible: Ctrl.pairingRequestName.length > 0
-                        width: parent.width
-                        spacing: 8
-                        Text {
-                            width: Math.max(0, parent.width - 170)
-                            text: Ctrl.pairingRequestName + " " + win.tr("möchte koppeln", "wants to pair")
-                            color: FinnTheme.ink
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 13
-                            elide: Text.ElideRight
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        FinnButton {
-                            text: win.tr("Ablehnen", "Decline")
-                            implicitHeight: 28
-                            onClicked: Ctrl.answerWirePairing(false)
-                        }
-                        FinnButton {
-                            text: win.tr("Annehmen", "Accept")
-                            variant: "primary"
-                            implicitHeight: 28
-                            onClicked: Ctrl.answerWirePairing(true)
-                        }
-                    }
-
+                SheetScroll {
+                    id: pairColScroll
+                    anchors.fill: parent
+                    contentHeight: pairCol.implicitHeight + win.sheetPadTop + win.sheetPadBottom
                     Column {
-                        visible: win.pairingMode === "choose" && !Ctrl.pairingActive
-                        width: parent.width
-                        spacing: 10
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: win.tr("Beide Geräte müssen dieselbe FinnShare-Version verwenden.",
-                                         "Both devices must run the same FinnShare version.")
-                            color: FinnTheme.dim
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 12
-                            wrapMode: Text.Wrap
-                        }
-                        Rectangle {
-                            width: parent.width
-                            height: 60
-                            radius: 12
-                            color: FinnTheme.surfaceInput
-                            border.color: FinnTheme.hair
-                            border.width: 1
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 12
-                                FinnSquircle {
-                                    width: 34
-                                    height: 34
-                                    radius: 9
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.12)
-                                    borderWidth: 0
-                                    FinnIcon { anchors.centerIn: parent; name: "grid"; size: 17; tint: FinnTheme.accent }
-                                }
-                                Column {
-                                    width: Math.max(0, parent.width - 34 - 34 - 20)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-                                    Text {
-                                        text: win.tr("Code anzeigen", "Show code")
-                                        color: FinnTheme.ink
-                                        font.family: FinnTheme.fontFamily
-                                        font.pixelSize: 13
-                                        font.weight: Font.Medium
-                                    }
-                                    Text {
-                                        width: parent.width
-                                        text: win.tr("Anderes Gerät scannt QR oder gibt den Code ein",
-                                                     "Other device scans the QR or enters the code")
-                                        color: FinnTheme.mute
-                                        font.family: FinnTheme.fontFamily
-                                        font.pixelSize: 11
-                                        elide: Text.ElideRight
-                                    }
-                                }
-                                FinnIcon {
-                                    name: "chevron-right"
-                                    size: 14
-                                    tint: FinnTheme.mute
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    win.pairingMode = "show"
-                                    Ctrl.startWirePairing()
-                                }
-                            }
-                        }
-                        Rectangle {
-                            width: parent.width
-                            height: 60
-                            radius: 12
-                            color: FinnTheme.surfaceInput
-                            border.color: FinnTheme.hair
-                            border.width: 1
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 12
-                                FinnSquircle {
-                                    width: 34
-                                    height: 34
-                                    radius: 9
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.12)
-                                    borderWidth: 0
-                                    FinnIcon { anchors.centerIn: parent; name: "keyboard"; size: 17; tint: FinnTheme.accent }
-                                }
-                                Column {
-                                    width: Math.max(0, parent.width - 34 - 34 - 20)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-                                    Text {
-                                        text: win.tr("Code eingeben", "Enter code")
-                                        color: FinnTheme.ink
-                                        font.family: FinnTheme.fontFamily
-                                        font.pixelSize: 13
-                                        font.weight: Font.Medium
-                                    }
-                                    Text {
-                                        width: parent.width
-                                        text: win.tr("6-stelligen Code vom anderen Gerät eintippen",
-                                                     "Type the 6-digit code from the other device")
-                                        color: FinnTheme.mute
-                                        font.family: FinnTheme.fontFamily
-                                        font.pixelSize: 11
-                                        elide: Text.ElideRight
-                                    }
-                                }
-                                FinnIcon {
-                                    name: "chevron-right"
-                                    size: 14
-                                    tint: FinnTheme.mute
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    win.pairingMode = "enter"
-                                    win.joinCode = ""
-                                }
-                            }
-                        }
-                    }
+                        id: pairCol
+                        x: win.sheetPadX
+                        y: win.sheetPadTop
+                        width: pairColScroll.width - 2 * win.sheetPadX
+                        spacing: 0
 
-                    Column {
-                        visible: win.pairingMode === "show"
-                        width: parent.width
-                        spacing: 12
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: win.tr("Auf dem anderen Gerät eingeben oder QR scannen.",
-                                         "Enter on the other device or scan the QR.")
-                            color: FinnTheme.dim
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 12
-                            wrapMode: Text.Wrap
+                        SheetTitle {
+                            visible: Ctrl.pairingRequestName.length === 0 && !win.pairingLinked()
+                            text: win.tr("Gerät koppeln", "Pair device")
                         }
-                        QrTile {
-                            visible: Ctrl.pairingQr.length > 0
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            source: Ctrl.pairingQr
-                            qrSize: 150
-                        }
-                        Text {
-                            visible: Ctrl.pairingCode.length >= 6
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: Ctrl.pairingCode.length >= 6
-                                ? Ctrl.pairingCode.substring(0, 3) + " " + Ctrl.pairingCode.substring(3)
-                                : Ctrl.pairingCode
-                            color: FinnTheme.ink
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 30
-                            font.weight: Font.DemiBold
-                            font.letterSpacing: 1.2
-                        }
-                        Text {
-                            visible: (Ctrl.pairingStatus.length > 0 && Ctrl.pairingStatus !== "Code auf dem anderen Gerät eingeben.") ||
-                                     (Ctrl.lastMessage || "").length > 0
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: (Ctrl.pairingStatus.length > 0 && Ctrl.pairingStatus !== "Code auf dem anderen Gerät eingeben.")
-                                ? win.pairingStatusText(Ctrl.pairingStatus)
-                                : win.pairingStatusText(Ctrl.lastMessage)
-                            color: FinnTheme.mute
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 12
-                            wrapMode: Text.Wrap
-                        }
-                        Row {
-                            width: parent.width
-                            spacing: 8
-                            FinnButton {
-                                width: (parent.width - 8) / 2
-                                height: 34
-                                text: win.tr("Neuer Code", "New code")
-                                onClicked: Ctrl.startWirePairing()
-                            }
-                            FinnButton {
-                                width: (parent.width - 8) / 2
-                                height: 34
-                                text: win.tr("Fertig", "Done")
-                                variant: "primary"
-                                onClicked: {
-                                    win.closePairing()
-                                    Ctrl.cancelWirePairing()
-                                }
-                            }
-                        }
-                    }
 
-                    Column {
-                        visible: win.pairingMode === "enter"
-                        width: parent.width
-                        spacing: 12
-                        Text {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: win.tr("Gib den 6-stelligen Code des anderen Geräts ein.",
-                                         "Enter the 6-digit code from the other device.")
-                            color: FinnTheme.dim
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 12
-                            wrapMode: Text.Wrap
-                        }
                         Item {
-                            width: 6 * 46 + 5 * 8
-                            height: 54
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            Row {
-                                id: codeSlots
-                                spacing: 8
-                                Repeater {
-                                    model: 6
-                                    delegate: Rectangle {
-                                        readonly property bool active: index === Math.min(5, win.joinCode.length)
-                                        width: 46
-                                        height: 54
-                                        radius: 9
-                                        color: active ? FinnTheme.tile : FinnTheme.surfaceInput
-                                        border.color: active ? FinnTheme.accent : FinnTheme.hair
-                                        border.width: active ? 1.5 : 1
+                            visible: Ctrl.pairingRequestName.length === 0 && !win.pairingLinked()
+                            width: parent.width
+                            height: 57
+                            Rectangle {
+                                x: (parent.width - width) / 2
+                                y: 18
+                                width: 250
+                                height: 39
+                                radius: 19.5
+                                color: FinnTheme.surfaceInput
+                                border.color: FinnTheme.hair
+                                border.width: 1
+                                Rectangle {
+                                    x: (win.pairingMode === "enter") ? 4 + (parent.width - 9) / 2 + 1 : 4
+                                    y: 4
+                                    width: (parent.width - 9) / 2
+                                    height: 31
+                                    radius: 15.5
+                                    color: FinnTheme.tile
+                                    border.color: FinnTheme.hair
+                                    border.width: 1
+                                    Behavior on x {
+                                        enabled: !win.reducedMotion
+                                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                    }
+                                }
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.margins: 4
+                                    spacing: 1
+                                    Item {
+                                        width: (parent.width - 1) / 2
+                                        height: 31
                                         Text {
                                             anchors.centerIn: parent
-                                            text: win.joinCode.length > index ? win.joinCode.charAt(index) : ""
-                                            color: FinnTheme.ink
-                                            font.family: FinnTheme.fontFamily
-                                            font.pixelSize: 22
-                                            font.weight: Font.DemiBold
+                                            text: win.tr("Code anzeigen", "Show code")
+                                            color: win.pairingMode === "enter" ? FinnTheme.dim : FinnTheme.ink
+                                            font.family: win.textFont
+                                            font.pixelSize: 13
+                                            font.weight: Font.Medium
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                win.pairingMode = "show"
+                                                Ctrl.startWirePairing()
+                                            }
+                                        }
+                                    }
+                                    Item {
+                                        width: (parent.width - 1) / 2
+                                        height: 31
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: win.tr("Code eingeben", "Enter code")
+                                            color: win.pairingMode === "enter" ? FinnTheme.ink : FinnTheme.dim
+                                            font.family: win.textFont
+                                            font.pixelSize: 13
+                                            font.weight: Font.Medium
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                win.pairingMode = "enter"
+                                                win.joinCode = ""
+                                                if (Ctrl.pairingActive) Ctrl.cancelWirePairing()
+                                            }
                                         }
                                     }
                                 }
                             }
-                            TextInput {
-                                id: codeInput
-                                anchors.fill: parent
-                                opacity: 0.01
-                                focus: win.pairingOpen && win.pairingMode === "enter"
-                                maximumLength: 6
-                                inputMethodHints: Qt.ImhDigitsOnly
-                                text: win.joinCode
-                                onTextChanged: {
-                                    const digits = text.replace(/[^0-9]/g, "").slice(0, 6)
-                                    if (digits !== win.joinCode) win.joinCode = digits
-                                    if (digits !== text) text = digits
+                        }
+
+                        Column {
+                            visible: Ctrl.pairingRequestName.length > 0
+                            width: parent.width
+                            spacing: 0
+                            HandshakeGesture {
+                                width: 190
+                                height: 146
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                pose: "receive"
+                                loop: true
+                                ink: FinnTheme.ink
+                                motionEnabled: !win.reducedMotion
+                            }
+                            Item { width: 1; height: 12 }
+                            SheetTitle {
+                                text: win.tr(Ctrl.pairingRequestName + " koppeln?", "Pair " + Ctrl.pairingRequestName + "?")
+                            }
+                            Item { width: 1; height: 8 }
+                            SheetNote {
+                                text: Ctrl.pairingCode.length >= 6
+                                    ? win.tr("Auf beiden Geräten muss " + Ctrl.pairingCode.substring(0, 3) + " " + Ctrl.pairingCode.substring(3) + " stehen.",
+                                             "Both devices must show " + Ctrl.pairingCode.substring(0, 3) + " " + Ctrl.pairingCode.substring(3) + ".")
+                                    : win.tr("Bestätige die Kopplung auf beiden Geräten.", "Confirm pairing on both devices.")
+                            }
+                            Item { width: 1; height: 20 }
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 9
+                                FinnButton {
+                                    text: win.tr("Ablehnen", "Decline")
+                                    variant: "secondary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: Ctrl.answerWirePairing(false)
                                 }
-                                onAccepted: if (win.joinCode.length === 6) Ctrl.joinWirePairing(win.joinCode)
+                                FinnButton {
+                                    text: win.tr("Koppeln", "Pair")
+                                    variant: "primary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: Ctrl.answerWirePairing(true)
+                                }
+                            }
+                        }
+
+                        Column {
+                            visible: Ctrl.pairingRequestName.length === 0 && !win.pairingLinked() && win.pairingMode !== "enter"
+                            width: parent.width
+                            spacing: 0
+                            Item { width: 1; height: 16 }
+                            QrTile {
+                                visible: Ctrl.pairingQr.length > 0
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                source: Ctrl.pairingQr
+                                qrSize: 158
+                            }
+                            Text {
+                                visible: Ctrl.pairingQr.length === 0
+                                width: parent.width
+                                topPadding: 24
+                                bottomPadding: 24
+                                horizontalAlignment: Text.AlignHCenter
+                                text: Ctrl.pairingActive
+                                    ? win.tr("Code wird erstellt …", "Creating code …")
+                                    : (Ctrl.lastMessage.length > 0
+                                        ? win.localizedMessage(Ctrl.lastMessage)
+                                        : win.tr("Code wird erstellt …", "Creating code …"))
+                                color: (!Ctrl.pairingActive && Ctrl.lastMessage.length > 0) ? FinnTheme.danger : FinnTheme.dim
+                                font.family: win.textFont
+                                font.pixelSize: 13
+                                wrapMode: Text.Wrap
+                            }
+                            Item {
+                                visible: Ctrl.pairingCode.length >= 6
+                                width: parent.width
+                                height: 46
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 4
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: Ctrl.pairingCode.length >= 6
+                                            ? Ctrl.pairingCode.substring(0, 3) + " " + Ctrl.pairingCode.substring(3)
+                                            : Ctrl.pairingCode
+                                        color: FinnTheme.ink
+                                        font.family: win.displayFont
+                                        font.pixelSize: 32
+                                        font.weight: Font.DemiBold
+                                        font.letterSpacing: 1.5
+                                    }
+                                    FinnIconButton {
+                                        iconName: win.copiedValue === Ctrl.pairingCode ? "check" : "copy"
+                                        buttonSize: 38
+                                        iconSize: 16
+                                        radius: 19
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        tooltipText: win.tr("Code kopieren", "Copy code")
+                                        onClicked: win.copyText(Ctrl.pairingCode)
+                                    }
+                                }
+                            }
+                            Text {
+                                visible: Ctrl.pairingStatus.length > 0 && Ctrl.pairingStatus !== "Code auf dem anderen Gerät eingeben."
+                                width: parent.width
+                                topPadding: 10
+                                horizontalAlignment: Text.AlignHCenter
+                                text: win.pairingStatusText(Ctrl.pairingStatus)
+                                color: FinnTheme.dim
+                                font.family: win.textFont
+                                font.pixelSize: 12
+                                wrapMode: Text.Wrap
+                            }
+                            Text {
+                                width: parent.width
+                                topPadding: 8
+                                horizontalAlignment: Text.AlignHCenter
+                                text: win.tr("Beide Geräte müssen dieselbe Handshake-Version verwenden.",
+                                             "Both devices must run the same Handshake version.")
+                                color: FinnTheme.dim
+                                font.family: win.textFont
+                                font.pixelSize: 12
+                                wrapMode: Text.Wrap
+                            }
+                            Item { width: 1; height: 18 }
+                            Item {
+                                width: parent.width
+                                height: 42
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 9
+                                    FinnButton {
+                                        text: win.tr("Neuer Code", "New code")
+                                        variant: "secondary"
+                                        height: 42
+                                        implicitHeight: 42
+                                        radius: 21
+                                        onClicked: Ctrl.startWirePairing()
+                                    }
+                                    FinnButton {
+                                        text: win.tr("Fertig", "Done")
+                                        variant: "primary"
+                                        height: 42
+                                        implicitHeight: 42
+                                        radius: 21
+                                        onClicked: {
+                                            win.closePairing()
+                                            if (Ctrl.pairingActive) Ctrl.cancelWirePairing()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Column {
+                            visible: Ctrl.pairingRequestName.length === 0 && !win.pairingLinked() && win.pairingMode === "enter"
+                            width: parent.width
+                            spacing: 0
+                            Item { width: 1; height: 18 }
+                            SheetNote {
+                                text: win.tr("Gib den sechsstelligen Code des anderen Geräts ein.",
+                                             "Enter the six-digit code from the other device.")
+                            }
+                            Item { width: 1; height: 16 }
+                            Item {
+                                width: 6 * 44 + 5 * 6
+                                height: 54
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                Row {
+                                    spacing: 6
+                                    Repeater {
+                                        model: 6
+                                        delegate: Rectangle {
+                                            readonly property bool active: index === Math.min(5, win.joinCode.length)
+                                            width: 44
+                                            height: 54
+                                            radius: 13
+                                            color: active ? FinnTheme.tile : FinnTheme.surfaceInput
+                                            border.color: active ? FinnTheme.accent : FinnTheme.hair
+                                            border.width: active ? 1.5 : 1
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: win.joinCode.length > index ? win.joinCode.charAt(index) : ""
+                                                color: FinnTheme.ink
+                                                font.family: win.displayFont
+                                                font.pixelSize: 24
+                                                font.weight: Font.DemiBold
+                                            }
+                                        }
+                                    }
+                                }
+                                TextInput {
+                                    id: codeInput
+                                    anchors.fill: parent
+                                    opacity: 0.01
+                                    focus: win.pairingOpen && win.pairingMode === "enter"
+                                    maximumLength: 6
+                                    inputMethodHints: Qt.ImhDigitsOnly
+                                    text: win.joinCode
+                                    onTextChanged: {
+                                        const digits = text.replace(/[^0-9]/g, "").slice(0, 6)
+                                        if (digits !== win.joinCode) win.joinCode = digits
+                                        if (digits !== text) text = digits
+                                    }
+                                    onAccepted: if (win.joinCode.length === 6) Ctrl.joinWirePairing(win.joinCode)
+                                }
+                            }
+                            Text {
+                                visible: (Ctrl.pairingStatus.length > 0 && Ctrl.pairingStatus !== "Code auf dem anderen Gerät eingeben.") ||
+                                         Ctrl.lastMessage.length > 0
+                                width: parent.width
+                                topPadding: 12
+                                horizontalAlignment: Text.AlignHCenter
+                                text: (Ctrl.pairingStatus.length > 0 && Ctrl.pairingStatus !== "Code auf dem anderen Gerät eingeben.")
+                                    ? win.pairingStatusText(Ctrl.pairingStatus)
+                                    : win.localizedMessage(Ctrl.lastMessage)
+                                color: (Ctrl.pairingStatus.length > 0 && Ctrl.pairingStatus !== "Code auf dem anderen Gerät eingeben.")
+                                    ? FinnTheme.dim : FinnTheme.danger
+                                font.family: win.textFont
+                                font.pixelSize: 12
+                                wrapMode: Text.Wrap
+                            }
+                            Item { width: 1; height: 18 }
+                            Item {
+                                width: parent.width
+                                height: 42
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 9
+                                    FinnButton {
+                                        text: win.tr("Abbrechen", "Cancel")
+                                        variant: "secondary"
+                                        height: 42
+                                        implicitHeight: 42
+                                        radius: 21
+                                        onClicked: win.closePopups()
+                                    }
+                                    FinnButton {
+                                        text: win.tr("Verbinden", "Connect")
+                                        variant: "primary"
+                                        height: 42
+                                        implicitHeight: 42
+                                        radius: 21
+                                        enabled: win.joinCode.length === 6
+                                        onClicked: Ctrl.joinWirePairing(win.joinCode)
+                                    }
+                                }
+                            }
+                        }
+
+                        Column {
+                            visible: Ctrl.pairingRequestName.length === 0 && win.pairingLinked()
+                            width: parent.width
+                            spacing: 0
+                            HandshakeGesture {
+                                width: 190
+                                height: 146
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                pose: "success"
+                                ink: FinnTheme.ink
+                                motionEnabled: !win.reducedMotion
+                            }
+                            Item { width: 1; height: 12 }
+                            SheetTitle {
+                                text: win.tr("Gerät gekoppelt", "Device paired")
+                            }
+                            Item { width: 1; height: 10 }
+                            SheetNote {
+                                text: win.pairingStatusText(Ctrl.pairingStatus)
+                            }
+                            Item { width: 1; height: 20 }
+                            FinnButton {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: win.tr("Fertig", "Done")
+                                variant: "primary"
+                                height: 42
+                                implicitHeight: 42
+                                radius: 21
+                                onClicked: win.closePopups()
+                            }
+                        }
+                    }
+                }
+
+                SheetClose {
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.topMargin: 10
+                    anchors.rightMargin: 10
+                    onClicked: win.closePopups()
+                }
+            }
+
+            SheetCard {
+                id: browserCard
+                shown: win.browserPopupVisible
+                anchors.centerIn: parent
+                width: Math.min(396, parent.width - 28)
+                height: Math.min(parent.height - 72, browserCol.implicitHeight + win.sheetPadTop + win.sheetPadBottom)
+                Behavior on height {
+                    enabled: !win.reducedMotion
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
+
+                SheetScroll {
+                    id: browserColScroll
+                    anchors.fill: parent
+                    contentHeight: browserCol.implicitHeight + win.sheetPadTop + win.sheetPadBottom
+                    Column {
+                        id: browserCol
+                        x: win.sheetPadX
+                        y: win.sheetPadTop
+                        width: browserColScroll.width - 2 * win.sheetPadX
+                        spacing: 0
+
+                        SheetTitle {
+                            text: win.tr("Im Browser teilen", "Share in browser")
+                        }
+                        Item { width: 1; height: 10 }
+                        SheetNote {
+                            text: win.tr("Scanne den QR-Code oder gib die Adresse und den Zugangscode im Browser ein.",
+                                         "Scan the QR code or enter the address and access code in the browser.")
+                        }
+                        Item { width: 1; height: 16 }
+                        QrTile {
+                            visible: win.browserQrSource().length > 0
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            source: win.browserQrSource()
+                            qrSize: 158
+                        }
+                        Item { width: 1; height: 14 }
+                        Rectangle {
+                            width: parent.width
+                            height: 38
+                            radius: 12
+                            color: FinnTheme.surfaceInput
+                            Row {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 2
+                                spacing: 7
+                                FinnIcon {
+                                    name: "globe"
+                                    size: 15
+                                    tint: FinnTheme.dim
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Text {
+                                    width: Math.max(0, parent.width - 15 - 7 - browserCopy.width - 7 - 12)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: Ctrl.browserShare.url || ""
+                                    color: FinnTheme.ink
+                                    font.family: win.textFont
+                                    font.pixelSize: 13
+                                    font.weight: Font.Medium
+                                    elide: Text.ElideRight
+                                }
+                                FinnIconButton {
+                                    id: browserCopy
+                                    iconName: win.copiedValue === String((Ctrl.browserShare && Ctrl.browserShare.url) || "") ? "check" : "copy"
+                                    buttonSize: 30
+                                    iconSize: 14
+                                    radius: 15
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    tooltipText: win.tr("Adresse kopieren", "Copy address")
+                                    onClicked: win.copyText(String((Ctrl.browserShare && Ctrl.browserShare.url) || ""))
+                                }
                             }
                         }
                         Text {
-                            visible: Ctrl.pairingStatus.length > 0 && Ctrl.pairingStatus !== "Code auf dem anderen Gerät eingeben."
+                            visible: String((Ctrl.browserShare && Ctrl.browserShare.pin) || "").length > 0
+                            width: parent.width
+                            topPadding: 14
+                            horizontalAlignment: Text.AlignHCenter
+                            text: win.tr("Zugangscode", "Access code")
+                            color: FinnTheme.dim
+                            font.family: win.textFont
+                            font.pixelSize: 12
+                        }
+                        Text {
+                            visible: String((Ctrl.browserShare && Ctrl.browserShare.pin) || "").length > 0
+                            width: parent.width
+                            topPadding: 2
+                            horizontalAlignment: Text.AlignHCenter
+                            text: String((Ctrl.browserShare && Ctrl.browserShare.pin) || "")
+                            color: FinnTheme.ink
+                            font.family: win.displayFont
+                            font.pixelSize: 30
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 1.5
+                        }
+                        Item { width: 1; height: 8 }
+                        Text {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
-                            text: win.pairingStatusText(Ctrl.pairingStatus)
+                            text: win.tr("Gültig nur für diese Übertragung.", "Valid for this transfer only.")
+                            color: FinnTheme.dim
+                            font.family: win.textFont
+                            font.pixelSize: 12
+                        }
+                        Item { width: 1; height: 18 }
+                        Item {
+                            width: parent.width
+                            height: 42
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 9
+                                FinnButton {
+                                    text: win.tr("Beenden", "Stop")
+                                    variant: "secondary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: {
+                                        Ctrl.stopBrowserShare()
+                                        win.browserOpen = false
+                                        win.browserStarting = false
+                                    }
+                                }
+                                FinnButton {
+                                    text: win.tr("Fertig", "Done")
+                                    variant: "primary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: {
+                                        win.browserOpen = false
+                                        win.browserStarting = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                SheetClose {
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.topMargin: 10
+                    anchors.rightMargin: 10
+                    onClicked: {
+                        win.browserOpen = false
+                        win.browserStarting = false
+                    }
+                }
+            }
+
+            SheetCard {
+                id: qrCard
+                shown: Ctrl.qrSendActive
+                anchors.centerIn: parent
+                width: Math.min(396, parent.width - 28)
+                height: Math.min(parent.height - 72, qrCol.implicitHeight + win.sheetPadTop + win.sheetPadBottom)
+
+                SheetScroll {
+                    id: qrColScroll
+                    anchors.fill: parent
+                    contentHeight: qrCol.implicitHeight + win.sheetPadTop + win.sheetPadBottom
+                    Column {
+                        id: qrCol
+                        x: win.sheetPadX
+                        y: win.sheetPadTop
+                        width: qrColScroll.width - 2 * win.sheetPadX
+                        spacing: 0
+
+                        SheetTitle {
+                            text: win.tr("Quick Share", "Quick Share")
+                        }
+                        Item { width: 1; height: 10 }
+                        SheetNote {
+                            text: win.tr("Mit einem Android-Gerät scannen, um " +
+                                       win.fileCountLabel((Ctrl.selectedFiles || []).length) + " auszuwählen.",
+                                       "Scan with an Android device to pick " +
+                                       win.fileCountLabel((Ctrl.selectedFiles || []).length) + ".")
+                        }
+                        Item { width: 1; height: 16 }
+                        QrTile {
+                            visible: Ctrl.qrSendImage.length > 0
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            source: Ctrl.qrSendImage
+                            qrSize: 158
+                        }
+                        Text {
+                            visible: Ctrl.qrSendImage.length === 0
+                            width: parent.width
+                            topPadding: 24
+                            bottomPadding: 24
+                            horizontalAlignment: Text.AlignHCenter
+                            text: win.tr("QR-Code wird erstellt …", "Creating QR code …")
+                            color: FinnTheme.dim
+                            font.family: win.textFont
+                            font.pixelSize: 13
+                        }
+                        Item { width: 1; height: 12 }
+                        SheetNote {
+                            text: win.tr("Mit der Kamera des Android- oder Samsung-Geräts scannen. Der Code ist nur kurz gültig.",
+                                         "Scan with the camera on the Android or Samsung device. The code is valid for a short time.")
+                        }
+                        Item { width: 1; height: 18 }
+                        Item {
+                            width: parent.width
+                            height: 42
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 9
+                                FinnButton {
+                                    text: win.tr("Abbrechen", "Cancel")
+                                    variant: "secondary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: Ctrl.cancelQuickShareQr()
+                                }
+                                FinnButton {
+                                    text: win.tr("Fertig", "Done")
+                                    variant: "primary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: Ctrl.cancelQuickShareQr()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                SheetClose {
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.topMargin: 10
+                    anchors.rightMargin: 10
+                    onClicked: Ctrl.cancelQuickShareQr()
+                }
+            }
+
+            SheetCard {
+                id: relayCard
+                shown: Ctrl.relayPromptVisible
+                anchors.centerIn: parent
+                width: Math.min(396, parent.width - 28)
+                height: Math.min(parent.height - 72, relayCol.implicitHeight + win.sheetPadTop + win.sheetPadBottom)
+
+                SheetScroll {
+                    id: relayColScroll
+                    anchors.fill: parent
+                    contentHeight: relayCol.implicitHeight + win.sheetPadTop + win.sheetPadBottom
+                    Column {
+                        id: relayCol
+                        x: win.sheetPadX
+                        y: win.sheetPadTop
+                        width: relayColScroll.width - 2 * win.sheetPadX
+                        spacing: 0
+
+                        FinnIcon {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            name: "internet"
+                            size: 38
+                            tint: FinnTheme.ink
+                        }
+                        Item { width: 1; height: 12 }
+                        SheetTitle {
+                            text: win.tr("Über ein Relay senden?", "Send via relay?")
+                        }
+                        Item { width: 1; height: 10 }
+                        SheetNote {
+                            text: {
+                                const target = String((Ctrl.relayPrompt && Ctrl.relayPrompt.name) || "")
+                                if (target.length > 0)
+                                    return win.tr("Eine direkte Verbindung zu " + target + " ist nicht möglich. Ein Relay kann die verschlüsselten Daten weiterleiten. Langsamer; Relays sehen Zeitpunkt und Datenmenge, nicht den Inhalt.",
+                                                  "A direct connection to " + target + " isn't possible. A relay can forward the encrypted data. Slower; relays see timing and size, not content.")
+                                return win.tr("Eine direkte Verbindung ist nicht möglich. Ein Relay kann die verschlüsselten Daten weiterleiten. Langsamer; Relays sehen Zeitpunkt und Datenmenge, nicht den Inhalt.",
+                                              "A direct connection isn't possible. A relay can forward the encrypted data. Slower; relays see timing and size, not content.")
+                            }
+                        }
+                        Text {
+                            visible: String((Ctrl.relayPrompt && Ctrl.relayPrompt.name) || "").length > 0
+                            width: parent.width
+                            topPadding: 10
+                            horizontalAlignment: Text.AlignHCenter
+                            text: ((Ctrl.relayPrompt && Ctrl.relayPrompt.name) || "") + " · " +
+                                  ((Ctrl.relayPrompt && Ctrl.relayPrompt.files) || 0) + " " +
+                                  win.tr("Datei(en)", "file(s)") + ", " +
+                                  ((Ctrl.relayPrompt && Ctrl.relayPrompt.totalSize) || "")
                             color: FinnTheme.mute
-                            font.family: FinnTheme.fontFamily
+                            font.family: win.textFont
                             font.pixelSize: 12
                             wrapMode: Text.Wrap
                         }
-                        Row {
+                        Item { width: 1; height: 20 }
+                        Item {
                             width: parent.width
-                            spacing: 8
-                            FinnButton {
-                                width: (parent.width - 8) / 2
-                                height: 34
-                                text: win.tr("Zurück", "Back")
-                                onClicked: {
-                                    win.joinCode = ""
-                                    win.pairingMode = "choose"
-                                    Ctrl.cancelWirePairing()
+                            height: 42
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 9
+                                FinnButton {
+                                    text: win.tr("Abbrechen", "Cancel")
+                                    variant: "secondary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: Ctrl.cancelRelaySend()
+                                }
+                                FinnButton {
+                                    text: win.tr("Erlauben", "Allow")
+                                    iconName: "check"
+                                    variant: "primary"
+                                    height: 42
+                                    implicitHeight: 42
+                                    radius: 21
+                                    onClicked: Ctrl.confirmRelaySend()
                                 }
                             }
-                            FinnButton {
-                                width: (parent.width - 8) / 2
-                                height: 34
-                                text: win.tr("Verbinden", "Connect")
-                                variant: "primary"
-                                enabled: win.joinCode.length === 6
-                                onClicked: Ctrl.joinWirePairing(win.joinCode)
-                            }
                         }
                     }
+                }
+
+                SheetClose {
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.topMargin: 10
+                    anchors.rightMargin: 10
+                    onClicked: Ctrl.cancelRelaySend()
                 }
             }
+        }
 
-            // Browser share
-            FinnGlassPanel {
-                visible: win.browserPopupVisible
-                anchors.centerIn: parent
-                width: Math.min(420, parent.width - 40)
-                height: browserCol.implicitHeight + 40
-                radius: 20
-                fillColor: win.popupFill
-                borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.08)
-                borderWidth: 1
-                outerShadow: true
-                backdropBlur: false
-
-                MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
-
-                Column {
-                    id: browserCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 20
-                    spacing: 14
-                    ModalHeader {
-                        heading: win.tr("Im Browser teilen", "Share in browser")
-                        onClosed: win.browserOpen = false
-                    }
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: win.tr("Scanne den QR-Code oder öffne den Link und gib den Zugangscode ein.",
-                                     "Scan the QR code or open the link and enter the access code.")
-                        color: FinnTheme.dim
-                        font.family: FinnTheme.fontFamily
-                        font.pixelSize: 12
-                        wrapMode: Text.Wrap
-                    }
-                    QrTile {
-                        visible: win.browserQrSource().length > 0
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        source: win.browserQrSource()
-                        qrSize: 150
-                    }
-                    Rectangle {
-                        width: parent.width
-                        height: 38
-                        radius: 10
-                        color: FinnTheme.surfaceInput
-                        border.color: FinnTheme.hair
-                        border.width: 1
-                        Row {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 8
-                            FinnIcon {
-                                name: "internet"
-                                size: 15
-                                tint: FinnTheme.dim
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Text {
-                                width: parent.width - 22
-                                text: Ctrl.browserShare.url || ""
-                                color: FinnTheme.ink
-                                font.family: FinnTheme.fontFamily
-                                font.pixelSize: 13
-                                font.weight: Font.Medium
-                                elide: Text.ElideRight
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                        }
-                    }
-                    Text {
-                        visible: (Ctrl.browserShare.pin || "").length > 0
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: win.tr("Zugangscode", "Access code")
-                        color: FinnTheme.dim
-                        font.family: FinnTheme.fontFamily
-                        font.pixelSize: 11
-                    }
-                    Text {
-                        visible: (Ctrl.browserShare.pin || "").length > 0
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: Ctrl.browserShare.pin || ""
-                        color: FinnTheme.ink
-                        font.family: FinnTheme.fontFamily
-                        font.pixelSize: 30
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 1.5
-                    }
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: win.tr("Gültig nur für diese Übertragung.", "Valid for this transfer only.")
-                        color: FinnTheme.mute
-                        font.family: FinnTheme.fontFamily
-                        font.pixelSize: 11
-                    }
-                    Row {
-                        width: parent.width
-                        spacing: 8
-                        FinnButton {
-                            width: (parent.width - 8) / 2
-                            height: 34
-                            text: win.tr("Beenden", "Stop")
-                            onClicked: {
-                                Ctrl.stopBrowserShare()
-                                win.browserOpen = false
-                            }
-                        }
-                        FinnButton {
-                            width: (parent.width - 8) / 2
-                            height: 34
-                            text: win.tr("Fertig", "Done")
-                            variant: "primary"
-                            onClicked: win.browserOpen = false
-                        }
-                    }
-                }
-            }
-
-            // Quick Share QR
-            FinnGlassPanel {
-                visible: Ctrl.qrSendActive
-                anchors.centerIn: parent
-                width: Math.min(420, parent.width - 40)
-                height: qrCol.implicitHeight + 40
-                radius: 20
-                fillColor: win.popupFill
-                borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.08)
-                borderWidth: 1
-                outerShadow: true
-                backdropBlur: false
-
-                MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
-
-                Column {
-                    id: qrCol
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.margins: 20
-                    spacing: 14
-                    ModalHeader {
-                        heading: win.tr("Quick Share per QR-Code", "Quick Share via QR")
-                        onClosed: Ctrl.cancelQuickShareQr()
-                    }
-                    QrTile {
-                        visible: Ctrl.qrSendImage.length > 0
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        source: Ctrl.qrSendImage
-                        qrSize: 164
-                    }
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: win.tr("Mit der Kamera des Android- oder Samsung-Geräts scannen. Der Code ist nur kurz gültig.",
-                                     "Scan with the camera on the Android or Samsung device. The code is valid for a short time.")
-                        color: FinnTheme.dim
-                        font.family: FinnTheme.fontFamily
-                        font.pixelSize: 12
-                        wrapMode: Text.Wrap
-                    }
-                    Row {
-                        width: parent.width
-                        spacing: 8
-                        FinnButton {
-                            width: (parent.width - 8) / 2
-                            height: 34
-                            text: win.tr("Abbrechen", "Cancel")
-                            onClicked: Ctrl.cancelQuickShareQr()
-                        }
-                        FinnButton {
-                            width: (parent.width - 8) / 2
-                            height: 34
-                            text: win.tr("Fertig", "Done")
-                            variant: "primary"
-                            onClicked: Ctrl.cancelQuickShareQr()
-                        }
-                    }
-                }
+        DropArea {
+            anchors.fill: parent
+            z: 70
+            onEntered: win.dragActive = true
+            onExited: win.dragActive = false
+            onDropped: function(drop) {
+                win.dragActive = false
+                const paths = win.pathsFromUrls(drop.urls)
+                if (paths.length > 0) Ctrl.addPaths(paths)
             }
         }
     }
 
-    // ---- Background transfer progress window ---------------------------
     Window {
         id: progressWindow
-        width: 460
-        height: 212
+        width: 364
+        height: 132
         visible: !win.visible && Ctrl.activeTransfers && progressWindow.job !== null
         transientParent: null
         flags: Qt.Window | Qt.FramelessWindowHint
         color: "transparent"
-        title: "FinnShare"
+        title: "Handshake"
         x: win.x + win.width - width - 12
         y: win.y + win.height - height - 12
 
@@ -2838,47 +3627,43 @@ FinnApplicationWindow {
 
         FinnGlassPanel {
             anchors.fill: parent
-            anchors.margins: 16
-            radius: 20
-            fillColor: win.popupFill
-            borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.08)
+            radius: 24
+            fillColor: win.glassFill
+            borderColor: win.sheetBorder
             borderWidth: 1
-            outerShadow: true
-            backdropBlur: false
+            outerShadow: false
+            backdropBlur: true
 
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
-            Column {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: 22
-                spacing: 14
+            Row {
+                anchors.fill: parent
+                anchors.leftMargin: 15
+                anchors.rightMargin: 15
+                anchors.topMargin: 15
+                anchors.bottomMargin: 15
+                spacing: 12
 
-                Row {
-                    width: parent.width
-                    height: 44
-                    spacing: 12
-                    FinnSquircle {
-                        width: 42
-                        height: 42
-                        radius: 21
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.12)
-                        borderWidth: 0
-                        FinnIcon {
-                            anchors.centerIn: parent
-                            name: "smartphone"
-                            size: 19
-                            tint: FinnTheme.accent
-                        }
-                    }
-                    Column {
-                        width: Math.max(0, parent.width - 42 - progressPct.width - 36)
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 3
+                HandshakeGesture {
+                    width: 84
+                    height: 65
+                    anchors.verticalCenter: parent.verticalCenter
+                    pose: progressWindow.job && progressWindow.job.state === "waiting" ? "receive" : "send"
+                    loop: true
+                    ink: FinnTheme.ink
+                    motionEnabled: !win.reducedMotion
+                }
+
+                Column {
+                    width: Math.max(0, parent.width - 84 - 12)
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 0
+
+                    Row {
+                        width: parent.width
                         Text {
-                            width: parent.width
+                            width: Math.max(0, parent.width - progressPct.width - 8)
+                            anchors.verticalCenter: parent.verticalCenter
                             text: progressWindow.job
                                 ? (progressWindow.job.state === "waiting"
                                     ? win.tr("Wartet auf " + (progressWindow.job.to || "Gerät"),
@@ -2887,123 +3672,126 @@ FinnApplicationWindow {
                                              "Sending to " + (progressWindow.job.to || "device")))
                                 : ""
                             color: FinnTheme.ink
-                            font.family: FinnTheme.fontFamily
+                            font.family: win.textFont
                             font.pixelSize: 14
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                         }
                         Text {
-                            width: parent.width
-                            text: progressWindow.job ? ((progressWindow.job.items || []).join(", ")) : ""
-                            color: FinnTheme.dim
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 12
-                            elide: Text.ElideRight
+                            id: progressPct
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Math.round(win.jobProgress(progressWindow.job) * 100) + " %"
+                            color: FinnTheme.accent
+                            font.family: win.displayFont
+                            font.pixelSize: 18
+                            font.weight: Font.DemiBold
                         }
                     }
+                    Item { width: 1; height: 3 }
                     Text {
-                        id: progressPct
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: Math.round(win.jobProgress(progressWindow.job) * 100) + " %"
-                        color: FinnTheme.accent
-                        font.family: FinnTheme.fontFamily
-                        font.pixelSize: 24
-                        font.weight: Font.DemiBold
-                    }
-                }
-
-                Rectangle {
-                    width: parent.width
-                    height: 8
-                    radius: 4
-                    color: FinnTheme.surfaceInput
-                    Rectangle {
-                        width: parent.width * win.jobProgress(progressWindow.job)
-                        height: parent.height
-                        radius: 4
-                        color: FinnTheme.accent
-                    }
-                }
-
-                Row {
-                    width: parent.width
-                    spacing: 8
-                    Text {
-                        width: Math.max(0, parent.width - progressCancel.width - 8)
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: progressWindow.job ? (progressWindow.job.progressText || "") : ""
+                        width: parent.width
+                        text: progressWindow.job ? ((progressWindow.job.items || []).join(", ")) : ""
                         color: FinnTheme.dim
-                        font.family: FinnTheme.fontFamily
+                        font.family: win.textFont
                         font.pixelSize: 12
                         elide: Text.ElideRight
                     }
-                    FinnButton {
-                        id: progressCancel
-                        visible: progressWindow.job &&
-                            (progressWindow.job.state === "running" || progressWindow.job.state === "waiting")
-                        text: win.tr("Abbrechen", "Cancel")
-                        implicitHeight: 28
-                        onClicked: if (progressWindow.job) Ctrl.cancelJob(progressWindow.job.id)
+                    Item { width: 1; height: 8 }
+                    Rectangle {
+                        width: parent.width
+                        height: 4
+                        radius: 2
+                        color: FinnTheme.surfaceInput
+                        Rectangle {
+                            width: parent.width * win.jobProgress(progressWindow.job)
+                            height: parent.height
+                            radius: 2
+                            color: FinnTheme.accent
+                            Behavior on width {
+                                enabled: !win.reducedMotion
+                                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                            }
+                        }
+                    }
+                    Item { width: 1; height: 8 }
+                    Row {
+                        width: parent.width
+                        spacing: 8
+                        Text {
+                            width: Math.max(0, parent.width - progressCancel.width - 8)
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: progressWindow.job ? (progressWindow.job.progressText || "") : ""
+                            color: FinnTheme.dim
+                            font.family: win.textFont
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                        FinnButton {
+                            id: progressCancel
+                            visible: progressWindow.job &&
+                                (progressWindow.job.state === "running" || progressWindow.job.state === "waiting")
+                            text: win.tr("Abbrechen", "Cancel")
+                            variant: "secondary"
+                            height: 34
+                            implicitHeight: 34
+                            radius: 17
+                            onClicked: if (progressWindow.job) Ctrl.cancelJob(progressWindow.job.id)
+                        }
                     }
                 }
             }
         }
     }
 
-    // ---- Completion notification ---------------------------------------
     Window {
         id: noticeWindow
-        width: 480
-        height: 112
+        width: 364
+        height: 128
         visible: win.noticeVisible
         transientParent: null
         flags: Qt.Window | Qt.FramelessWindowHint
         color: "transparent"
-        title: "FinnShare"
+        title: "Handshake"
         x: win.x + win.width - width - 8
         y: win.y + 8
 
         FinnGlassPanel {
             anchors.fill: parent
-            anchors.margins: 16
-            radius: 20
-            fillColor: win.popupFill
-            borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.08)
+            radius: 24
+            fillColor: win.glassFill
+            borderColor: win.sheetBorder
             borderWidth: 1
-            outerShadow: true
-            backdropBlur: false
+            outerShadow: false
+            backdropBlur: true
 
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
             Row {
                 anchors.fill: parent
-                anchors.leftMargin: 18
-                anchors.rightMargin: 12
+                anchors.leftMargin: 15
+                anchors.rightMargin: 10
+                anchors.topMargin: 15
+                anchors.bottomMargin: 15
                 spacing: 12
-                FinnSquircle {
-                    width: 40
-                    height: 40
-                    radius: 12
+
+                HandshakeGesture {
+                    width: 84
+                    height: 65
                     anchors.verticalCenter: parent.verticalCenter
-                    color: FinnTheme.withAlpha(win.noticeTone === "danger" ? FinnTheme.danger : FinnTheme.success,
-                                               FinnTheme.dark ? 0.20 : 0.12)
-                    borderWidth: 0
-                    FinnIcon {
-                        anchors.centerIn: parent
-                        name: win.noticeTone === "danger" ? "x" : "check"
-                        size: 19
-                        tint: win.noticeTone === "danger" ? FinnTheme.danger : FinnTheme.success
-                    }
+                    pose: win.noticeTone === "danger" ? "wave" : "success"
+                    ink: FinnTheme.ink
+                    motionEnabled: !win.reducedMotion
                 }
+
                 Column {
-                    width: Math.max(0, parent.width - 40 - noticeClose.width - 24)
+                    width: Math.max(0, parent.width - 84 - 12 - noticeClose.width - 8)
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
+                    spacing: 3
                     Text {
                         width: parent.width
                         text: win.noticeTitle
                         color: FinnTheme.ink
-                        font.family: FinnTheme.fontFamily
+                        font.family: win.textFont
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
@@ -3012,7 +3800,7 @@ FinnApplicationWindow {
                         width: parent.width
                         text: win.noticeBody
                         color: FinnTheme.dim
-                        font.family: FinnTheme.fontFamily
+                        font.family: win.textFont
                         font.pixelSize: 12
                         elide: Text.ElideRight
                     }
@@ -3020,28 +3808,33 @@ FinnApplicationWindow {
                 FinnIconButton {
                     id: noticeClose
                     iconName: "x"
-                    buttonSize: 28
-                    iconSize: 13
+                    buttonSize: 30
+                    iconSize: 14
+                    radius: 15
                     anchors.verticalCenter: parent.verticalCenter
                     tooltipText: win.tr("Schließen", "Close")
-                    onClicked: win.noticeVisible = false
+                    onClicked: {
+                        win.noticeVisible = false
+                        win.quitIfBackgroundFinished()
+                    }
                 }
             }
         }
     }
 
-    // ---- Incoming offer window (independent from the main window) -----
+    // Incoming offer window (independent from the main window)
     Window {
         id: offerWindow
         width: 500
-        height: Math.min(700, offerCol.implicitHeight + 72)
+        height: Math.min(760, offerCol.implicitHeight + 48)
         visible: Ctrl.offers.length > 0
         transientParent: null
         flags: Qt.Window | Qt.FramelessWindowHint
         color: "transparent"
-        title: "FinnShare"
+        title: "Handshake"
 
         readonly property var offer: Ctrl.offers.length > 0 ? Ctrl.offers[0] : null
+        readonly property int selectedCount: win.selectedOfferIds(offer).length
 
         onVisibleChanged: if (visible && offer) {
             win.offerSelection = ({})
@@ -3059,13 +3852,12 @@ FinnApplicationWindow {
 
         FinnGlassPanel {
             anchors.fill: parent
-            anchors.margins: 16
-            radius: 20
-            fillColor: win.popupFill
-            borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.08)
+            radius: 24
+            fillColor: win.glassFill
+            borderColor: win.sheetBorder
             borderWidth: 1
-            outerShadow: true
-            backdropBlur: false
+            outerShadow: false
+            backdropBlur: true
 
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
@@ -3074,168 +3866,216 @@ FinnApplicationWindow {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 20
-                spacing: 12
+                anchors.leftMargin: 24
+                anchors.rightMargin: 24
+                anchors.topMargin: 24
+                spacing: 0
 
                 Row {
                     width: parent.width
                     spacing: 12
-                    FinnSquircle {
-                        width: 40
-                        height: 40
-                        radius: 12
+                    HandshakeGesture {
+                        width: 132
+                        height: 101
+                        pose: "receive"
+                        loop: true
+                        ink: FinnTheme.ink
+                        motionEnabled: !win.reducedMotion
                         anchors.verticalCenter: parent.verticalCenter
-                        color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.12)
-                        borderWidth: 0
-                        FinnIcon {
-                            anchors.centerIn: parent
-                            name: "download"
-                            size: 19
-                            tint: FinnTheme.accent
-                        }
                     }
                     Column {
-                        width: Math.max(0, parent.width - 40 - offerClose.width - 24)
+                        width: Math.max(0, parent.width - 132 - 12 - offerClose.width - 10)
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
+                        spacing: 4
                         Text {
                             width: parent.width
                             text: offerWindow.offer
-                                ? win.tr((offerWindow.offer.from || "Gerät") + " möchte Dateien senden",
-                                         (offerWindow.offer.from || "Device") + " wants to send files")
+                                ? win.tr((offerWindow.offer.from || "Gerät") + " möchte " +
+                                         win.fileCountLabel((offerWindow.offer.files || []).length) + " senden",
+                                         (offerWindow.offer.from || "Device") + " wants to send " +
+                                         win.fileCountLabel((offerWindow.offer.files || []).length))
                                 : ""
                             color: FinnTheme.ink
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 14
+                            font.family: win.displayFont
+                            font.pixelSize: 22
                             font.weight: Font.DemiBold
-                            elide: Text.ElideRight
+                            font.letterSpacing: -0.7
+                            wrapMode: Text.Wrap
                         }
                         Text {
                             width: parent.width
                             text: offerWindow.offer
-                                ? (offerWindow.offer.protocolLabel + " · " +
-                                   win.fileCountLabel(offerWindow.offer.files ? offerWindow.offer.files.length : 0) +
-                                   " · " + (offerWindow.offer.totalSizeText || ""))
+                                ? (offerWindow.offer.protocolLabel + " · " + (offerWindow.offer.totalSizeText || ""))
                                 : ""
                             color: FinnTheme.dim
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 12
+                            font.family: win.textFont
+                            font.pixelSize: 13
                             elide: Text.ElideRight
                         }
                     }
                     FinnIconButton {
                         id: offerClose
                         iconName: "x"
-                        buttonSize: 28
-                        iconSize: 13
+                        buttonSize: 32
+                        iconSize: 16
+                        radius: 16
                         anchors.verticalCenter: parent.verticalCenter
                         tooltipText: win.tr("Ablehnen", "Decline")
                         onClicked: if (offerWindow.offer) Ctrl.answerOffer(offerWindow.offer.id, false, [])
                     }
                 }
 
+                Item { width: 1; height: 12 }
                 Rectangle { width: parent.width; height: 1; color: FinnTheme.hair }
+                Item { width: 1; height: 6 }
 
-                Flickable {
+                SheetScroll {
                     width: parent.width
-                    height: Math.min(240, offerFileList.implicitHeight)
+                    height: Math.min(268, Math.max(54, offerFileList.implicitHeight))
                     contentHeight: offerFileList.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
                     Column {
                         id: offerFileList
                         width: parent.width
                         Repeater {
                             model: offerWindow.offer ? offerWindow.offer.files : []
-                            delegate: Row {
+                            delegate: Item {
+                                readonly property bool checked: win.offerSelection[modelData.id] !== false
                                 width: offerFileList.width
-                                height: 42
-                                spacing: 10
+                                height: 54
                                 Rectangle {
-                                    width: 20
-                                    height: 20
-                                    radius: 6
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: win.offerSelection[modelData.id] !== false ? FinnTheme.accent : FinnTheme.tile
-                                    border.color: win.offerSelection[modelData.id] !== false ? FinnTheme.accent : FinnTheme.hair
-                                    border.width: 1
-                                    FinnIcon {
-                                        visible: parent.color === FinnTheme.accent
-                                        anchors.centerIn: parent
-                                        name: "check"
-                                        size: 12
-                                        tint: "#FFFFFF"
+                                    anchors.top: parent.top
+                                    width: parent.width
+                                    height: 1
+                                    color: FinnTheme.hair
+                                    visible: index > 0
+                                }
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: offerHover.hovered ? FinnTheme.surfaceInput : "transparent"
+                                }
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 4
+                                    anchors.rightMargin: 4
+                                    spacing: 12
+                                    Rectangle {
+                                        width: 32
+                                        height: 32
+                                        radius: 9
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: FinnTheme.surfaceInput
+                                        FinnIcon {
+                                            anchors.centerIn: parent
+                                            name: "file-text"
+                                            size: 18
+                                            tint: FinnTheme.dim
+                                        }
                                     }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: win.toggleOfferFile(modelData.id, win.offerSelection[modelData.id] === false)
+                                    Text {
+                                        width: Math.max(0, parent.width - 32 - 12 - offerSize.width - 12 - 18 - 16)
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.name || ""
+                                        color: FinnTheme.ink
+                                        font.family: win.textFont
+                                        font.pixelSize: 14
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        id: offerSize
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.sizeText || ""
+                                        color: FinnTheme.mute
+                                        font.family: win.textFont
+                                        font.pixelSize: 13
+                                    }
+                                    Rectangle {
+                                        width: 18
+                                        height: 18
+                                        radius: 6
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: parent.parent.checked ? FinnTheme.accent : "transparent"
+                                        border.color: parent.parent.checked ? FinnTheme.accent : FinnTheme.hair
+                                        border.width: 1
+                                        FinnIcon {
+                                            anchors.centerIn: parent
+                                            visible: win.offerSelection[modelData.id] !== false
+                                            name: "check"
+                                            size: 11
+                                            tint: "#FFFFFF"
+                                        }
                                     }
                                 }
-                                FinnIcon {
-                                    name: "file-text"
-                                    size: 15
-                                    tint: FinnTheme.dim
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                                Text {
-                                    width: Math.max(0, parent.width - 150)
-                                    text: modelData.name || ""
-                                    color: FinnTheme.ink
-                                    font.family: FinnTheme.fontFamily
-                                    font.pixelSize: 12
-                                    elide: Text.ElideRight
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                                Text {
-                                    width: 80
-                                    horizontalAlignment: Text.AlignRight
-                                    text: modelData.sizeText || ""
-                                    color: FinnTheme.mute
-                                    font.family: FinnTheme.fontFamily
-                                    font.pixelSize: 11
-                                    anchors.verticalCenter: parent.verticalCenter
+                                MouseArea {
+                                    id: offerHover
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: win.toggleOfferFile(modelData.id, win.offerSelection[modelData.id] === false)
                                 }
                             }
                         }
                     }
                 }
 
+                Item { width: 1; height: 6 }
                 Text {
                     visible: offerWindow.offer && offerWindow.offer.partialAllowed
                     width: parent.width
+                    bottomPadding: 6
                     text: win.tr("Du kannst auch nur einzelne Dateien annehmen.", "You can also accept only some files.")
                     color: FinnTheme.dim
-                    font.family: FinnTheme.fontFamily
-                    font.pixelSize: 11
+                    font.family: win.textFont
+                    font.pixelSize: 12
                     wrapMode: Text.Wrap
                 }
-                Text {
-                    width: parent.width
-                    text: win.tr("Speichert in " + ((offerWindow.offer && offerWindow.offer.downloadDir) || "Downloads/FinnShare"),
-                                 "Saves to " + ((offerWindow.offer && offerWindow.offer.downloadDir) || "Downloads/FinnShare"))
-                    color: FinnTheme.mute
-                    font.family: FinnTheme.fontFamily
-                    font.pixelSize: 11
-                    elide: Text.ElideRight
-                }
-
                 Row {
                     width: parent.width
-                    spacing: 8
-                    Item { width: Math.max(0, parent.width - 232); height: 1 }
+                    spacing: 7
+                    FinnIcon {
+                        name: "folder"
+                        size: 15
+                        tint: FinnTheme.dim
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        width: Math.max(0, parent.width - 22)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: win.tr("Speichert in " + ((offerWindow.offer && offerWindow.offer.downloadDir) || Ctrl.downloadDir || "Downloads/finnshare"),
+                                     "Saves to " + ((offerWindow.offer && offerWindow.offer.downloadDir) || Ctrl.downloadDir || "Downloads/finnshare"))
+                        color: FinnTheme.mute
+                        font.family: win.textFont
+                        font.pixelSize: 12
+                        elide: Text.ElideMiddle
+                    }
+                }
+                Item { width: 1; height: 16 }
+                Row {
+                    width: parent.width
+                    spacing: 9
+                    Item { width: Math.max(0, parent.width - offerDecline.width - offerAccept.width - 18); height: 1 }
                     FinnButton {
-                        width: 108
-                        height: 34
+                        id: offerDecline
                         text: win.tr("Ablehnen", "Decline")
+                        variant: "secondary"
+                        height: 42
+                        implicitHeight: 42
+                        radius: 21
                         onClicked: if (offerWindow.offer) Ctrl.answerOffer(offerWindow.offer.id, false, [])
                     }
                     FinnButton {
-                        width: 116
-                        height: 34
-                        text: win.tr("Annehmen", "Accept")
+                        id: offerAccept
+                        text: offerWindow.selectedCount > 0
+                            ? win.tr(offerWindow.selectedCount === 1 ? "1 Datei annehmen" : offerWindow.selectedCount + " Dateien annehmen",
+                                     "Accept " + win.fileCountLabel(offerWindow.selectedCount))
+                            : win.tr("Annehmen", "Accept")
+                        iconName: "download"
                         variant: "primary"
-                        onClicked: if (offerWindow.offer) Ctrl.answerOffer(offerWindow.offer.id, true, win.selectedOfferIds(offerWindow.offer))
+                        height: 42
+                        implicitHeight: 42
+                        radius: 21
+                        enabled: offerWindow.selectedCount > 0
+                        onClicked: if (offerWindow.offer)
+                            Ctrl.answerOffer(offerWindow.offer.id, true, win.selectedOfferIds(offerWindow.offer))
                     }
                 }
             }

@@ -56,7 +56,7 @@ def test_guides_are_complete():
 
 def test_readme_is_finnshare_branded_with_upstream_attribution():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "FinnShare" in readme.splitlines()[0]
+    assert "Handshake" in readme.splitlines()[0]
     assert "digitaldanis/multidrop" in readme
     assert "GPL-3.0-or-later" in readme
     assert "HARDWARE-TESTS.md" in readme

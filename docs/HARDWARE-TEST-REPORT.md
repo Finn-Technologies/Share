@@ -1,4 +1,4 @@
-# FinnShare hardware test report
+# Handshake hardware test report
 
 Every physical-device row stays at `NOT RUN - awaiting user hardware
 validation` until someone runs `docs/HARDWARE-TESTS.md` and reports the
@@ -15,14 +15,14 @@ Windows devices.
 | AirDrop large file (50 to 200 MB) | NOT RUN - awaiting user | iPad Air (M3) | user runs test D |
 | AirDrop RTL8922AE concurrent (discovery) | NOT RUN - awaiting user | Lenovo Yoga 7 16AGP11 / `rtw89_8922ae` reference profile | only if hardware is available |
 | AirDrop RTL8922AE concurrent (transfer both directions) | NOT RUN - awaiting user / unresolved in issue | RTL8922AE | stays experimental until PASS |
-| LocalSend with FinnShare (Android, iOS, Windows, Linux) | NOT RUN - awaiting user | various | user runs the tests |
-| Quick Share with FinnShare (Pixel, Xiaomi, Samsung, Windows 11) | NOT RUN - awaiting user | various | user runs the tests |
-| FinnShare to FinnShare (LAN, 1 GB, folder, Unicode) | NOT RUN - awaiting user | two Linux machines | user runs the tests |
+| LocalSend with Handshake (Android, iOS, Windows, Linux) | NOT RUN - awaiting user | various | user runs the tests |
+| Quick Share with Handshake (Pixel, Xiaomi, Samsung, Windows 11) | NOT RUN - awaiting user | various | user runs the tests |
+| Handshake to Handshake (LAN, 1 GB, folder, Unicode) | NOT RUN - awaiting user | two Linux machines | user runs the tests |
 | AirPlay send (Apple TV or AirPlay receiver) | NOT RUN - awaiting user | Apple TV or third-party receiver | user runs the tests |
 | AirPlay receive (iPhone, iPad or Mac to FinnOS, UxPlay) | NOT RUN - awaiting user | iPad Air (M3), UxPlay 1.73.7 | user runs the tests |
 | AirPlay audio-only receive (Shairport Sync) | NOT RUN - awaiting user | iPad or Mac, Shairport Sync | user runs the tests |
 | Browser to browser (Chrome, Edge, Firefox, Safari) | NOT RUN - awaiting user | desktop and mobile | user runs the tests |
-| Browser to FinnShare bridge (pairing, upload send) | implemented; browser smoke test NOT RUN - awaiting user | local browser | unit and API tests PASS; manual browser test open |
+| Browser to Handshake bridge (pairing, upload send) | implemented; browser smoke test NOT RUN - awaiting user | local browser | unit and API tests PASS; manual browser test open |
 
 ## V1 system integration and native UI (VM tests, no device hardware)
 
@@ -32,7 +32,7 @@ system integration works, but they do not replace device or radio tests.
 
 | Test | Status | Result and environment |
 |---|---|---|
-| Settings -> FinnShare over the daemon API (save, alias, `enabled`, `background_receive`, `start_at_login`, clear history, paired CRUD) | PASS | values persisted, affected backends restarted, `systemctl --user` enabled and disabled |
+| Settings -> Handshake over the daemon API (save, alias, `enabled`, `background_receive`, `start_at_login`, clear history, paired CRUD) | PASS | values persisted, affected backends restarted, `systemctl --user` enabled and disabled |
 | Diagnostics report (redacted) and export to `~/Downloads/finnshare-diagnostics.txt` | PASS | text report without paths, file names or secrets exported through the UI button |
 | AirDrop hardware status in Settings | PASS (VM) | read-only check reports `unsupported` on Ethernet hardware; toggle stays off |
 | Quick Settings: Share (symbol icon) and AirPlay | PASS | both actions start or activate `finn-share-ui` in the correct mode |
@@ -45,7 +45,7 @@ system integration works, but they do not replace device or radio tests.
 | Wireweave two-device pairing, WebRTC and relay transfer | NOT TESTED | single VM device; a second physical machine or browser is needed |
 | AirPlay mode UI (send and receive status, UxPlay, Shairport, doubletake, RAOP) | PASS (UI) | separate directions, missing engines shown clearly; real playback NOT RUN |
 | AirPlay real mirroring and audio (Apple TV, iPhone, iPad) | NOT RUN | awaiting user hardware |
-| Finn Files "Share with FinnShare" | PASS (VM) | context menu shows the action; clicking it opens `finn-share-ui --share /home/finn/Downloads/offer-test.txt`. Earlier start failure fixed: session `QT_STYLE_OVERRIDE=finn` made `QtQuick.Controls` look for a QML module `finn`; `FinnQmlApp::configureEnvironment` removes the variable for QML apps (regression test in `tests/test_qml_app_dialogs.py`) |
+| Finn Files "Share with Handshake" | PASS (VM) | context menu shows the action; clicking it opens `finn-share-ui --share /home/finn/Downloads/offer-test.txt`. Earlier start failure fixed: session `QT_STYLE_OVERRIDE=finn` made `QtQuick.Controls` look for a QML module `finn`; `FinnQmlApp::configureEnvironment` removes the variable for QML apps (regression test in `tests/test_qml_app_dialogs.py`) |
 | License and SBOM update (FinnUI, Qt, Wireweave and npm bundles, symbol) | PASS | `docs/LICENSE-INVENTORY.md`, `sbom/finnshare-sbom.json`, `THIRD_PARTY_NOTICES.md` |
 
 ## Automated tests (not hardware)

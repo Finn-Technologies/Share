@@ -1,6 +1,6 @@
-# FinnShare architecture
+# Handshake architecture
 
-FinnShare provides nearby file sharing and AirPlay through one daemon, a CLI,
+Handshake provides nearby file sharing and AirPlay through one daemon, a CLI,
 a web/PWA UI and the native FinnUI dialog `finn-share-ui`.
 
 ## Components

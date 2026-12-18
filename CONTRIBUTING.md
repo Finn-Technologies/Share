@@ -1,4 +1,4 @@
-# Contributing to FinnShare
+# Contributing to Handshake
 
 Bug reports, device reports and pull requests are welcome.
 
@@ -7,7 +7,7 @@ Bug reports, device reports and pull requests are welcome.
 Open an issue at
 <https://github.com/Finn-Technologies/Share/issues> and include:
 
-- your OS and how you installed FinnShare (checkout, package or binary)
+- your OS and how you installed Handshake (checkout, package or binary)
 - the other device: model, OS version and app (Quick Share, LocalSend,
   AirDrop, browser or AirPlay)
 - what you did, what you expected and what happened
@@ -67,4 +67,4 @@ notes in [docs/RESEARCH.md](docs/RESEARCH.md) and the integration setup in
   directory and do not link GPL code into FinnOS.
 
 By contributing you agree that your work is licensed under
-[GPL-3.0-or-later](LICENSE), like the rest of FinnShare.
+[GPL-3.0-or-later](LICENSE), like the rest of Handshake.

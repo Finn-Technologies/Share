@@ -40,7 +40,7 @@ class LocalSendBackend(Backend):
         can_discover=True, can_send_files=True, can_receive_files=True,
         transports=["LAN"],
         requires_same_lan=True,
-        limitations=["Peer needs LocalSend or FinnShare in the same LAN.",
+        limitations=["Peer needs LocalSend or Handshake in the same LAN.",
                      "No AirDrop/Quick Share radio paths; TLS identity is self-signed."],
     )
 

@@ -143,7 +143,7 @@ int main(int argc, char** argv) {
 
     finn::ui::qml::FinnQmlApp app(argc, argv,
                                   QStringLiteral("finn-share-ui"),
-                                  QStringLiteral("FinnShare"),
+                                  QStringLiteral("Handshake"),
                                   QStringLiteral("0.1.0"));
     // Closing the main glass window must not tear down an offer-only window;
     // QML quits explicitly once background work and offers are finished.

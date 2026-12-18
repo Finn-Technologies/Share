@@ -1,6 +1,6 @@
 {
-  "name": "FinnShare Web",
-  "short_name": "FinnShare",
+  "name": "Handshake Web",
+  "short_name": "Handshake",
   "description": "Send files, text and links between devices on the same Wi-Fi, browser to browser. No account, the receiver accepts every transfer.",
   "id": "./",
   "start_url": "./",

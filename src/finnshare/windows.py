@@ -1,4 +1,4 @@
-"""FinnShare for Windows: background service, tray icon, UI in the browser.
+"""Handshake for Windows: background service, tray icon, UI in the browser.
 
 Quick Share and LocalSend work as on Linux; the tray menu plays the PC's
 audio on AirPlay speakers (win_audio.py) and the window mirrors the screen to
@@ -35,7 +35,7 @@ from finnshare import daemon, winshell
 from finnshare.config import Config, runtime_dir
 from finnshare.daemon.api import TOKEN_HEADER
 
-APP_NAME = "FinnShare"
+APP_NAME = "Handshake"
 log = logging.getLogger("finnshare.windows")
 
 
@@ -95,7 +95,7 @@ class Service:
         if self.error is not None:
             raise self.error
         if not self.url:
-            raise TimeoutError("FinnShare service did not start")
+            raise TimeoutError("Handshake service did not start")
         return self.url
 
     def stop(self) -> None:
@@ -108,7 +108,7 @@ class Service:
 
 
 def _watch_events(service: Service, notify, show) -> None:
-    """Bring FinnShare to the front when someone wants to send (with a Windows
+    """Bring Handshake to the front when someone wants to send (with a Windows
     notification; Accept/Decline notifications exist only on Linux), when
     files are handed over and when it is started a second time."""
     last = None                         # events before the start (history file) are old news
@@ -136,7 +136,7 @@ def _watch_events(service: Service, notify, show) -> None:
 
 
 class NetworkAccess:
-    """Firewall rules for FinnShare's ports, asked for once automatically and
+    """Firewall rules for Handshake's ports, asked for once automatically and
     afterwards from the notice in the window."""
 
     MDNS = 5353
@@ -173,7 +173,7 @@ class NetworkAccess:
 
 def _exit(code: int) -> None:
     """Leave even if a library thread (zeroconf, executor) is still blocked:
-    a lingering thread kept FinnShare.exe alive after quitting."""
+    a lingering thread kept the Handshake app alive after quitting."""
     logging.shutdown()
     if sys.stdout is not None:
         sys.stdout.flush()
@@ -189,7 +189,7 @@ def _selftest(service: Service) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="FinnShare", description=__doc__.splitlines()[0])
+    p = argparse.ArgumentParser(prog="Handshake", description=__doc__.splitlines()[0])
     p.add_argument("--config", help="config file")
     p.add_argument("--no-browser", action="store_true",
                    help="start in the background, without showing the window")
@@ -376,7 +376,7 @@ def main(argv: list[str] | None = None) -> int:
                 webbrowser.open(url)
         if not quitting.is_set():
             # The window ended without "Quit": keep receiving, UI in the browser.
-            log.warning("app window ended unexpectedly; FinnShare keeps running in the tray")
+            log.warning("app window ended unexpectedly; Handshake keeps running in the tray")
             window = None
         quitting.wait()
     if audio is not None:

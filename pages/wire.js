@@ -1,4 +1,4 @@
-// Browser transport for the FinnShare web app and its desktop launcher.
+// Browser transport for the Handshake web app and its desktop launcher.
 // AnEntrypoint/wireweave carries presence and WebRTC signalling over nostr relays.
 //
 // Three ways a file can move, chosen per device:
@@ -37,7 +37,7 @@ const RELAYS = [
   "wss://relay.snort.social",
 ];
 const STUN = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }];
-const ANON = "FinnShare";                // the name relays see in presence events
+const ANON = "Handshake";                // the name relays see in presence events
 setIceServers(STUN);                     // instead of wireweave's shared public TURN credentials
 const ZONE_KEY = "finnshare-zone";
 const CHUNK = 64 * 1024;                 // direct chunk; well under the message limit browsers accept

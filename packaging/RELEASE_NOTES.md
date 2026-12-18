@@ -1,6 +1,6 @@
-# FinnShare release notes
+# Handshake release notes
 
-FinnShare is in pre-production testing. The files in this repository are the
+Handshake is in pre-production testing. The files in this repository are the
 GPL-3.0-or-later application and native UI. The MIT FinnOS integration files
 stay in a separate FinnOS integration tree.
 

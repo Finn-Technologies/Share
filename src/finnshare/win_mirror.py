@@ -127,7 +127,7 @@ class ScreenMirror:
             if self.alive():
                 return
             if self.engine is None:
-                raise MirrorError("screen mirroring is not part of this FinnShare build")
+                raise MirrorError("screen mirroring is not part of this Handshake build")
             if self.proc is not None and self.proc.poll() is None:
                 self.proc.kill()
             self.state_dir.mkdir(parents=True, exist_ok=True)

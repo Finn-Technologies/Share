@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-APP_NAME = "FinnShare"
+APP_NAME = "Handshake"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 
@@ -98,7 +98,7 @@ def set_sendto(on: bool) -> None:
 # runs FinnShare elevated with --allow-network, which calls allow_network().
 
 FIREWALL_RULE = f"{APP_NAME} (local network)"
-OLD_FIREWALL_RULES = (APP_NAME,)        # private networks only, before 0.2
+OLD_FIREWALL_RULES = ("FinnShare (local network)", "FinnShare")  # pre-rename rules
 
 
 def _run(args: list[str]) -> subprocess.CompletedProcess:
@@ -156,7 +156,7 @@ def create_shortcut(link: Path, target: str, arguments: str, icon: str) -> None:
     link.parent.mkdir(parents=True, exist_ok=True)
     script = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:MD_LINK); "
               "$s.TargetPath = $env:MD_TARGET; $s.Arguments = $env:MD_ARGS; "
-              "$s.IconLocation = $env:MD_ICON; $s.Description = 'Send with FinnShare'; "
+              "$s.IconLocation = $env:MD_ICON; $s.Description = 'Send with Handshake'; "
               "$s.Save()")
     env = {**os.environ, "MD_LINK": str(link), "MD_TARGET": target,
            "MD_ARGS": arguments, "MD_ICON": icon}

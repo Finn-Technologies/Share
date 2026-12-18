@@ -1,4 +1,4 @@
-# FinnShare component decisions
+# Handshake component decisions
 
 Rule: measure and test interoperability first, then replace a component.
 Existing backends stay as the fallback until a replacement proves at least the
@@ -21,7 +21,7 @@ same interoperability on real hardware.
 - `rqs_lib` hardware comparison: the adapter and bridge are integrated, but the
   baseline stays default until real-device comparison tests pass.
 - TURN and relay fallback for the web edition: only with visible consent and
-  cost information. Browser to FinnShare pairing is implemented (one-time
+  cost information. Browser to Handshake pairing is implemented (one-time
   code, confirmation, short-lived token, upload-only send path, `/pair` page,
   CLI `finnshare pair`).
 - Contact and Google account trust modes: not implemented, and the project

@@ -117,7 +117,7 @@ def receiver_command(profile: str, binary: str, name: str) -> list[str]:
 
 def service_name(config: Config, profile: str) -> str:
     label = "Bildschirm" if profile == "mirror" else "Audio"
-    return f"{config.alias} – FinnShare {label}"
+    return f"{config.alias} – Handshake {label}"
 
 
 class ReceiverManager:

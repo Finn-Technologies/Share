@@ -13,16 +13,22 @@ def test_native_ui_is_finnui_glass_window_with_offers_and_modes():
     qml = read("apps/finn-share-ui/qml/ShareWindow.qml")
     assert "FinnApplicationWindow {" in qml
     assert "FinnGlassPanel {" in qml
-    assert 'pageTitle: Ctrl.mode === "airplay" ? tr("Streamen", "Stream") : tr("Teilen", "Share")' in qml
+    assert 'pageTitle: Ctrl.mode === "airplay" ? "AirPlay" : "Handshake"' in qml
+    assert 'appTitle: "Handshake"' in qml
     assert "Ctrl.readFolder(" in qml
     assert "component ModeSwitch: Item" in qml
+    assert "component SheetCard: FinnGlassPanel" in qml
+    assert "component SheetScroll: Flickable" in qml
+    assert "HandshakeGesture {" in qml
+    assert "qrc:/handshake/fonts/FixelText-Regular.ttf" in qml
+    assert "FinnTheme.accent" in qml
     assert "Incoming offer window" in qml
     assert "transientParent: null" in qml
     assert "confirmRelaySend()" in qml
     assert "cancelRelaySend()" in qml
     assert "sendViaQuickShareQr()" in qml
     assert "cancelQuickShareQr()" in qml
-    assert "qrc:/icons/finnshare.svg" in qml
+    assert "qrc:/icons/handshake.svg" in qml
 
 
 def test_native_ui_controller_uses_daemon_api_and_strict_policy():
@@ -71,7 +77,10 @@ def test_wire_bridge_contract_is_bounded_and_local_only():
 
 def test_native_assets_are_bundled_locally_and_carry_the_symbol():
     cmake = read("apps/finn-share-ui/CMakeLists.txt")
-    assert "icons/finnshare.svg" in cmake
+    assert "icons/handshake.svg" in cmake
+    assert "qml/HandshakeGesture.qml" in cmake
+    assert "qml/gestures/wave-0.png" in cmake
+    assert "fonts/FixelText-Regular.ttf" in cmake
     assert "pages/native-wire.html" in cmake or "${WIRE_PAGES}/native-wire.html" in cmake
     for asset in ("pages/vendor/nostr-tools.js", "pages/vendor/xstate.js",
                   "pages/vendor/qrcode-generator.js",
@@ -81,11 +90,11 @@ def test_native_assets_are_bundled_locally_and_carry_the_symbol():
     assert "esm.sh" not in index
     assert 'href="icons/icon.svg"' in index and 'href="icons/apple-touch-icon.png"' in index
     symbol = (ROOT / "assets/finnshare-symbolic.svg").read_text(encoding="utf-8")
-    assert "A 8.45 8.45" in symbol and "cx=\"12\" cy=\"12\" r=\"2\"" in symbol
-    # All shipped copies use the supplied symbol rather than the old MultiDrop logo.
+    assert "M27.6 75.3" in symbol and "Q5.2 13.8" in symbol
+    # All shipped copies use the Handshake hand mark, not an older logo.
     app_icon = (ROOT / "pages/icons/icon.svg").read_text(encoding="utf-8")
-    assert "A 8.45 8.45" in app_icon
-    assert "M64 54v42" not in app_icon
+    assert "M27.6 75.3" in app_icon
+    assert "A 8.45 8.45" not in app_icon
     assert (ROOT / "data/icons/org.finnos.FinnShare.svg").is_file()
     assert (ROOT / "pages/icons/icon-192.png").is_file()
 

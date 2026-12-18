@@ -1,5 +1,5 @@
 name: Device report
-description: Tell us which devices work (or don't) with FinnShare
+description: Tell us which devices work (or don't) with Handshake
 labels: [device report]
 body:
   - type: input

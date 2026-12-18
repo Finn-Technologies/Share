@@ -67,7 +67,7 @@ entry() {  # extra Exec arguments
   cat <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=FinnShare
+Name=Handshake
 GenericName=Nearby sharing
 Comment=AirDrop, Quick Share, LocalSend and AirPlay on Linux
 Exec=finnshare-desktop $1
@@ -90,13 +90,13 @@ X-KDE-ServiceTypes=KonqPopupMenu/Plugin
 Actions=send
 
 [Desktop Action send]
-Name=Send with FinnShare
+Name=Send with Handshake
 Exec=finnshare-desktop %F
 EOF
 chmod 755 "$P/usr/share/kio/servicemenus/finnshare.desktop"
 cat > "$P/usr/share/nemo/actions/finnshare.nemo_action" <<EOF
 [Nemo Action]
-Name=Send with FinnShare
+Name=Send with Handshake
 Comment=Send to a nearby device
 Exec=finnshare-desktop %F
 Selection=notnone
@@ -106,8 +106,8 @@ sed 's|^ExecStart=.*|ExecStart=/usr/bin/finnshared|; /^#.*cp \|^#   systemctl\|^
     "$ROOT/data/systemd/finnshared.service" > "$P/usr/lib/systemd/user/finnshared.service"
 cat > "$P/usr/share/doc/finnshare/copyright" <<EOF
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: FinnShare
-Source: https://github.com/Finn-Technologies/Share (FinnShare GPL-3.0-or-later fork)
+Upstream-Name: Handshake
+Source: https://github.com/Finn-Technologies/Share (Handshake GPL-3.0-or-later fork)
 
 Files: *
 License: GPL-3.0-or-later
@@ -119,7 +119,7 @@ License: BSD-3-Clause and Apache-2.0
  frozenlist, propcache, aiosignal, aiohappyeyeballs (Apache-2.0, aio-libs).
  License files are kept in the *.dist-info directories.
 
-Comment: Third-party notices and SBOM are in the FinnShare source tree
+Comment: Third-party notices and SBOM are in the Handshake source tree
  (THIRD_PARTY_NOTICES.md, docs/LICENSE-INVENTORY.md, sbom/finnshare-sbom.json).
 EOF
 
@@ -128,7 +128,7 @@ cat > "$P/DEBIAN/control" <<EOF
 Package: finnshare
 Version: $VERSION
 Architecture: all
-Maintainer: FinnShare Maintainers <finnshare@localhost>
+Maintainer: Handshake Maintainers <finnshare@localhost>
 Installed-Size: $SIZE
 Section: net
 Priority: optional

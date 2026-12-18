@@ -1,4 +1,4 @@
-// Service worker of the FinnShare web edition: makes the page installable and
+// Service worker of the Handshake web edition: makes the page installable and
 // opens it without a network. Network first, so a new version is used as soon
 // as it is online; the cache is only the fallback. Relays and WebRTC are not
 // HTTP and never pass through here.

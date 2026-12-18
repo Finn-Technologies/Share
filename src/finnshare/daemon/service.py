@@ -334,7 +334,7 @@ class Daemon:
 
     def _diagnostics_report(self, data: dict) -> str:
         lines = [
-            f"FinnShare diagnostics {data.get('version', '')}".strip(),
+            f"Handshake diagnostics {data.get('version', '')}".strip(),
             "Platform: %s %s (%s), Python %s" % (
                 data["platform"]["system"], data["platform"]["release"],
                 data["platform"]["machine"], data["platform"]["python"]),

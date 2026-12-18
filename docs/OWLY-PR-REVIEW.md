@@ -9,18 +9,18 @@ merged upstream and tested on target hardware.
 
 ## Check soon after upstream merge
 
-| PR | Topic | Assessment for FinnShare |
+| PR | Topic | Assessment for Handshake |
 |---|---|---|
 | [#174](https://github.com/t4t5/owly/pull/174) | Encode multi-byte `rx_mcs` masks in `put_ht_capabilities` | Small bug fix (+32/-1) with round-trip tests for 1 to 4 streams. It stops truncation to one byte and matches the parser. Good candidate for a later pin after merge. |
 | [#172](https://github.com/t4t5/owly/pull/172) | Close the connection after an error answer | Prevents 60-second idle hangs on errors in `head`, `route`, `body`, `discover`, `ask`, `start_upload` and `upload`. Relevant for faster failure handling and fewer stuck jobs. |
 | [#167](https://github.com/t4t5/owly/pull/167) | Preserve NetworkManager unmanaged state in exclusive mode | Important for a dedicated second adapter. It stops teardown from overwriting `managed=0`, which otherwise lets NetworkManager randomize the MAC and change the IPv6/mDNS identity. |
 | [#168](https://github.com/t4t5/owly/pull/168) | `owly send --json` for desktop frontends | Machine-readable events (`accepted`, `progress`, `delivered`, `declined`, `failed`) instead of parsing stderr progress. Useful after merge, but the adapter must keep working with v0.5.0. |
 | [#142](https://github.com/t4t5/owly/pull/142) | Choose the least disruptive tested Wi-Fi card automatically | Useful on systems with several cards, such as onboard iwlwifi plus a USB adapter. It avoids dropping the host connection. Larger change (+426/-45); compare with the mode and hardware diagnostics after merge. |
-| [#144](https://github.com/t4t5/owly/pull/144) | Optional desktop notifications for `owly receive --notify` | Not needed for FinnShare because the daemon already owns notifications and native offer windows. Reference only. |
+| [#144](https://github.com/t4t5/owly/pull/144) | Optional desktop notifications for `owly receive --notify` | Not needed for Handshake because the daemon already owns notifications and native offer windows. Reference only. |
 
 ## Device support candidates
 
-| PR | Topic | Assessment for FinnShare |
+| PR | Topic | Assessment for Handshake |
 |---|---|---|
 | [#171](https://github.com/t4t5/owly/pull/171) | 5 GHz concurrent mode on Intel AX211 (`8086:7740`) and iwlwifi 5 GHz injection fix | Largest device gain for modern Intel systems (+453/-5, 13 files), but hardware specific (AX211/Arrow Lake, kernel and firmware dependent) and experimental. Consider only after merge and real AirDrop tests in both directions. |
 | [#149](https://github.com/t4t5/owly/pull/149) | 5 GHz unicast from MT7922 (`14c3:0616`) with stock `mt7921e` | Relevant for MediaTek systems, but large (+822/-23) and adds new `drivers.toml` options. Same caution as concurrent profiles: only test on the matching device after merge. |

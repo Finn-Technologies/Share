@@ -1,7 +1,7 @@
 {
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
-  "name": "FinnShare",
+  "name": "Handshake",
   "documentNamespace": "https://github.com/Finn-Technologies/Share/sbom/finnshare-0.1.0",
   "creationInfo": {
     "created": "2026-12-17T20:36:32Z",
@@ -11,7 +11,7 @@
   },
   "packages": [
     {
-      "name": "FinnShare",
+      "name": "Handshake",
       "version": "0.1.0",
       "license": "GPL-3.0-or-later",
       "type": "application",

@@ -1,13 +1,13 @@
 # What needs root
 
-FinnShare itself runs without root. These one-time steps need administrator
+Handshake itself runs without root. These one-time steps need administrator
 rights.
 
 ## AirDrop on Linux with Owly
 
 AirDrop uses the **Owly v0.5.0** radio service (software AWDL, `owlyd` and the
 `owly` CLI, optionally with the omdrop compatibility layer). Owly restores the
-Wi-Fi connection after each session. FinnShare uses
+Wi-Fi connection after each session. Handshake uses
 `/usr/lib/omdrop/omdrop-discoverable` when it exists, otherwise it uses the
 native `owly` CLI (`owly radio up --for ...`).
 

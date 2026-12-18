@@ -26,5 +26,5 @@ install -m 644 "$ROOT/files/usr/share/icons/hicolor/scalable/apps/org.finnos.Fin
   "$DATA/icons/hicolor/scalable/apps/org.finnos.FinnShare-symbolic.svg"
 command -v update-desktop-database >/dev/null 2>&1 && \
   update-desktop-database "$DATA/applications" >/dev/null 2>&1 || true
-echo "Installed FinnShare integration for user $USER."
+echo "Installed Handshake integration for user $USER."
 echo "Enable the service with: systemctl --user daemon-reload && systemctl --user enable --now finnshared"

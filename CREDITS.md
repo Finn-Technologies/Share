@@ -1,6 +1,6 @@
 # Credits and upstream projects
 
-FinnShare builds on the work of several open-source projects. The license
+Handshake builds on the work of several open-source projects. The license
 texts and notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
 the generated inventory is in [docs/LICENSE-INVENTORY.md](docs/LICENSE-INVENTORY.md).
 
@@ -10,7 +10,7 @@ the generated inventory is in [docs/LICENSE-INVENTORY.md](docs/LICENSE-INVENTORY
   (GPL-3.0-or-later, commit `60119f5d32ae2c68ca755c04776e0d62b6a43489`).
   MultiDrop provides the daemon, transfer pipeline, LocalSend and Quick Share
   backends, CLI, web UI, GTK fallback app and the original test suite.
-  FinnShare is a fork of that codebase.
+  Handshake is a fork of that codebase.
 
 ## FinnOS and the native UI
 
@@ -27,9 +27,9 @@ the generated inventory is in [docs/LICENSE-INVENTORY.md](docs/LICENSE-INVENTORY
   provides the AirDrop/AWDL radio service (`owlyd` and `owly`) pinned at
   v0.5.0.
 - [omdrop-plugin](https://github.com/brentkearney/omdrop-plugin) by Brent
-  Kearney (MIT). The AirDrop backend in FinnShare is based on it.
+  Kearney (MIT). The AirDrop backend in Handshake is based on it.
 - [OWL](https://github.com/seemoo-lab/owl) by SEEMOO Lab and the broader
-  OpenDrop research community for public AWDL and AirDrop research. FinnShare
+  OpenDrop research community for public AWDL and AirDrop research. Handshake
   does not embed OWL.
 
 ## Quick Share and LocalSend
@@ -43,7 +43,7 @@ the generated inventory is in [docs/LICENSE-INVENTORY.md](docs/LICENSE-INVENTORY
   through an optional separate bridge process (`tools/rqs-bridge`).
 - [LocalSend](https://github.com/localsend/localsend) and the
   [LocalSend protocol](https://github.com/localsend/protocol) (protocol v2.2,
-  reference app Apache-2.0). FinnShare keeps a compatible LocalSend backend
+  reference app Apache-2.0). Handshake keeps a compatible LocalSend backend
   and uses the official app as an interoperability reference.
 
 ## AirPlay
@@ -80,5 +80,5 @@ the generated inventory is in [docs/LICENSE-INVENTORY.md](docs/LICENSE-INVENTORY
 ## Product names
 
 AirDrop and AirPlay are trademarks of Apple Inc. Quick Share is a trademark of
-Google LLC and Samsung Electronics. FinnShare is not affiliated with or
+Google LLC and Samsung Electronics. Handshake is not affiliated with or
 endorsed by those companies.

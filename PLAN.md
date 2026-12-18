@@ -1,7 +1,7 @@
-# FinnShare implementation plan and status
+# Handshake implementation plan and status
 
-Basis: `FinnShare_Konzept_KI-Agent.md` (version 1.0) and
-`FinnShare_Konzepterweiterung_V1_Systemintegration.md` (version 1.0,
+Basis: `Handshake_Konzept_KI-Agent.md` (version 1.0) and
+`Handshake_Konzepterweiterung_V1_Systemintegration.md` (version 1.0,
 2026-12-17). The fork is based on MultiDrop commit
 `60119f5d32ae2c68ca755c04776e0d62b6a43489` (GPL-3.0-or-later).
 
@@ -31,11 +31,11 @@ Basis: `FinnShare_Konzept_KI-Agent.md` (version 1.0) and
       `9d4b0fe23ba0625922eb500115093a0d738da749`.
 - [x] Prepare the manual Apple/iPad test procedure.
 
-## Phase 1: FinnShare fork, identity and packaging (done)
+## Phase 1: Handshake fork, identity and packaging (done)
 
 - [x] Rename package and imports to `finnshare`; CLI entry points
       `finnshare`, `finnshared` and `finnshare-windows`.
-- [x] Use FinnShare config, state, runtime and download paths; keep legacy
+- [x] Use Handshake config, state, runtime and download paths; keep legacy
       `MULTIDROP_CONFIG` readable.
 - [x] App id `org.finnos.FinnShare`, desktop file, web UI title and
       `finnshared.service`.
@@ -43,7 +43,7 @@ Basis: `FinnShare_Konzept_KI-Agent.md` (version 1.0) and
 - [x] Update `THIRD_PARTY_NOTICES.md` and pin engines in
       `packaging/engines.toml`.
 - [x] Remove old logo and banner assets. The supplied
-      `finnshare-symbolic.svg` is now the FinnShare symbol for Quick Settings,
+      `finnshare-symbolic.svg` is now the Handshake symbol for Quick Settings,
       Settings, app icons, web/PWA icons and the native UI header.
 - [x] Keep the MIT FinnOS integration files separate in the FinnOS integration
       tree, with their own license note and no GPL code in FinnOS.
@@ -116,7 +116,7 @@ Basis: `FinnShare_Konzept_KI-Agent.md` (version 1.0) and
 
 ## Phase 7: web/PWA and browser bridge (done except TURN fallback)
 
-- [x] Keep `pages/` and the daemon web UI, renamed for FinnShare.
+- [x] Keep `pages/` and the daemon web UI, renamed for Handshake.
 - [x] Keep the token, Unix socket and origin protections; do not open an
       unauthenticated localhost API.
 - [x] Add QR and one-time-code pairing between browser and daemon: `bridge.py`,
@@ -146,7 +146,7 @@ Basis: `FinnShare_Konzept_KI-Agent.md` (version 1.0) and
 
 ## Phase 9: FinnOS system integration (done in the VM, MIT files separate)
 
-- [x] Add a FinnShare page to FinnOS Settings through the MIT integration tree.
+- [x] Add a Handshake page to FinnOS Settings through the MIT integration tree.
 - [x] Add Quick Settings actions Share and optional AirPlay in the control
       center.
 - [x] Add the MIT bridge `src/common/finnshare_integration.{hpp,cpp}`; it only
@@ -158,7 +158,7 @@ Basis: `FinnShare_Konzept_KI-Agent.md` (version 1.0) and
 - [x] Fix `finnshared.service` hardening paths so the daemon can write to
       downloads, config, state and runtime directories.
 - [x] Add the native `finn-share-ui` window and single-instance activation.
-- [x] Add Finn Files "Share with FinnShare" with multi-selection.
+- [x] Add Finn Files "Share with Handshake" with multi-selection.
 - [x] Fix Finn Files start under the FinnOS session by removing
       `QT_STYLE_OVERRIDE=finn` for QML apps in `FinnQmlApp`.
 - [x] Verify the surfaces in the VM and record results in
@@ -203,7 +203,7 @@ Basis: `FinnShare_Konzept_KI-Agent.md` (version 1.0) and
   paired devices and off by default.
 - Relay fallback never happens silently.
 - Internet P2P uses Wireweave only. No parallel P2P stack is added.
-- FinnOS stays MIT and FinnShare stays GPL-3.0-or-later. Notices and SBOM stay
+- FinnOS stays MIT and Handshake stays GPL-3.0-or-later. Notices and SBOM stay
   complete.
 
 ## Follow-up work

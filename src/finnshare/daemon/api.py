@@ -165,6 +165,22 @@ async def _pair_page(request: web.Request) -> web.StreamResponse:
     return resp
 
 
+WEB_FONTS = {
+    "FixelText-Regular.woff2", "FixelText-Medium.woff2", "FixelText-SemiBold.woff2",
+    "FixelDisplay-Medium.woff2", "FixelDisplay-SemiBold.woff2",
+}
+
+
+async def _font(request: web.Request) -> web.StreamResponse:
+    name = request.match_info.get("name") or ""
+    if name not in WEB_FONTS:
+        raise web.HTTPNotFound()
+    resp = web.FileResponse(WEB_DIR / "fonts" / name)
+    resp.headers["Content-Security-Policy"] = CSP
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
 async def status(request: web.Request) -> web.Response:
     return web.json_response(request.app[DAEMON].status())
 
@@ -785,6 +801,7 @@ def build_app(daemon: Daemon, token: str) -> web.Application:
         web.get("/", _static),
         web.get("/pair", _pair_page),
         web.get("/{name:(app\\.js|style\\.css|pair\\.js)}", _static),
+        web.get("/fonts/{name:(FixelText-Regular\\.woff2|FixelText-Medium\\.woff2|FixelText-SemiBold\\.woff2|FixelDisplay-Medium\\.woff2|FixelDisplay-SemiBold\\.woff2)}", _font),
         web.get("/api/status", status),
         web.get("/api/settings", settings_get),
         web.patch("/api/settings", settings_patch),

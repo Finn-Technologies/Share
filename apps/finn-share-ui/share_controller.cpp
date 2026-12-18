@@ -39,7 +39,7 @@ QString protocolLabel(const QString& protocol) {
     if (protocol == QLatin1String("quickshare")) return QStringLiteral("Quick Share");
     if (protocol == QLatin1String("localsend")) return QStringLiteral("LocalSend");
     if (protocol == QLatin1String("airdrop")) return QStringLiteral("AirDrop");
-    if (protocol == QLatin1String("wireweave")) return QStringLiteral("FinnShare P2P");
+    if (protocol == QLatin1String("wireweave")) return QStringLiteral("Handshake P2P");
     return protocol;
 }
 
@@ -738,7 +738,7 @@ void ShareController::sendToWire(const QString& key, const QString& via) {
                                  {QStringLiteral("name"), map.value(QStringLiteral("name")).toString()},
                                  {QStringLiteral("size"), map.value(QStringLiteral("size")).toDouble()}});
     }
-    const QString label = name.isEmpty() ? QStringLiteral("FinnShare P2P") : name;
+    const QString label = name.isEmpty() ? QStringLiteral("Handshake P2P") : name;
     m_relayPromptVisible = false;
     m_relayPrompt.clear();
     setMessage(via == QLatin1String("relay")
@@ -911,7 +911,7 @@ void ShareController::handleWireEvent(const QJsonObject& ev) {
             {QStringLiteral("from"), offerObj.value(QStringLiteral("from")).toString(QStringLiteral("Unbekannt"))},
             {QStringLiteral("pubkey"), pubkey},
             {QStringLiteral("protocol"), QStringLiteral("wireweave")},
-            {QStringLiteral("protocolLabel"), QStringLiteral("FinnShare P2P")},
+            {QStringLiteral("protocolLabel"), QStringLiteral("Handshake P2P")},
             {QStringLiteral("via"), via},
             {QStringLiteral("files"), files},
             {QStringLiteral("offered"), files.size()},
@@ -1096,7 +1096,7 @@ void ShareController::handleWireState(const QJsonObject& ev) {
         device.insert(QStringLiteral("wirePubkey"), it.key());
         device.insert(QStringLiteral("name"), entry.value(QStringLiteral("name")));
         device.insert(QStringLiteral("type"), QStringLiteral("Gerät"));
-        device.insert(QStringLiteral("badges"), QVariantList{QStringLiteral("FinnShare P2P")});
+        device.insert(QStringLiteral("badges"), QVariantList{QStringLiteral("Handshake P2P")});
         device.insert(QStringLiteral("reach"), reach);
         device.insert(QStringLiteral("statusText"), status);
         device.insert(QStringLiteral("online"), online);
@@ -1663,10 +1663,14 @@ void ShareController::shareViaBrowser() {
                 return;
             }
             const QJsonObject root = QJsonDocument::fromJson(body).object();
+            const QString svg = root.value(QStringLiteral("svg")).toString();
             m_browserShare.clear();
             m_browserShare.insert(QStringLiteral("url"), root.value(QStringLiteral("url")).toString());
             m_browserShare.insert(QStringLiteral("pin"), root.value(QStringLiteral("pin")).toString());
-            m_browserShare.insert(QStringLiteral("svg"), root.value(QStringLiteral("svg")).toString());
+            m_browserShare.insert(QStringLiteral("svg"), svg);
+            m_browserShare.insert(QStringLiteral("qrSource"), svg.isEmpty()
+                ? QString()
+                : QStringLiteral("data:image/svg+xml;base64,") + QString::fromLatin1(svg.toUtf8().toBase64()));
             emit changed();
         });
 }
