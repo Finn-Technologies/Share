@@ -166,7 +166,7 @@ def test_autostart_and_send_to(tmp_path, monkeypatch):
         winshell.set_autostart(True)
         assert winshell.autostart_enabled()
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, winshell.RUN_KEY) as key:
-            command = winreg.QueryValueEx(key, "FinnShare")[0]
+            command = winreg.QueryValueEx(key, winshell.APP_NAME)[0]
         assert "finnshare.windows" in command and command.endswith("--no-browser")
         winshell.set_autostart(False)
         winshell.set_autostart(False)       # already off: no error
