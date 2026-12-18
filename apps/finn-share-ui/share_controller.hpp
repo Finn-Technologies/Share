@@ -64,6 +64,7 @@ class ShareController : public QObject {
     Q_PROPERTY(QVariantMap browserShare READ browserShare NOTIFY changed)
     Q_PROPERTY(bool qrSendActive READ qrSendActive NOTIFY changed)
     Q_PROPERTY(QString qrSendImage READ qrSendImage NOTIFY changed)
+    Q_PROPERTY(QString startAction READ startAction WRITE setStartAction NOTIFY changed)
     Q_PROPERTY(bool offerOnly READ offerOnly NOTIFY offerOnlyChanged)
     Q_PROPERTY(bool offersLoaded READ offersLoaded NOTIFY changed)
 
@@ -120,6 +121,8 @@ public:
     QVariantMap browserShare() const { return m_browserShare; }
     bool qrSendActive() const { return m_qrSendActive; }
     QString qrSendImage() const { return m_qrSendImage; }
+    QString startAction() const { return m_startAction; }
+    void setStartAction(const QString& value) { if (m_startAction == value) return; m_startAction = value; emit changed(); }
     bool offerOnly() const { return m_offerOnly; }
     bool offersLoaded() const { return m_offersLoaded; }
     void setOfferOnly(bool value);
@@ -270,5 +273,6 @@ private:
     QString m_qrSendImage;
     QString m_qrSendJob;
     bool m_offerOnly = false;
+    QString m_startAction;
     bool m_offersLoaded = false;
 };

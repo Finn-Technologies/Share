@@ -96,6 +96,14 @@ int main(int argc, char** argv) {
             mode = QStringLiteral("airplay");
             continue;
         }
+        if (arg == QLatin1String("--pair-show")) {
+            mode = QStringLiteral("pair-show");
+            continue;
+        }
+        if (arg == QLatin1String("--pair-enter")) {
+            mode = QStringLiteral("pair-enter");
+            continue;
+        }
         if (arg.startsWith(QStringLiteral("--width=")) || arg.startsWith(QStringLiteral("--height=")) ||
             arg.startsWith(QStringLiteral("--screenshot")) || arg == QLatin1String("--width") ||
             arg == QLatin1String("--height") || arg == QLatin1String("--form-factor") ||
@@ -111,6 +119,8 @@ int main(int argc, char** argv) {
             paths.append(arg);
         }
     }
+    const QString startAction = (mode == QLatin1String("pair-show") || mode == QLatin1String("pair-enter"))
+        ? mode : QString();
     if (mode != QLatin1String("airplay")) mode = QStringLiteral("share");
 
     // One UI process serves Quick Settings, Finn Files, offers and repeated
@@ -121,7 +131,7 @@ int main(int argc, char** argv) {
         activation.insert(QStringLiteral("cmd"), QStringLiteral("offer"));
     } else {
         activation.insert(QStringLiteral("cmd"), QStringLiteral("share"));
-        activation.insert(QStringLiteral("mode"), mode);
+        activation.insert(QStringLiteral("mode"), startAction.isEmpty() ? mode : startAction);
         QJsonArray pathArray;
         for (const QString& path : paths) pathArray.append(path);
         activation.insert(QStringLiteral("paths"), pathArray);
@@ -140,6 +150,7 @@ int main(int argc, char** argv) {
     QGuiApplication::setQuitOnLastWindowClosed(false);
     auto* controller = new ShareController(&app.engine());
     controller->setMode(mode);
+    controller->setStartAction(startAction);
     controller->setOfferOnly(offerOnly);
     app.setContextProperty(QStringLiteral("Ctrl"), controller);
     if (!paths.isEmpty()) controller->setInitialPaths(paths);

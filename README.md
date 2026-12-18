@@ -43,6 +43,61 @@ manual procedure is in [docs/HARDWARE-TESTS.md](docs/HARDWARE-TESTS.md), and
 the current results are in
 [docs/HARDWARE-TEST-REPORT.md](docs/HARDWARE-TEST-REPORT.md).
 
+## Interface
+
+The native window, the FinnOS Settings page and the Quick Settings launcher
+share one layout language: flat surfaces, one accent color, glass only for
+temporary popups, and generous spacing instead of nested boxes.
+
+### Share window
+
+- **Empty state** asks for files first; nearby devices appear after a file or
+  folder is chosen.
+- **Nearby devices** use a flat 2D radar for up to six devices. Further devices
+  continue in a four-column icon grid, so 10 or more devices stay visible
+  without a separate list mode. Several devices can be selected at once.
+- **Sending and sent views** are borderless stages inside the same window:
+  target icon, progress, remaining time, and background/cancel actions.
+- **Popups** (pairing code, code entry, browser QR, Quick Share QR, relay
+  consent) are focused glass cards with centered content and one task each.
+- **Notifications** show incoming offers and transfer results with actions on
+  the right.
+
+### FinnOS integration
+
+- **Settings -> Network -> FinnShare** starts with the device banner and the
+  everyday sections Sharing, Who can send files and When receiving. Protocol
+  order, background receiving, relays, paired devices and diagnostics stay
+  under Advanced.
+- **Quick Settings -> Share** opens a four-item launcher: Send files, Show code,
+  Enter code and Open FinnShare. AirPlay stays a separate action and appears
+  only when an AirPlay engine is installed.
+- **Finn Files -> Share with FinnShare** hands the selected files to the same
+  native window.
+
+### English screenshots (FinnOS VM)
+
+| Share window, files selected | Empty state |
+|---|---|
+| ![Share window with three files selected](docs/screenshots/share-files.png) | ![Empty share window](docs/screenshots/share-empty.png) |
+
+| Browser sharing with QR and access code | Pairing code entry |
+|---|---|
+| ![Browser sharing overlay](docs/screenshots/browser-share.png) | ![Pairing code entry](docs/screenshots/pairing-enter.png) |
+
+| Quick Settings launcher | FinnShare Settings page |
+|---|---|
+| ![Quick Settings Share popover](docs/screenshots/quick-settings-share.png) | ![FinnShare Settings page](docs/screenshots/settings.png) |
+
+| AirPlay mode |
+|---|
+| ![AirPlay mode](docs/screenshots/airplay.png) |
+
+The screenshots were taken from the installed build in the FinnOS test VM.
+Wire-based pairing and device discovery need a second FinnShare peer; the
+interfaces are tested, but no second physical device was available for these
+captures.
+
 ## How it fits together
 
 | Part | What it does | License |
@@ -63,8 +118,9 @@ After the integration is installed, users reach FinnShare from three places:
 - **Settings -> Network -> FinnShare**: alias, download folder, protocol order,
   visibility, AirDrop status, AirPlay receiver, paired devices, diagnostics and
   history.
-- **Quick Settings**: Share opens the native window. AirPlay appears only when
-  an AirPlay sender engine is available.
+- **Quick Settings**: Share opens a launcher popover with Send files, Show
+  code, Enter code and Open FinnShare. AirPlay appears only when an AirPlay
+  sender engine is available.
 - **Finn Files**: right-click selected files and choose "Share with FinnShare".
 
 Incoming files always open an approval window first. Auto-accept is off by
