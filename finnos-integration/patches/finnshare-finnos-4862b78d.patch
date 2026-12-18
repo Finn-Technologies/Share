@@ -1,7 +1,7 @@
 From a10f0564af1d30109a6e6ca4552fceb8098d45d0 Mon Sep 17 00:00:00 2001
 From: oskar26 <148368050+oskar26@users.noreply.github.com>
 Date: Thu, 17 Dec 2026 18:45:37 +0100
-Subject: [PATCH 1/3] settings: add FinnShare page and Quick Settings entry
+Subject: [PATCH 1/4] settings: add FinnShare page and Quick Settings entry
 
 Add an MIT integration bridge that drives the separately packaged GPL
 FinnShare CLI and finnshared systemd user unit over process boundaries.
@@ -2684,7 +2684,7 @@ index fc8596f8..cc8c612a 100644
 From 7848edafe9cd3b28c80287ec145ec2bbd697ec6f Mon Sep 17 00:00:00 2001
 From: oskar26 <148368050+oskar26@users.noreply.github.com>
 Date: Thu, 17 Dec 2026 21:25:47 +0100
-Subject: [PATCH 2/3] files: add Share with FinnShare action and fix QML
+Subject: [PATCH 2/4] files: add Share with FinnShare action and fix QML
  Controls style
 
 ---
@@ -5926,7 +5926,7 @@ index cc8c612a..930280d7 100644
 From 199e5c409bdd20bdb7fcae285be05a5a98aae4b3 Mon Sep 17 00:00:00 2001
 From: oskar26 <148368050+oskar26@users.noreply.github.com>
 Date: Fri, 18 Dec 2026 14:20:48 +0100
-Subject: [PATCH 3/3] settings/shell: redesign FinnShare page and Quick
+Subject: [PATCH 3/4] settings/shell: redesign FinnShare page and Quick
  Settings launcher
 
 ---
@@ -7620,6 +7620,441 @@ index 3719f4c0..511335e0 100644
    "Wi-Fi": "Wi-Fi",
    "Wi-Fi adapter": "Wi-Fi bağdaştırıcısı",
    "Wi-Fi driver": "Wi-Fi sürücüsü",
+-- 
+2.56.1
+
+
+From ae98ad87f84d12719bef03366a8b13a140eac003 Mon Sep 17 00:00:00 2001
+From: oskar26 <148368050+oskar26@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 17:52:09 +0100
+Subject: [PATCH 4/4] ui: render smooth blurred shadows for windows and panels
+
+Replace the banded stroke rings on windows, menus and popovers with a cached, separable blurred shadow image. Clear the shadow under glass panels so translucent surfaces stay clean, and remove the doubled shadow on the Control Center Share popover.
+---
+ src/shell/ui/desktop/ControlCenterPopover.qml |   1 -
+ src/ui/finn/window.cpp                        |  31 +++-
+ src/ui/finn/window.hpp                        |   7 +
+ src/ui/qml/controls/FinnGlassPanel.qml        |   3 +-
+ src/ui/qml/finn_qml_types.cpp                 |  63 +++++---
+ src/ui/qml/finn_qml_types.hpp                 |  16 ++
+ src/ui/soft_shadow.hpp                        | 146 ++++++++++++++++++
+ 7 files changed, 237 insertions(+), 30 deletions(-)
+ create mode 100644 src/ui/soft_shadow.hpp
+
+diff --git a/src/shell/ui/desktop/ControlCenterPopover.qml b/src/shell/ui/desktop/ControlCenterPopover.qml
+index 08c83458..c07f1255 100644
+--- a/src/shell/ui/desktop/ControlCenterPopover.qml
++++ b/src/shell/ui/desktop/ControlCenterPopover.qml
+@@ -836,7 +836,6 @@ Item {
+         fillColor: FinnTheme.dark ? FinnTheme.withAlpha("#1B202B", 0.94) : FinnTheme.withAlpha("#FFFFFF", 0.94)
+         borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.10)
+         borderWidth: 1
+-        shadow: true
+         outerShadow: true
+         backdropBlur: !ShellCorona.waylandSession
+         Keys.onEscapePressed: function(event) { root.shareMenuOpen = false; shareBtn.forceActiveFocus(); event.accepted = true }
+diff --git a/src/ui/finn/window.cpp b/src/ui/finn/window.cpp
+index f1bf103b..78e3d8aa 100644
+--- a/src/ui/finn/window.cpp
++++ b/src/ui/finn/window.cpp
+@@ -21,6 +21,7 @@
+ #include <cstdlib>
+ 
+ #include "ui/finn/theme.hpp"
++#include "ui/soft_shadow.hpp"
+ 
+ namespace finn::ui {
+ namespace {
+@@ -594,15 +595,29 @@ void FinnWindow::paintEvent(QPaintEvent*) {
+     const qreal rad = edge_to_edge ? 0.0 : kRadiusLg;
+ 
+     if (!edge_to_edge) {
+-        // Soft multi-stop ambient shadow with gentle downward lift so windows float.
+-        for (int i = 6; i >= 1; --i) {
+-            const int alpha = t.dark ? (10 + i * 3) : (3 + i * 2);
++        const qreal dpr = devicePixelRatioF();
++        const QSize sz = size();
++        const bool cache_hit =
++            !window_shadow_cache_.isNull() &&
++            window_shadow_size_ == sz &&
++            qFuzzyCompare(window_shadow_dpr_ + 1.0, dpr + 1.0) &&
++            qFuzzyCompare(window_shadow_radius_ + 1.0, rad + 1.0) &&
++            window_shadow_dark_ == t.dark;
++        if (!cache_hit) {
+             QColor sc = QColor::fromRgba(colors::ink_light);
+-            sc.setAlpha(alpha);
+-            p.setBrush(Qt::NoBrush);
+-            p.setPen(QPen(sc, i * 1.8));
+-            p.drawRoundedRect(fr.adjusted(-i * 0.4, i * 0.6, i * 0.4, i * 1.4),
+-                               rad + i * 0.8, rad + i * 0.8);
++            sc.setAlpha(t.dark ? 175 : 100);
++            const QPainterPath body = finn_rounded_path(fr, rad);
++            window_shadow_cache_ = render_soft_shadow(
++                QSizeF(sz.width(), sz.height()), body, body, dpr, 3.4,
++                QPointF(0.0, 1.5), sc);
++            window_shadow_size_ = sz;
++            window_shadow_dpr_ = dpr;
++            window_shadow_radius_ = rad;
++            window_shadow_dark_ = t.dark;
++        }
++        if (!window_shadow_cache_.isNull()) {
++            p.drawImage(QRectF(0.0, 0.0, sz.width(), sz.height()),
++                        window_shadow_cache_);
+         }
+     }
+ 
+diff --git a/src/ui/finn/window.hpp b/src/ui/finn/window.hpp
+index deb359e4..0460f509 100644
+--- a/src/ui/finn/window.hpp
++++ b/src/ui/finn/window.hpp
+@@ -9,6 +9,8 @@
+ #include <QRect>
+ #include <QString>
+ #include <QVector>
++#include <QImage>
++#include <QSize>
+ #include <QWidget>
+ 
+ #include "ui/finn/components.hpp"
+@@ -124,6 +126,11 @@ private:
+     QPoint drag_start_pos_;
+     FinnSpringDriver sidebar_spring_;
+     FinnSpringDriver entrance_spring_;
++    QImage window_shadow_cache_;
++    QSize window_shadow_size_;
++    qreal window_shadow_dpr_ = 0.0;
++    qreal window_shadow_radius_ = -1.0;
++    bool window_shadow_dark_ = false;
+ };
+ 
+ class FinnLayerWindow : public QWidget {
+diff --git a/src/ui/qml/controls/FinnGlassPanel.qml b/src/ui/qml/controls/FinnGlassPanel.qml
+index 2079d24a..7dfbe006 100644
+--- a/src/ui/qml/controls/FinnGlassPanel.qml
++++ b/src/ui/qml/controls/FinnGlassPanel.qml
+@@ -18,13 +18,14 @@ Item {
+     FinnSquircle {
+         visible: root.outerShadow
+         anchors.fill: parent
+-        anchors.margins: -8
++        anchors.margins: -14
+         z: -1
+         color: "transparent"
+         borderWidth: 0
+         radius: root.radius
+         specularRim: false
+         shadow: true
++        shadowPadding: 14
+         shadowAlpha: root.outerShadowAlpha
+     }
+ 
+diff --git a/src/ui/qml/finn_qml_types.cpp b/src/ui/qml/finn_qml_types.cpp
+index 5c6fcb8e..a28a3d14 100644
+--- a/src/ui/qml/finn_qml_types.cpp
++++ b/src/ui/qml/finn_qml_types.cpp
+@@ -1,6 +1,7 @@
+ #include "ui/qml/finn_qml_types.hpp"
+ 
+ #include "common/liquid_glass.hpp"
++#include "ui/soft_shadow.hpp"
+ #include "common/paths.hpp"
+ #include "ui/finn/components.hpp"
+ 
+@@ -799,6 +800,14 @@ void FinnSquircle::setShadowAlpha(int a) {
+     emit visualChanged();
+ }
+ 
++void FinnSquircle::setShadowPadding(qreal p) {
++    const qreal clamped = std::max<qreal>(0.0, p);
++    if (qFuzzyCompare(shadow_padding_ + 1.0, clamped + 1.0)) return;
++    shadow_padding_ = clamped;
++    update();
++    emit visualChanged();
++}
++
+ void FinnSquircle::setBackdropBlur(bool on) {
+     if (backdrop_blur_ == on) return;
+     backdrop_blur_ = on;
+@@ -847,7 +856,7 @@ void FinnSquircle::paint(QPainter* p) {
+ 
+     p->setRenderHint(QPainter::Antialiasing, true);
+     p->setRenderHint(QPainter::SmoothPixmapTransform, true);
+-    const qreal pad = shadow_ ? 6.0 : 0.0;
++    const qreal pad = shadow_ ? std::max<qreal>(0.0, shadow_padding_) : 0.0;
+     const QRectF body(pad, pad, std::max<qreal>(0.0, w - 2.0 * pad),
+                       std::max<qreal>(0.0, h - 2.0 * pad));
+     if (body.width() <= 0.0 || body.height() <= 0.0) return;
+@@ -859,29 +868,43 @@ void FinnSquircle::paint(QPainter* p) {
+     const qreal eff_br = std::min(br_radius_ >= 0.0 ? br_radius_ : radius_, max_r);
+     const qreal eff_bl = std::min(bl_radius_ >= 0.0 ? bl_radius_ : radius_, max_r);
+ 
++    const QPainterPath path = make_per_corner_path(body, eff_tl, eff_tr, eff_br, eff_bl);
++
+     if (shadow_) {
+-        // Two-tier elevation shadow: soft downward key penumbra plus a crisp
+-        // contact rim so elevated windows and panels read naturally without mud.
+-        for (int i = 5; i >= 1; --i) {
+-            const int alpha = std::max(1, (shadow_alpha_ * (6 - i)) / 18);
+-            p->setPen(QPen(QColor(0, 0, 0, alpha), i * 1.45));
+-            p->setBrush(Qt::NoBrush);
+-            p->drawPath(make_per_corner_path(
+-                body.adjusted(-i * 0.25, i * 0.65, i * 0.25, i * 1.25),
+-                eff_tl > 0.0 ? eff_tl + i * 0.45 : 0.0,
+-                eff_tr > 0.0 ? eff_tr + i * 0.45 : 0.0,
+-                eff_br > 0.0 ? eff_br + i * 0.45 : 0.0,
+-                eff_bl > 0.0 ? eff_bl + i * 0.45 : 0.0));
++        const qreal dpr = window() ? window()->devicePixelRatio() : 1.0;
++        const bool cache_hit =
++            !shadow_cache_.isNull() &&
++            qFuzzyCompare(shadow_cache_canvas_.width() + 1.0, w + 1.0) &&
++            qFuzzyCompare(shadow_cache_canvas_.height() + 1.0, h + 1.0) &&
++            qFuzzyCompare(shadow_cache_dpr_ + 1.0, dpr + 1.0) &&
++            qFuzzyCompare(shadow_cache_padding_ + 1.0, pad + 1.0) &&
++            shadow_cache_alpha_ == shadow_alpha_ &&
++            qFuzzyCompare(shadow_cache_tl_ + 1.0, eff_tl + 1.0) &&
++            qFuzzyCompare(shadow_cache_tr_ + 1.0, eff_tr + 1.0) &&
++            qFuzzyCompare(shadow_cache_br_ + 1.0, eff_br + 1.0) &&
++            qFuzzyCompare(shadow_cache_bl_ + 1.0, eff_bl + 1.0);
++        if (!cache_hit) {
++            const qreal sigma = std::clamp<qreal>(pad * 0.30, 1.8, 4.2);
++            const qreal lift = std::min<qreal>(2.0, pad * 0.16);
++            const int alpha = std::clamp(
++                static_cast<int>(std::lround(shadow_alpha_ * 2.4)), 0, 255);
++            shadow_cache_ = finn::ui::render_soft_shadow(
++                QSizeF(w, h), path, path, dpr, sigma, QPointF(0.0, lift),
++                QColor(0, 0, 0, alpha));
++            shadow_cache_canvas_ = QSizeF(w, h);
++            shadow_cache_dpr_ = dpr;
++            shadow_cache_padding_ = pad;
++            shadow_cache_alpha_ = shadow_alpha_;
++            shadow_cache_tl_ = eff_tl;
++            shadow_cache_tr_ = eff_tr;
++            shadow_cache_br_ = eff_br;
++            shadow_cache_bl_ = eff_bl;
++        }
++        if (!shadow_cache_.isNull()) {
++            p->drawImage(QRectF(0.0, 0.0, w, h), shadow_cache_);
+         }
+-        p->setPen(QPen(QColor(0, 0, 0, std::max(2, shadow_alpha_ / 3)), 0.75));
+-        p->setBrush(Qt::NoBrush);
+-        p->drawPath(make_per_corner_path(
+-            body.adjusted(0.0, 0.5, 0.0, 0.75),
+-            eff_tl, eff_tr, eff_br, eff_bl));
+     }
+ 
+-    const QPainterPath path = make_per_corner_path(body, eff_tl, eff_tr, eff_br, eff_bl);
+-
+     // Clip all interior fills (main body + optional frosted sidebar) to the exact
+     // 4-corner rounded squircle so no sidebar rectangle ever squares off left corners.
+     p->save();
+diff --git a/src/ui/qml/finn_qml_types.hpp b/src/ui/qml/finn_qml_types.hpp
+index 3ea3989c..df17d34f 100644
+--- a/src/ui/qml/finn_qml_types.hpp
++++ b/src/ui/qml/finn_qml_types.hpp
+@@ -8,9 +8,11 @@
+ 
+ #include <QColor>
+ #include <QElapsedTimer>
++#include <QImage>
+ #include <QObject>
+ #include <QQuickImageProvider>
+ #include <QQuickPaintedItem>
++#include <QSizeF>
+ #include <QString>
+ #include <QTimer>
+ #include <QUrl>
+@@ -296,6 +298,7 @@ class FinnSquircle : public QQuickPaintedItem {
+     Q_PROPERTY(bool specularRim READ specularRim WRITE setSpecularRim NOTIFY visualChanged)
+     Q_PROPERTY(bool shadow READ shadow WRITE setShadow NOTIFY visualChanged)
+     Q_PROPERTY(int shadowAlpha READ shadowAlpha WRITE setShadowAlpha NOTIFY visualChanged)
++    Q_PROPERTY(qreal shadowPadding READ shadowPadding WRITE setShadowPadding NOTIFY visualChanged)
+     Q_PROPERTY(bool backdropBlur READ backdropBlur WRITE setBackdropBlur NOTIFY visualChanged)
+     Q_PROPERTY(qreal sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY visualChanged)
+     Q_PROPERTY(QColor sidebarColor READ sidebarColor WRITE setSidebarColor NOTIFY visualChanged)
+@@ -326,6 +329,8 @@ public:
+     void setShadow(bool on);
+     int shadowAlpha() const { return shadow_alpha_; }
+     void setShadowAlpha(int a);
++    qreal shadowPadding() const { return shadow_padding_; }
++    void setShadowPadding(qreal p);
+     bool backdropBlur() const { return backdrop_blur_; }
+     void setBackdropBlur(bool on);
+     qreal sidebarWidth() const { return sidebar_width_; }
+@@ -355,11 +360,22 @@ private:
+     bool specular_rim_ = false;
+     bool shadow_ = false;
+     int shadow_alpha_ = 16;
++    qreal shadow_padding_ = 6.0;
+     bool backdrop_blur_ = false;
+     qreal sidebar_width_ = 0.0;
+     QColor sidebar_color_{243, 245, 248, 220};
+     bool sidebar_blur_ = false;
+ 
++    QImage shadow_cache_;
++    QSizeF shadow_cache_canvas_;
++    qreal shadow_cache_dpr_ = 0.0;
++    qreal shadow_cache_padding_ = -1.0;
++    int shadow_cache_alpha_ = -1;
++    qreal shadow_cache_tl_ = -1.0;
++    qreal shadow_cache_tr_ = -1.0;
++    qreal shadow_cache_br_ = -1.0;
++    qreal shadow_cache_bl_ = -1.0;
++
+     // Cached Liquid Glass backdrop buffer to avoid recomputing refraction on
+     // static repaints (hover/focus/tint changes).
+     QImage glass_cache_;
+diff --git a/src/ui/soft_shadow.hpp b/src/ui/soft_shadow.hpp
+new file mode 100644
+index 00000000..5044d708
+--- /dev/null
++++ b/src/ui/soft_shadow.hpp
+@@ -0,0 +1,146 @@
++#ifndef FINN_UI_SOFT_SHADOW_HPP
++#define FINN_UI_SOFT_SHADOW_HPP
++
++#include <QColor>
++#include <QImage>
++#include <QPainter>
++#include <QPainterPath>
++#include <QPointF>
++#include <QSizeF>
++#include <algorithm>
++#include <cmath>
++#include <cstddef>
++#include <vector>
++
++namespace finn::ui {
++
++inline void soft_shadow_box_blur(std::vector<float>& data,
++                                 std::vector<float>& scratch,
++                                 int width,
++                                 int height,
++                                 int radius) {
++    if (radius <= 0 || width <= 0 || height <= 0) return;
++    const float inv = 1.0f / static_cast<float>(2 * radius + 1);
++
++    for (int y = 0; y < height; ++y) {
++        const float* src = data.data() + static_cast<std::size_t>(y) * width;
++        float* dst = scratch.data() + static_cast<std::size_t>(y) * width;
++        float sum = 0.0f;
++        for (int k = 0; k <= radius && k < width; ++k) sum += src[k];
++        for (int x = 0; x < width; ++x) {
++            dst[x] = sum * inv;
++            const int out = x - radius;
++            if (out >= 0) sum -= src[out];
++            const int in = x + radius + 1;
++            if (in < width) sum += src[in];
++        }
++    }
++
++    for (int x = 0; x < width; ++x) {
++        float sum = 0.0f;
++        for (int k = 0; k <= radius && k < height; ++k) {
++            sum += scratch[static_cast<std::size_t>(k) * width + x];
++        }
++        for (int y = 0; y < height; ++y) {
++            data[static_cast<std::size_t>(y) * width + x] = sum * inv;
++            const int out = y - radius;
++            if (out >= 0) {
++                sum -= scratch[static_cast<std::size_t>(out) * width + x];
++            }
++            const int in = y + radius + 1;
++            if (in < height) {
++                sum += scratch[static_cast<std::size_t>(in) * width + x];
++            }
++        }
++    }
++}
++
++// Renders a smooth, cached drop shadow for a rounded panel. The shadow is
++// blurred outside the body and cleared underneath it so translucent glass
++// surfaces never pick up a dark tint from their own shadow.
++inline QImage render_soft_shadow(const QSizeF& canvas,
++                                 const QPainterPath& body,
++                                 const QPainterPath& cutout,
++                                 qreal dpr,
++                                 qreal sigma,
++                                 const QPointF& offset,
++                                 const QColor& color) {
++    if (canvas.width() <= 0.0 || canvas.height() <= 0.0 ||
++        body.isEmpty() || color.alpha() <= 0) {
++        return {};
++    }
++
++    qreal scale = std::clamp<qreal>(dpr, 1.0, 2.0);
++    const qreal max_pixels = 1400000.0;
++    const qreal estimated = canvas.width() * canvas.height() * scale * scale;
++    if (estimated > max_pixels) {
++        scale *= std::sqrt(max_pixels / estimated);
++    }
++    scale = std::max<qreal>(scale, 0.25);
++
++    const int pixel_w = std::max(1, static_cast<int>(std::ceil(canvas.width() * scale)));
++    const int pixel_h = std::max(1, static_cast<int>(std::ceil(canvas.height() * scale)));
++
++    QImage mask(pixel_w, pixel_h, QImage::Format_ARGB32_Premultiplied);
++    mask.fill(Qt::transparent);
++    {
++        QPainter p(&mask);
++        p.setRenderHint(QPainter::Antialiasing, true);
++        p.scale(scale, scale);
++        p.translate(offset);
++        p.fillPath(body, QColor(0, 0, 0, 255));
++    }
++
++    std::vector<float> alpha(static_cast<std::size_t>(pixel_w) * pixel_h);
++    std::vector<float> scratch(alpha.size());
++    for (int y = 0; y < pixel_h; ++y) {
++        const QRgb* line = reinterpret_cast<const QRgb*>(mask.constScanLine(y));
++        float* row = alpha.data() + static_cast<std::size_t>(y) * pixel_w;
++        for (int x = 0; x < pixel_w; ++x) {
++            row[x] = static_cast<float>(qAlpha(line[x]));
++        }
++    }
++
++    const qreal logical_sigma = std::max<qreal>(0.5, sigma * scale);
++    const int box_radius = std::max(
++        1, static_cast<int>(std::lround(logical_sigma - 0.5)));
++    for (int pass = 0; pass < 3; ++pass) {
++        soft_shadow_box_blur(alpha, scratch, pixel_w, pixel_h, box_radius);
++    }
++
++    QImage out(pixel_w, pixel_h, QImage::Format_ARGB32_Premultiplied);
++    out.fill(Qt::transparent);
++    const float color_alpha = static_cast<float>(color.alpha()) / 255.0f;
++    const int color_r = color.red();
++    const int color_g = color.green();
++    const int color_b = color.blue();
++    for (int y = 0; y < pixel_h; ++y) {
++        QRgb* line = reinterpret_cast<QRgb*>(out.scanLine(y));
++        const float* row = alpha.data() + static_cast<std::size_t>(y) * pixel_w;
++        for (int x = 0; x < pixel_w; ++x) {
++            const int a = std::clamp(
++                static_cast<int>(std::lround(row[x] * color_alpha)), 0, 255);
++            if (a == 0) {
++                line[x] = 0;
++                continue;
++            }
++            const int r = (color_r * a + 127) / 255;
++            const int g = (color_g * a + 127) / 255;
++            const int b = (color_b * a + 127) / 255;
++            line[x] = qRgba(r, g, b, a);
++        }
++    }
++
++    if (!cutout.isEmpty()) {
++        QPainter cut(&out);
++        cut.setRenderHint(QPainter::Antialiasing, true);
++        cut.setCompositionMode(QPainter::CompositionMode_DestinationOut);
++        cut.scale(scale, scale);
++        cut.fillPath(cutout, QColor(0, 0, 0, 255));
++    }
++    return out;
++}
++
++}  // namespace finn::ui
++
++#endif  // FINN_UI_SOFT_SHADOW_HPP
 -- 
 2.56.1
 
