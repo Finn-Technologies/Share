@@ -7,7 +7,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     find_package(FinnSDK REQUIRED)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Network Svg WebChannel WebEngineQuick WebEngineWidgets)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Network Svg DBus WebChannel WebEngineQuick WebEngineWidgets)
 set(CMAKE_AUTOMOC ON)
 
 set(WIRE_PAGES "${CMAKE_CURRENT_SOURCE_DIR}/../../pages")
@@ -53,6 +53,7 @@ qt_add_resources(finn-share-ui "wire_assets"
 
 target_link_libraries(finn-share-ui PRIVATE
     FinnSDK::FinnUIQml
+    Qt6::DBus
     Qt6::WebChannel
     Qt6::WebEngineQuick
     Qt6::WebEngineWidgets

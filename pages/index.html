@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Send files, text and links between devices on the same Wi-Fi, browser to browser. No account, the receiver accepts every transfer.">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#FBFBFD">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -19,27 +19,45 @@
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
   <h1 class="sr-only">FinnShare Web</h1>
-  <a class="brand" href="./"><span>FinnShare</span><em>Web</em></a>
+  <a class="brand" href="./" aria-label="FinnShare Web">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M 4.68 7.78 A 8.45 8.45 0 0 1 19.32 7.78" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+        <path d="M 19.32 16.22 A 8.45 8.45 0 0 1 4.68 16.22" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+        <path d="M 8.31 15.44 A 5.05 5.05 0 0 1 8.31 8.56" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+        <path d="M 15.69 8.56 A 5.05 5.05 0 0 1 15.69 15.44" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="2" fill="currentColor"/>
+      </svg>
+    </span>
+    <span class="brand-text"><strong>FinnShare</strong><em>Web</em></span>
+  </a>
   <div id="status" role="status" aria-live="polite">connecting …</div>
-  <button id="install" type="button" class="primary small" hidden>Install app</button>
+  <button id="install" type="button" class="primary small" hidden>Install</button>
 </header>
 
 <main id="main">
   <section id="offers-section" hidden>
-    <h2>Incoming</h2>
+    <h2 class="sr-only">Incoming</h2>
     <div id="offers"></div>
   </section>
 
-  <section id="nearby" class="radar">
+  <section id="nearby" class="radar" aria-labelledby="nearby-title">
+    <div class="radar-head">
+      <div>
+        <h2 id="nearby-title">Nearby</h2>
+        <p class="hint" id="nearby-hint" aria-live="polite"></p>
+      </div>
+      <label class="alias-edit">
+        <span>You appear as</span>
+        <input id="alias-input" maxlength="40" autocomplete="off" aria-label="Your device name">
+      </label>
+    </div>
     <div id="devices" class="stage"></div>
     <div class="radar-empty">
       <strong>Looking for devices …</strong>
       <span>Open this page on another phone or computer on the same Wi-Fi.</span>
     </div>
-    <label class="alias-edit">You appear as
-      <input id="alias-input" maxlength="40" autocomplete="off" aria-label="Your device name">
-    </label>
-    <p class="hint" id="nearby-hint" aria-live="polite"></p>
+    <div id="device-grid" class="device-grid" hidden></div>
     <p class="hint center">Drop files or folders on a device, or tap it to choose. The other side accepts every transfer.</p>
   </section>
 
@@ -86,7 +104,7 @@
           <button type="submit">Pair</button>
         </form>
       </div>
-      <div id="pair-host" class="card" hidden>
+      <div id="pair-host" class="card pair-host" hidden>
         <div class="name">Enter this code on the other device</div>
         <div class="pin" id="pair-code-show"></div>
         <div id="pair-qr"></div>

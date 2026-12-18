@@ -318,7 +318,9 @@ function reachLabel(d) {
 
 function renderDevices() {
   const box = $("#devices");
+  const grid = $("#device-grid");
   box.replaceChildren();
+  if (grid) grid.replaceChildren();
   const select = $("#text-target");
   const previous = select.value;
   select.replaceChildren();
@@ -344,19 +346,17 @@ function renderDevices() {
 
   const add = { pubkey: "", add: true, nearby: false };
   const all = [...items, add];
-  box.classList.toggle("big", all.length > 6);
-  const at = layout(all);
-  for (const d of all) {
-    const spot = at.get(d);
+
+  const makeNode = (d) => {
     const node = d.add
       ? el("div", { class: "device pairbubble", title: "Remember a device on other networks" },
-          el("div", { class: "avatar" }, "+"), el("div", { class: "name" }, "Remember a device"))
+          el("div", { class: "avatar" }, "+"), el("div", { class: "name" }, "Pair a device"))
       : el("div", { class: [
             d.online ? "device card drop" : "device offline",
             d.nearby ? "nearby" : "",
             d.reach === "relay" ? "relay" : "",
           ].join(" ").replace(/\s+/g, " ").trim() },
-          el("div", { class: "avatar", style: `--hue:${hueOf(d.pubkey)}` }, (d.name[0] || "?").toUpperCase()),
+          el("div", { class: "avatar" }, (d.name[0] || "?").toUpperCase()),
           el("div", { class: "name" }, d.name),
           el("div", { class: "meta" }, reachLabel(d)));
     if (d.add) {
@@ -376,8 +376,23 @@ function renderDevices() {
     } else {
       node.title = "Offline. It appears here as soon as its page is open.";
     }
-    node.setAttribute("style", `--a:${spot.angle}deg;--r:var(--r${spot.ring})`);
+    return node;
+  };
+
+  // Six fixed slots on a flat 2D ellipse, like the native window. Any further
+  // devices sit in an icon grid below the radar.
+  const slots = [-150, -90, -30, 30, 90, 150];
+  all.slice(0, 6).forEach((d, i) => {
+    const node = makeNode(d);
+    const angle = slots[i % 6] * Math.PI / 180;
+    node.style.setProperty("--x", `${(50 + 39 * Math.cos(angle)).toFixed(2)}%`);
+    node.style.setProperty("--y", `${(48 + 36 * Math.sin(angle)).toFixed(2)}%`);
     box.append(node);
+  });
+  const extras = all.slice(6);
+  if (grid) {
+    grid.hidden = extras.length === 0;
+    for (const d of extras) grid.append(makeNode(d));
   }
   if (previous && deviceByPk.has(previous)) select.value = previous;
   renderNetwork();
@@ -654,6 +669,8 @@ function init() {
 
   renderOffers();
   renderJobs();
+  renderDevices();
+  renderZoneState();
 
   wire = createWire({ alias, onEvent });
   if (new URLSearchParams(location.search).has("debug")) window.finnshare = { wire };   // test hook

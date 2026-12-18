@@ -162,6 +162,9 @@ public:
     Q_INVOKABLE void setBackgroundNotice(bool shown);
     void activateFromExternal(const QString& mode, const QStringList& paths);
 
+private slots:
+    void onPortalPickerResponse(uint response, const QVariantMap& results);
+
 signals:
     void changed();
     void offerOnlyChanged();
@@ -237,6 +240,10 @@ private:
     bool m_pairedLoaded = false;
     bool m_migrateWireMembers = true;
     bool m_pairJustHappened = false;
+    bool m_historyInitialized = false;
+    bool m_portalPickerActive = false;
+    bool m_portalPickerFolder = false;
+    QString m_portalPickerPath;
     int m_historySeq = -1;
     bool m_relayPromptVisible = false;
     QVariantMap m_relayPrompt;
