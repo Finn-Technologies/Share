@@ -130,8 +130,8 @@ public:
     Q_INVOKABLE void start();
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void refreshDevices(bool discoverNow = true);
-    Q_INVOKABLE void pickFiles();
-    Q_INVOKABLE void pickFolder();
+    Q_INVOKABLE QVariantMap readFolder(const QString& path) const;
+    Q_INVOKABLE QVariantList pickerPlaces() const;
     Q_INVOKABLE void addPaths(const QVariantList& paths);
     Q_INVOKABLE void removeFile(int index);
     Q_INVOKABLE void clearFiles();
@@ -161,9 +161,6 @@ public:
     Q_INVOKABLE void openSettings();
     Q_INVOKABLE void setBackgroundNotice(bool shown);
     void activateFromExternal(const QString& mode, const QStringList& paths);
-
-private slots:
-    void onPortalPickerResponse(uint response, const QVariantMap& results);
 
 signals:
     void changed();
@@ -241,9 +238,6 @@ private:
     bool m_migrateWireMembers = true;
     bool m_pairJustHappened = false;
     bool m_historyInitialized = false;
-    bool m_portalPickerActive = false;
-    bool m_portalPickerFolder = false;
-    QString m_portalPickerPath;
     int m_historySeq = -1;
     bool m_relayPromptVisible = false;
     QVariantMap m_relayPrompt;

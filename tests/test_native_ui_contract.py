@@ -13,7 +13,9 @@ def test_native_ui_is_finnui_glass_window_with_offers_and_modes():
     qml = read("apps/finn-share-ui/qml/ShareWindow.qml")
     assert "FinnApplicationWindow {" in qml
     assert "FinnGlassPanel {" in qml
-    assert 'pageTitle: Ctrl.mode === "airplay" ? "AirPlay" : tr("Teilen", "Share")' in qml
+    assert 'pageTitle: Ctrl.mode === "airplay" ? tr("Streamen", "Stream") : tr("Teilen", "Share")' in qml
+    assert "Ctrl.readFolder(" in qml
+    assert "component ModeSwitch: Item" in qml
     assert "Incoming offer window" in qml
     assert "transientParent: null" in qml
     assert "confirmRelaySend()" in qml
@@ -34,6 +36,8 @@ def test_native_ui_controller_uses_daemon_api_and_strict_policy():
     assert "m_autoAcceptPaired" in cpp
     assert "answerWireOffer(id, true, allIds)" in cpp
     assert "activateFromExternal" in cpp
+    assert "ShareController::readFolder" in cpp
+    assert "ShareController::pickerPlaces" in cpp
     main = read("apps/finn-share-ui/main.cpp")
     assert "trySendActivation" in main
     assert "ui.sock" in main

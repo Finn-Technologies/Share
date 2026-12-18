@@ -18,32 +18,34 @@
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 <header class="top">
-  <h1 class="sr-only">FinnShare Web</h1>
-  <a class="brand" href="./" aria-label="FinnShare Web">
-    <span class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none">
-        <path d="M 4.68 7.78 A 8.45 8.45 0 0 1 19.32 7.78" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
-        <path d="M 19.32 16.22 A 8.45 8.45 0 0 1 4.68 16.22" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
-        <path d="M 8.31 15.44 A 5.05 5.05 0 0 1 8.31 8.56" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
-        <path d="M 15.69 8.56 A 5.05 5.05 0 0 1 15.69 15.44" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
-        <circle cx="12" cy="12" r="2" fill="currentColor"/>
-      </svg>
-    </span>
-    <span class="brand-text"><strong>FinnShare</strong><em>Web</em></span>
-  </a>
-  <div id="status" role="status" aria-live="polite">connecting …</div>
-  <button id="install" type="button" class="primary small" hidden>Install</button>
+  <div class="shell top-inner">
+    <h1 class="sr-only">FinnShare Web</h1>
+    <a class="brand" href="./" aria-label="FinnShare Web">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M 4.68 7.78 A 8.45 8.45 0 0 1 19.32 7.78" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+          <path d="M 19.32 16.22 A 8.45 8.45 0 0 1 4.68 16.22" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+          <path d="M 8.31 15.44 A 5.05 5.05 0 0 1 8.31 8.56" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+          <path d="M 15.69 8.56 A 5.05 5.05 0 0 1 15.69 15.44" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="2" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-text"><strong>FinnShare</strong><em>Web</em></span>
+    </a>
+    <div id="status" role="status" aria-live="polite">connecting …</div>
+    <button id="install" type="button" class="primary small" hidden>Install</button>
+  </div>
 </header>
 
-<main id="main">
+<main id="main" class="shell">
   <section id="offers-section" hidden>
     <h2 class="sr-only">Incoming</h2>
     <div id="offers"></div>
   </section>
 
-  <section id="nearby" class="radar" aria-labelledby="nearby-title">
-    <div class="radar-head">
-      <div>
+  <section id="nearby" class="deck" aria-labelledby="nearby-title">
+    <div class="deck-head">
+      <div class="deck-title">
         <h2 id="nearby-title">Nearby</h2>
         <p class="hint" id="nearby-hint" aria-live="polite"></p>
       </div>
@@ -52,73 +54,103 @@
         <input id="alias-input" maxlength="40" autocomplete="off" aria-label="Your device name">
       </label>
     </div>
-    <div id="devices" class="stage"></div>
-    <div class="radar-empty">
-      <strong>Looking for devices …</strong>
-      <span>Open this page on another phone or computer on the same Wi-Fi.</span>
+
+    <div class="deck-stage">
+      <div id="devices" class="stage"></div>
+      <div class="radar-empty">
+        <strong>Looking for devices …</strong>
+        <span>Open this page on another phone or computer on the same <span class="nowrap">Wi-Fi.</span></span>
+      </div>
+      <div id="device-grid" class="device-grid" hidden></div>
     </div>
-    <div id="device-grid" class="device-grid" hidden></div>
-    <p class="hint center">Drop files or folders on a device, or tap it to choose. The other side accepts every transfer.</p>
+
+    <p class="deck-foot">Drop files or folders on a device, or tap it to choose. The other side accepts every transfer.</p>
   </section>
 
-  <div class="panels">
-    <section class="panel">
-      <h2>Send text or a link</h2>
-      <form id="text-form">
-        <label class="field-label" for="text">Message</label>
-        <textarea id="text" rows="3" placeholder="Text or https://…" required></textarea>
-        <div class="row">
-          <label class="field-label" for="text-target">Send to</label>
-          <select id="text-target"></select>
-          <button type="submit" class="primary">Send</button>
+  <div class="workspace">
+    <div class="stack">
+      <section class="surface send-panel">
+        <div class="panel-head">
+          <h2>Send text or a link</h2>
         </div>
-      </form>
-    </section>
-
-    <section class="panel">
-      <h2>Transfers</h2>
-      <div id="jobs"></div>
-    </section>
-
-    <section id="folder-section" class="panel">
-      <h2>Receive folder</h2>
-      <p class="hint">Accepted files are written here. Files from devices you remembered are saved without asking.</p>
-      <div class="row">
-        <span id="folder-state" class="meta">Not set</span>
-        <button id="folder-choose" type="button">Choose folder</button>
-        <button id="folder-allow" type="button" hidden>Allow access</button>
-        <button id="folder-forget" type="button" class="danger" hidden>Forget</button>
-      </div>
-      <p id="folder-note" class="hint" hidden>Receiving needs Chrome, Edge or Opera, which can write into a chosen folder. Other browsers can still send.</p>
-    </section>
-
-    <details id="pair-section" class="panel">
-      <summary><h2>Remember a device</h2><span class="meta">optional</span></summary>
-      <p class="hint">Only needed to reach your own devices on other networks, for example your phone on mobile data. Show a code here and enter it there, or scan the QR code.</p>
-      <div id="pair-requests"></div>
-      <div class="row">
-        <button id="pair-show" type="button">Show a pairing code</button>
-        <form id="pair-join" class="row">
-          <label class="field-label" for="pair-code">Pairing code</label>
-          <input id="pair-code" inputmode="numeric" pattern="[0-9 ]{6,7}" placeholder="6-digit code" autocomplete="off" required>
-          <button type="submit">Pair</button>
+        <form id="text-form">
+          <label class="field-label" for="text">Message</label>
+          <textarea id="text" rows="3" placeholder="Text or https://…" required></textarea>
+          <div class="send-row">
+            <label class="field-label" for="text-target">Send to</label>
+            <select id="text-target"></select>
+            <button type="submit" class="primary">Send</button>
+          </div>
         </form>
-      </div>
-      <div id="pair-host" class="card pair-host" hidden>
-        <div class="name">Enter this code on the other device</div>
-        <div class="pin" id="pair-code-show"></div>
-        <div id="pair-qr"></div>
-        <p><a id="pair-url" target="_blank" rel="noreferrer"></a></p>
-        <p class="meta">Expires in 5 minutes. Or scan the code with the other device’s camera.</p>
-        <button id="pair-cancel" type="button">Cancel</button>
-      </div>
-      <p id="pair-state" class="meta" role="status" aria-live="polite"></p>
-      <button id="leave-zone" type="button" class="danger" hidden>Forget remembered devices</button>
-    </details>
+      </section>
 
-    <details class="panel wide">
-      <summary><h2>History</h2></summary>
-      <ol id="log" reversed></ol>
+      <section class="surface transfers-panel">
+        <div class="panel-head">
+          <h2>Transfers</h2>
+        </div>
+        <div id="jobs"></div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section id="folder-section" class="surface folder-panel">
+        <div class="panel-head">
+          <h2>Receive folder</h2>
+        </div>
+        <p class="hint">Accepted files are written here. Files from devices you remembered are saved without asking.</p>
+        <div class="row folder-row">
+          <span id="folder-state" class="status-chip">Not set</span>
+          <span class="row-actions">
+            <button id="folder-choose" type="button">Choose folder</button>
+            <button id="folder-allow" type="button" hidden>Allow access</button>
+            <button id="folder-forget" type="button" class="danger" hidden>Forget</button>
+          </span>
+        </div>
+        <p id="folder-note" class="hint note" hidden>Receiving needs Chrome, Edge or Opera, which can write into a chosen folder. Other browsers can still send.</p>
+      </section>
+
+      <details id="pair-section" class="surface pair-panel">
+        <summary>
+          <span class="summary-text">
+            <span class="summary-title">Remember a device</span>
+            <span class="meta">Optional · reach your own devices on other networks</span>
+          </span>
+          <span class="chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="panel-body">
+          <p class="hint">Only needed to reach your own devices on other networks, for example your phone on mobile data. Show a code here and enter it there, or scan the QR code.</p>
+          <div id="pair-requests"></div>
+          <div class="pair-actions">
+            <button id="pair-show" type="button">Show a pairing code</button>
+            <form id="pair-join" class="pair-join">
+              <label class="field-label" for="pair-code">Pairing code</label>
+              <input id="pair-code" inputmode="numeric" pattern="[0-9 ]{6,7}" placeholder="6-digit code" autocomplete="off" required>
+              <button type="submit">Pair</button>
+            </form>
+          </div>
+          <div id="pair-host" class="pair-host" hidden>
+            <div class="pair-host-head">Enter this code on the other device</div>
+            <div class="pin" id="pair-code-show"></div>
+            <div id="pair-qr"></div>
+            <p class="pair-url"><a id="pair-url" target="_blank" rel="noreferrer"></a></p>
+            <p class="meta">Expires in 5 minutes. Or scan the code with the other device’s camera.</p>
+            <button id="pair-cancel" type="button">Cancel</button>
+          </div>
+          <p id="pair-state" class="meta" role="status" aria-live="polite"></p>
+          <button id="leave-zone" type="button" class="danger" hidden>Forget remembered devices</button>
+        </div>
+      </details>
+    </div>
+
+    <details class="surface panel-wide history-panel">
+      <summary>
+        <span class="summary-text"><span class="summary-title">History</span></span>
+        <span class="chevron" aria-hidden="true"></span>
+      </summary>
+      <div class="panel-body">
+        <ol id="log" reversed></ol>
+        <p class="hint empty-note">Nothing here yet.</p>
+      </div>
     </details>
   </div>
 

@@ -51,8 +51,17 @@ temporary popups, and generous spacing instead of nested boxes.
 
 ### Share window
 
+- **Share and Stream** sit in an animated switch centered at the top of the
+  window. Stream covers AirPlay receivers, mirroring and audio output on this
+  device.
+- **Layout** keeps chosen files at the top, nearby devices in the middle and
+  the primary actions plus the browser share and web interface links anchored
+  at the bottom.
 - **Empty state** asks for files first; nearby devices appear after a file or
   folder is chosen.
+- **File and folder picker** is a compact in-window chooser with places on the
+  left, a path bar, filter and multi-select list. It replaces the oversized
+  desktop portal dialog and supports keyboard navigation.
 - **Nearby devices** use a flat 2D radar for up to six devices. Further devices
   continue in a four-column icon grid, so 10 or more devices stay visible
   without a separate list mode. Several devices can be selected at once.
@@ -62,6 +71,8 @@ temporary popups, and generous spacing instead of nested boxes.
   consent) are focused glass cards with centered content and one task each.
 - **Notifications** show incoming offers and transfer results with actions on
   the right.
+- **Web interfaces** share the same language: bone canvas, white surfaces, one
+  accent color, a flat device radar and a two-column workspace on wider screens.
 
 ### FinnOS integration
 
@@ -89,9 +100,9 @@ temporary popups, and generous spacing instead of nested boxes.
 |---|---|
 | ![Quick Settings Share popover](docs/screenshots/quick-settings-share.png) | ![FinnShare Settings page](docs/screenshots/settings.png) |
 
-| AirPlay mode |
+| Stream mode (AirPlay) |
 |---|
-| ![AirPlay mode](docs/screenshots/airplay.png) |
+| ![Stream mode](docs/screenshots/airplay.png) |
 
 The screenshots were taken from the installed build in the FinnOS test VM.
 Wire-based pairing and device discovery need a second FinnShare peer; the

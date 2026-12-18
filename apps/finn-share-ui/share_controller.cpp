@@ -3,25 +3,17 @@
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
-#include <QDBusArgument>
-#include <QDBusConnection>
-#include <QDBusConnectionInterface>
-#include <QDBusMessage>
-#include <QDBusObjectPath>
-#include <QDBusPendingCallWatcher>
-#include <QDBusPendingReply>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDirIterator>
-#include <QFileDialog>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalSocket>
-#include <QLocale>
 #include <QProcess>
 #include <QRandomGenerator>
+#include <QSet>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QUrl>
@@ -49,38 +41,6 @@ QString protocolLabel(const QString& protocol) {
     if (protocol == QLatin1String("airdrop")) return QStringLiteral("AirDrop");
     if (protocol == QLatin1String("wireweave")) return QStringLiteral("FinnShare P2P");
     return protocol;
-}
-
-bool englishUi() {
-    return QLocale::system().uiLanguages().value(0).toLower().startsWith(QStringLiteral("en"));
-}
-
-QString pickerTitle(bool folder) {
-    if (folder) {
-        return englishUi() ? QStringLiteral("Choose folder to share")
-                           : QStringLiteral("Ordner zum Teilen auswählen");
-    }
-    return englishUi() ? QStringLiteral("Choose files to share")
-                       : QStringLiteral("Dateien zum Teilen auswählen");
-}
-
-QStringList urisFromPortalResults(const QVariantMap& results) {
-    QStringList out;
-    const QVariant raw = results.value(QStringLiteral("uris"));
-    if (!raw.isValid()) return out;
-    if (raw.canConvert<QStringList>()) {
-        out = raw.toStringList();
-    } else if (raw.canConvert<QDBusArgument>()) {
-        const QDBusArgument arg = raw.value<QDBusArgument>();
-        arg.beginArray();
-        while (!arg.atEnd()) {
-            QString uri;
-            arg >> uri;
-            out.append(uri);
-        }
-        arg.endArray();
-    }
-    return out;
 }
 
 QString formatSize(qint64 bytes) {
@@ -487,124 +447,84 @@ void ShareController::rebuildDevices() {
     emit changed();
 }
 
-void ShareController::onPortalPickerResponse(uint response, const QVariantMap& results) {
-    if (!m_portalPickerActive) return;
-    const QString handle = m_portalPickerPath;
-    m_portalPickerActive = false;
-    m_portalPickerPath.clear();
-    if (!handle.isEmpty()) {
-        QDBusConnection::sessionBus().disconnect(
-            QStringLiteral("org.freedesktop.portal.Desktop"), handle,
-            QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"),
-            this, SLOT(onPortalPickerResponse(uint, QVariantMap)));
+QVariantMap ShareController::readFolder(const QString& path) const {
+    QVariantMap result;
+    QString clean = path.trimmed();
+    if (clean.startsWith(QStringLiteral("file://"))) clean = QUrl(clean).toLocalFile();
+    if (clean.isEmpty()) clean = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
+    if (clean.isEmpty()) clean = QStringLiteral("/");
+    const QFileInfo info(clean);
+    const QString absolute = info.absoluteFilePath();
+    result.insert(QStringLiteral("path"), absolute);
+    QDir parent_dir(absolute);
+    const QString parent = parent_dir.cdUp() ? parent_dir.absolutePath() : absolute;
+    result.insert(QStringLiteral("parent"), parent);
+
+    QDir dir(absolute);
+    if (!dir.exists()) {
+        result.insert(QStringLiteral("error"), QStringLiteral("missing"));
+        result.insert(QStringLiteral("entries"), QVariantList{});
+        return result;
     }
-    if (response != 0) return;
-    const QStringList uris = urisFromPortalResults(results);
-    if (uris.isEmpty()) return;
-    QVariantList paths;
-    for (const QString& uri : uris) {
-        const QString local = QUrl(uri).toLocalFile();
-        if (!local.isEmpty()) paths.append(local);
+    if (!info.isReadable()) {
+        result.insert(QStringLiteral("error"), QStringLiteral("denied"));
+        result.insert(QStringLiteral("entries"), QVariantList{});
+        return result;
     }
-    if (!paths.isEmpty()) addPaths(paths);
+
+    QVariantList entries;
+    const QFileInfoList list = dir.entryInfoList(
+        QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Readable,
+        QDir::DirsFirst | QDir::Name | QDir::IgnoreCase);
+    for (const QFileInfo& entry : list) {
+        if (entry.fileName().startsWith(QLatin1Char('.'))) continue;
+        if (entries.size() >= 400) break;
+        QVariantMap map;
+        map.insert(QStringLiteral("name"), entry.fileName());
+        map.insert(QStringLiteral("path"), entry.absoluteFilePath());
+        map.insert(QStringLiteral("isDir"), entry.isDir());
+        map.insert(QStringLiteral("size"), entry.isDir() ? 0 : entry.size());
+        entries.append(map);
+    }
+    result.insert(QStringLiteral("entries"), entries);
+    return result;
 }
 
-void ShareController::pickFiles() {
-    const bool folder = false;
-    const QString title = pickerTitle(folder);
-    QDBusConnection bus = QDBusConnection::sessionBus();
-    const bool portalAvailable = bus.isConnected() &&
-        bus.interface() &&
-        bus.interface()->isServiceRegistered(QStringLiteral("org.freedesktop.portal.Desktop"));
-    if (!portalAvailable) {
-        const QStringList paths = QFileDialog::getOpenFileNames(nullptr, title);
-        if (paths.isEmpty()) return;
-        QVariantList list;
-        for (const QString& p : paths) list.append(p);
-        addPaths(list);
-        return;
-    }
-    const QString token = QStringLiteral("finnshare_pick_%1")
-        .arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'));
-    QVariantMap options;
-    options.insert(QStringLiteral("handle_token"), token);
-    options.insert(QStringLiteral("multiple"), true);
-    QDBusMessage message = QDBusMessage::createMethodCall(
-        QStringLiteral("org.freedesktop.portal.Desktop"),
-        QStringLiteral("/org/freedesktop/portal/desktop"),
-        QStringLiteral("org.freedesktop.portal.FileChooser"),
-        QStringLiteral("OpenFile"));
-    message << QString() << title << options;
-    auto* watcher = new QDBusPendingCallWatcher(bus.asyncCall(message), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, watcher, title](QDBusPendingCallWatcher*) {
-        watcher->deleteLater();
-        const QDBusPendingReply<QDBusObjectPath> reply = *watcher;
-        if (reply.isError()) {
-            const QStringList paths = QFileDialog::getOpenFileNames(nullptr, title);
-            if (paths.isEmpty()) return;
-            QVariantList list;
-            for (const QString& p : paths) list.append(p);
-            addPaths(list);
-            return;
+QVariantList ShareController::pickerPlaces() const {
+    struct Place {
+        const char* id;
+        QStandardPaths::StandardLocation location;
+        const char* fallback;
+    };
+    const Place places[] = {
+        {"home", QStandardPaths::HomeLocation, nullptr},
+        {"desktop", QStandardPaths::DesktopLocation, "Desktop"},
+        {"documents", QStandardPaths::DocumentsLocation, "Documents"},
+        {"downloads", QStandardPaths::DownloadLocation, "Downloads"},
+        {"pictures", QStandardPaths::PicturesLocation, "Pictures"},
+        {"music", QStandardPaths::MusicLocation, "Music"},
+        {"videos", QStandardPaths::MoviesLocation, "Videos"},
+    };
+    QVariantList out;
+    QSet<QString> seen;
+    for (const Place& place : places) {
+        QString path = QStandardPaths::writableLocation(place.location);
+        if (path.isEmpty() && place.fallback) {
+            path = QDir::homePath() + QLatin1Char('/') + QLatin1String(place.fallback);
         }
-        const QString handle = reply.value().path();
-        if (handle.isEmpty()) return;
-        m_portalPickerActive = true;
-        m_portalPickerFolder = false;
-        m_portalPickerPath = handle;
-        QDBusConnection::sessionBus().connect(
-            QStringLiteral("org.freedesktop.portal.Desktop"), handle,
-            QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"),
-            this, SLOT(onPortalPickerResponse(uint, QVariantMap)));
-    });
-}
-
-void ShareController::pickFolder() {
-    const bool folder = true;
-    const QString title = pickerTitle(folder);
-    QDBusConnection bus = QDBusConnection::sessionBus();
-    const bool portalAvailable = bus.isConnected() &&
-        bus.interface() &&
-        bus.interface()->isServiceRegistered(QStringLiteral("org.freedesktop.portal.Desktop"));
-    if (!portalAvailable) {
-        const QString path = QFileDialog::getExistingDirectory(nullptr, title);
-        if (path.isEmpty()) return;
-        addPaths(QVariantList{path});
-        return;
+        if (path.isEmpty()) continue;
+        const QFileInfo info(path);
+        if (!info.exists() || !info.isDir()) continue;
+        const QString absolute = info.absoluteFilePath();
+        if (seen.contains(absolute)) continue;
+        seen.insert(absolute);
+        out.append(QVariantMap{{"id", QString::fromLatin1(place.id)},
+                               {"path", absolute}});
     }
-    const QString token = QStringLiteral("finnshare_dir_%1")
-        .arg(QRandomGenerator::global()->generate(), 8, 16, QLatin1Char('0'));
-    QVariantMap options;
-    options.insert(QStringLiteral("handle_token"), token);
-    options.insert(QStringLiteral("directory"), true);
-    QDBusMessage message = QDBusMessage::createMethodCall(
-        QStringLiteral("org.freedesktop.portal.Desktop"),
-        QStringLiteral("/org/freedesktop/portal/desktop"),
-        QStringLiteral("org.freedesktop.portal.FileChooser"),
-        QStringLiteral("OpenFile"));
-    message << QString() << title << options;
-    auto* watcher = new QDBusPendingCallWatcher(bus.asyncCall(message), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, watcher, title](QDBusPendingCallWatcher*) {
-        watcher->deleteLater();
-        const QDBusPendingReply<QDBusObjectPath> reply = *watcher;
-        if (reply.isError()) {
-            const QString path = QFileDialog::getExistingDirectory(nullptr, title);
-            if (path.isEmpty()) return;
-            addPaths(QVariantList{path});
-            return;
-        }
-        const QString handle = reply.value().path();
-        if (handle.isEmpty()) return;
-        m_portalPickerActive = true;
-        m_portalPickerFolder = true;
-        m_portalPickerPath = handle;
-        QDBusConnection::sessionBus().connect(
-            QStringLiteral("org.freedesktop.portal.Desktop"), handle,
-            QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"),
-            this, SLOT(onPortalPickerResponse(uint, QVariantMap)));
-    });
+    if (!seen.contains(QStringLiteral("/"))) {
+        out.append(QVariantMap{{"id", QStringLiteral("root")}, {"path", QStringLiteral("/")}});
+    }
+    return out;
 }
 
 void ShareController::addPaths(const QVariantList& paths) {

@@ -12,7 +12,7 @@ FinnApplicationWindow {
     minimumWidth: 480
     minimumHeight: 520
     appTitle: "FinnShare"
-    pageTitle: Ctrl.mode === "airplay" ? "AirPlay" : tr("Teilen", "Share")
+    pageTitle: Ctrl.mode === "airplay" ? tr("Streamen", "Stream") : tr("Teilen", "Share")
     navItems: []
     showSidebarSearch: false
 
@@ -37,11 +37,20 @@ FinnApplicationWindow {
     property string noticeTitle: ""
     property string noticeBody: ""
     property string noticeTone: "success"
+    property bool pickerOpen: false
+    property bool pickerFolderMode: false
+    property string pickerPath: ""
+    property string pickerParent: ""
+    property string pickerError: ""
+    property string pickerFilter: ""
+    property var pickerEntries: []
+    property var pickerSelection: ({})
+    property var pickerPlaces: []
 
     readonly property bool browserPopupVisible: win.browserOpen &&
         !!Ctrl.browserShare && String(Ctrl.browserShare.url || "").length > 0
     readonly property bool anyPopupVisible: Ctrl.relayPromptVisible || win.pairingOpen ||
-        win.browserPopupVisible || Ctrl.qrSendActive
+        win.browserPopupVisible || Ctrl.qrSendActive || win.pickerOpen
     readonly property color popupFill: FinnTheme.dark
         ? FinnTheme.withAlpha("#171B24", 0.96)
         : FinnTheme.withAlpha("#FFFFFF", 0.97)
@@ -186,7 +195,7 @@ FinnApplicationWindow {
     }
 
     function sendSelected() {
-        if ((Ctrl.selectedFiles || []).length === 0) { Ctrl.pickFiles(); return }
+        if ((Ctrl.selectedFiles || []).length === 0) { win.openPicker(false); return }
         let keys = selectedDeviceKeys.slice()
         if (keys.length === 0 && Ctrl.selectedDeviceKey) keys = [Ctrl.selectedDeviceKey]
         if (keys.length === 0) return
@@ -286,6 +295,89 @@ FinnApplicationWindow {
             .replace(/^(.+) empfangen\.$/, "$1 received.")
     }
 
+    function placeLabel(id) {
+        if (id === "home") return win.tr("Startseite", "Home")
+        if (id === "desktop") return win.tr("Schreibtisch", "Desktop")
+        if (id === "documents") return win.tr("Dokumente", "Documents")
+        if (id === "downloads") return win.tr("Downloads", "Downloads")
+        if (id === "pictures") return win.tr("Bilder", "Pictures")
+        if (id === "music") return win.tr("Musik", "Music")
+        if (id === "videos") return win.tr("Videos", "Videos")
+        return win.tr("Dateisystem", "Filesystem")
+    }
+    function placeIcon(id) {
+        if (id === "home") return "home-09"
+        if (id === "desktop") return "desktop"
+        if (id === "downloads") return "download"
+        if (id === "pictures") return "image"
+        if (id === "music") return "file-text"
+        if (id === "videos") return "file-text"
+        if (id === "root") return "monitor"
+        return "folder"
+    }
+    function loadPickerFolder(path) {
+        const res = Ctrl.readFolder(String(path || ""))
+        win.pickerPath = String(res.path || path || "")
+        win.pickerParent = String(res.parent || win.pickerPath)
+        win.pickerEntries = res.entries || []
+        win.pickerError = String(res.error || "")
+        win.pickerSelection = ({})
+        win.pickerFilter = ""
+    }
+    function openPicker(folderMode) {
+        win.pickerFolderMode = !!folderMode
+        win.pickerPlaces = Ctrl.pickerPlaces()
+        win.pickerSelection = ({})
+        win.pickerFilter = ""
+        win.pickerError = ""
+        win.pickerOpen = true
+        const start = win.pickerPlaces.length > 0 ? String(win.pickerPlaces[0].path || "") : ""
+        win.loadPickerFolder(start)
+    }
+    function closePicker() {
+        win.pickerOpen = false
+        win.pickerFilter = ""
+        win.pickerSelection = ({})
+    }
+    function pickerVisibleEntries() {
+        const list = win.pickerEntries || []
+        const q = win.pickerFilter.trim().toLowerCase()
+        return list.filter(e => {
+            if (win.pickerFolderMode && !e.isDir) return false
+            if (q.length && String(e.name || "").toLowerCase().indexOf(q) < 0) return false
+            return true
+        })
+    }
+    function pickerSelectedPaths() {
+        return Object.keys(win.pickerSelection).filter(k => win.pickerSelection[k])
+    }
+    function pickerSelectedCount() { return win.pickerSelectedPaths().length }
+    function togglePickerEntry(entry) {
+        if (!entry) return
+        if (entry.isDir) { win.loadPickerFolder(entry.path); return }
+        if (win.pickerFolderMode) return
+        const next = Object.assign({}, win.pickerSelection)
+        if (next[entry.path]) delete next[entry.path]
+        else next[entry.path] = true
+        win.pickerSelection = next
+    }
+    function confirmPicker() {
+        if (win.pickerFolderMode) {
+            if (win.pickerPath.length > 0) Ctrl.addPaths([win.pickerPath])
+        } else {
+            const paths = win.pickerSelectedPaths()
+            if (paths.length > 0) Ctrl.addPaths(paths)
+        }
+        win.closePicker()
+    }
+    function prettifyPickerPath(path) {
+        const s = String(path || "")
+        const home = win.pickerPlaces.length > 0 ? String(win.pickerPlaces[0].path || "") : ""
+        if (home.length > 0 && (s === home || s.indexOf(home + "/") === 0))
+            return "~" + s.substring(home.length)
+        return s
+    }
+
     function openPairingShow() {
         win.pairingOpen = true
         win.pairingMode = "show"
@@ -301,6 +393,7 @@ FinnApplicationWindow {
         win.pairingMode = "choose"
     }
     function closePopups() {
+        if (win.pickerOpen) { win.closePicker(); return }
         if (Ctrl.qrSendActive) { Ctrl.cancelQuickShareQr(); return }
         if (win.browserOpen) { win.browserOpen = false; return }
         if (win.pairingOpen) {
@@ -394,77 +487,6 @@ FinnApplicationWindow {
                 }
             }
 
-            Item {
-                id: modeSwitch
-                width: modeRow.width + 4
-                height: 32
-                anchors.verticalCenter: parent.verticalCenter
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 10
-                    color: FinnTheme.surfaceInput
-                    border.color: FinnTheme.hair
-                    border.width: 1
-                }
-                Row {
-                    id: modeRow
-                    anchors.centerIn: parent
-                    spacing: 2
-                    Item {
-                        id: shareModeBtn
-                        readonly property bool active: Ctrl.mode !== "airplay"
-                        width: shareModeText.implicitWidth + 22
-                        height: 28
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 8
-                            color: shareModeBtn.active ? FinnTheme.accent : "transparent"
-                        }
-                        Text {
-                            id: shareModeText
-                            anchors.centerIn: parent
-                            text: win.tr("Teilen", "Share")
-                            color: shareModeBtn.active ? FinnTheme.fill : FinnTheme.ink
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            z: 2
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Ctrl.mode = "share"
-                        }
-                    }
-                    Item {
-                        id: airPlayModeBtn
-                        readonly property bool active: Ctrl.mode === "airplay"
-                        width: airPlayModeText.implicitWidth + 22
-                        height: 28
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 8
-                            color: airPlayModeBtn.active ? FinnTheme.accent : "transparent"
-                        }
-                        Text {
-                            id: airPlayModeText
-                            anchors.centerIn: parent
-                            text: "AirPlay"
-                            color: airPlayModeBtn.active ? FinnTheme.fill : FinnTheme.ink
-                            font.family: FinnTheme.fontFamily
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            z: 2
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Ctrl.mode = "airplay"
-                        }
-                    }
-                }
-            }
-
             FinnIconButton {
                 iconName: "settings-03"
                 buttonSize: 30
@@ -525,6 +547,81 @@ FinnApplicationWindow {
             iconSize: 14
             tooltipText: win.tr("Schließen", "Close")
             onClicked: modalHeader.closed()
+        }
+    }
+
+    component ModeSwitch: Item {
+        id: modeSwitch
+        readonly property bool streaming: Ctrl.mode === "airplay"
+        readonly property real shareWidth: shareLabel.implicitWidth + 26
+        readonly property real streamWidth: streamLabel.implicitWidth + 26
+        width: shareWidth + streamWidth + 6
+        height: 32
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: modeSwitch.streaming
+            ? win.tr("Modus Streamen", "Stream mode")
+            : win.tr("Modus Teilen", "Share mode")
+        Keys.onSpacePressed: Ctrl.mode = modeSwitch.streaming ? "share" : "airplay"
+        Keys.onReturnPressed: Ctrl.mode = modeSwitch.streaming ? "share" : "airplay"
+        Keys.onEnterPressed: Ctrl.mode = modeSwitch.streaming ? "share" : "airplay"
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 10
+            color: FinnTheme.surfaceInput
+            border.color: FinnTheme.hair
+            border.width: 1
+        }
+        Rectangle {
+            id: modeThumb
+            y: 2
+            height: 28
+            radius: 8
+            color: FinnTheme.accent
+            width: modeSwitch.streaming ? modeSwitch.streamWidth : modeSwitch.shareWidth
+            x: modeSwitch.streaming ? 2 + modeSwitch.shareWidth + 2 : 2
+            Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+        }
+        Text {
+            id: shareLabel
+            x: 2 + (modeSwitch.shareWidth - implicitWidth) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            text: win.tr("Teilen", "Share")
+            color: modeSwitch.streaming ? FinnTheme.ink : FinnTheme.fill
+            font.family: FinnTheme.fontFamily
+            font.pixelSize: 13
+            font.weight: Font.Medium
+            Behavior on color { ColorAnimation { duration: 150 } }
+        }
+        Text {
+            id: streamLabel
+            x: 2 + modeSwitch.shareWidth + 2 + (modeSwitch.streamWidth - implicitWidth) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            text: win.tr("Streamen", "Stream")
+            color: modeSwitch.streaming ? FinnTheme.fill : FinnTheme.ink
+            font.family: FinnTheme.fontFamily
+            font.pixelSize: 13
+            font.weight: Font.Medium
+            Behavior on color { ColorAnimation { duration: 150 } }
+        }
+        Rectangle {
+            visible: modeSwitch.activeFocus
+            anchors.fill: parent
+            anchors.margins: -3
+            radius: 13
+            color: "transparent"
+            border.color: FinnTheme.accent
+            border.width: 2
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: function(mouse) {
+                if (mouse.x < 2 + modeSwitch.shareWidth + 1) Ctrl.mode = "share"
+                else Ctrl.mode = "airplay"
+            }
         }
     }
 
@@ -617,6 +714,13 @@ FinnApplicationWindow {
         id: contentRoot
         anchors.fill: parent
 
+        ModeSwitch {
+            id: topModeSwitch
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 0
+            z: 30
+        }
+
         // The page content, captured and blurred while a popup is open.
         Item {
             id: mainContent
@@ -695,13 +799,13 @@ FinnApplicationWindow {
                                 variant: "primary"
                                 iconName: "folder-plus"
                                 implicitHeight: 38
-                                onClicked: Ctrl.pickFiles()
+                                onClicked: win.openPicker(false)
                             }
                             FinnButton {
                                 text: win.tr("Ordner auswählen", "Choose folder")
                                 iconName: "folder"
                                 implicitHeight: 38
-                                onClicked: Ctrl.pickFolder()
+                                onClicked: win.openPicker(true)
                             }
                         }
                         Text {
@@ -715,38 +819,28 @@ FinnApplicationWindow {
                     }
                 }
 
-                // Compose: chosen files, nearby devices and actions.
+                // Compose: files on top, devices in the middle, actions at the bottom.
                 Item {
+                    id: composeView
                     anchors.fill: parent
                     visible: (Ctrl.selectedFiles || []).length > 0 && win.sharePhase === "compose"
+                    readonly property real columnWidth: Math.min(600, width)
 
-                    Flickable {
-                        id: shareFlick
-                        anchors.fill: parent
-                        clip: true
-                        contentWidth: width
-                        contentHeight: Math.max(height, shareCol.implicitHeight + 32)
-                        boundsBehavior: Flickable.StopAtBounds
-
-                        Column {
-                            id: shareCol
-                            width: Math.min(600, shareFlick.width)
-                            x: (shareFlick.width - width) / 2
-                            y: Math.max(8, (shareFlick.height - shareCol.implicitHeight) / 2)
-                            spacing: 14
-
-                            // Chosen files: compact strip with a correctly sized list.
-                            FinnGlassPanel {
-                                id: filesCard
-                                width: parent.width
-                                height: win.filesExpanded
-                                    ? Math.min(288, filesCardCol.implicitHeight + 24)
-                                    : 58
-                                radius: 14
-                                fillColor: FinnTheme.tile
-                                borderColor: FinnTheme.hair
-                                borderWidth: 1
-                                specularRim: false
+                    // Chosen files: compact strip with a correctly sized list.
+                    FinnGlassPanel {
+                        id: filesCard
+                        width: composeView.columnWidth
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.top
+                        anchors.topMargin: 46
+                        height: win.filesExpanded
+                            ? Math.min(260, filesCardCol.implicitHeight + 24)
+                            : 58
+                        radius: 14
+                        fillColor: FinnTheme.tile
+                        borderColor: FinnTheme.hair
+                        borderWidth: 1
+                        specularRim: false
 
                                 Column {
                                     id: filesCardCol
@@ -815,7 +909,7 @@ FinnApplicationWindow {
                                             FinnButton {
                                                 text: win.tr("Hinzufügen", "Add")
                                                 implicitHeight: 26
-                                                onClicked: Ctrl.pickFiles()
+                                                onClicked: win.openPicker(false)
                                             }
                                             FinnButton {
                                                 text: win.tr("Leeren", "Clear")
@@ -893,8 +987,31 @@ FinnApplicationWindow {
                                 }
                             }
 
+                    Item {
+                        id: composeMiddle
+                        width: composeView.columnWidth
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: filesCard.bottom
+                        anchors.topMargin: 14
+                        anchors.bottom: composeBottom.top
+                        anchors.bottomMargin: 12
+
+                        Flickable {
+                            id: nearbyFlick
+                            anchors.fill: parent
+                            clip: true
+                            contentWidth: width
+                            contentHeight: Math.max(height, nearbyCol.implicitHeight)
+                            boundsBehavior: Flickable.StopAtBounds
+
+                            Column {
+                                id: nearbyCol
+                                width: nearbyFlick.width
+                                spacing: 10
+
                             // Nearby header and search.
                             Row {
+                                id: nearbyHeaderRow
                                 width: parent.width
                                 height: 28
                                 spacing: 8
@@ -963,15 +1080,15 @@ FinnApplicationWindow {
                             Item {
                                 id: deviceRadar
                                 width: parent.width
-                                height: 324
+                                height: 292
                                 visible: win.filteredDevices().length > 0 || win.deviceFilter.length > 0
                                 readonly property var allDevices: win.filteredDevices()
                                 readonly property var shownDevices: allDevices.slice(0, 6)
                                 readonly property var extraDevices: allDevices.slice(6)
                                 readonly property real cx: width / 2
-                                readonly property real cy: 152
+                                readonly property real cy: 140
                                 readonly property real rx: Math.max(140, width / 2 - 88)
-                                readonly property real ry: 94
+                                readonly property real ry: 82
                                 readonly property var slotAngles: [-150, -90, -30, 30, 90, 150]
                                 function slotX(i) { return cx + rx * Math.cos(slotAngles[i % 6] * Math.PI / 180) }
                                 function slotY(i) { return cy + ry * Math.sin(slotAngles[i % 6] * Math.PI / 180) }
@@ -1009,7 +1126,7 @@ FinnApplicationWindow {
                                 }
                                 Text {
                                     x: deviceRadar.cx - 90
-                                    y: deviceRadar.cy + 30
+                                    y: deviceRadar.cy + 28
                                     width: 180
                                     horizontalAlignment: Text.AlignHCenter
                                     text: Ctrl.aliasName.length > 0 ? Ctrl.aliasName : win.tr("Dieses Gerät", "This device")
@@ -1022,7 +1139,7 @@ FinnApplicationWindow {
                                 Text {
                                     visible: Ctrl.aliasName.length > 0
                                     x: deviceRadar.cx - 60
-                                    y: deviceRadar.cy + 45
+                                    y: deviceRadar.cy + 42
                                     width: 120
                                     horizontalAlignment: Text.AlignHCenter
                                     text: win.tr("Dieses Gerät", "This device")
@@ -1097,6 +1214,8 @@ FinnApplicationWindow {
                             Text {
                                 visible: win.filteredDevices().length === 0
                                 width: parent.width
+                                height: Math.max(80, nearbyFlick.height - nearbyHeaderRow.height - 18)
+                                verticalAlignment: Text.AlignVCenter
                                 horizontalAlignment: Text.AlignHCenter
                                 text: win.deviceFilter.length > 0
                                     ? win.tr("Keine Geräte passen zur Suche.", "No devices match the search.")
@@ -1183,11 +1302,24 @@ FinnApplicationWindow {
                                 }
                             }
 
-                            // Primary actions.
-                            Row {
-                                width: parent.width
-                                height: 40
-                                spacing: 8
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: composeBottom
+                        width: composeView.columnWidth
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 4
+                        height: actionsRow.height + 12 + linksRow.height
+
+                        // Primary actions.
+                        Row {
+                            id: actionsRow
+                            width: parent.width
+                            height: 40
+                            spacing: 8
                                 FinnButton {
                                     width: Math.max(0, parent.width - qrBtn.width - pairBtn.width - 16)
                                     height: 40
@@ -1222,11 +1354,13 @@ FinnApplicationWindow {
                                 }
                             }
 
-                            // Secondary links, centered under the main actions.
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                height: 26
-                                spacing: 20
+                        // Secondary links, centered under the main actions.
+                        Row {
+                            id: linksRow
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            height: 26
+                            spacing: 20
                                 Row {
                                     spacing: 6
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1277,7 +1411,6 @@ FinnApplicationWindow {
                             }
                         }
                     }
-                }
 
                 // Sending stage: borderless, vertically centered.
                 Item {
@@ -1492,7 +1625,7 @@ FinnApplicationWindow {
                 }
             }
 
-            // ---- AirPlay mode ------------------------------------------------
+            // ---- Stream mode ------------------------------------------------
             Item {
                 anchors.fill: parent
                 visible: Ctrl.mode === "airplay"
@@ -1500,6 +1633,7 @@ FinnApplicationWindow {
                 Flickable {
                     id: airFlick
                     anchors.fill: parent
+                    anchors.topMargin: 42
                     clip: true
                     contentWidth: width
                     contentHeight: Math.max(height, airCol.implicitHeight + 32)
@@ -1705,6 +1839,382 @@ FinnApplicationWindow {
             anchors.fill: parent
             z: 60
             visible: win.anyPopupVisible
+
+            // Native file and folder chooser
+            FinnGlassPanel {
+                id: pickerCard
+                visible: win.pickerOpen
+                onVisibleChanged: if (visible) Qt.callLater(function() { pickerFilterInput.forceActiveFocus() })
+                anchors.centerIn: parent
+                width: Math.min(600, parent.width - 24)
+                height: Math.min(500, parent.height - 24)
+                radius: 20
+                fillColor: win.popupFill
+                borderColor: FinnTheme.dark ? FinnTheme.withAlpha("#FFFFFF", 0.16) : FinnTheme.withAlpha("#000000", 0.08)
+                borderWidth: 1
+                outerShadow: true
+                backdropBlur: false
+
+                MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+
+                Column {
+                    id: pickerCol
+                    anchors.fill: parent
+                    anchors.margins: 18
+                    spacing: 12
+
+                    ModalHeader {
+                        id: pickerHeader
+                        heading: win.pickerFolderMode
+                            ? win.tr("Ordner auswählen", "Choose folder")
+                            : win.tr("Dateien auswählen", "Choose files")
+                        onClosed: win.closePicker()
+                    }
+
+                    Row {
+                        id: pickerPathRow
+                        width: parent.width
+                        height: 34
+                        spacing: 8
+                        FinnIconButton {
+                            id: pickerBack
+                            iconName: "arrow-left"
+                            buttonSize: 30
+                            iconSize: 15
+                            enabled: win.pickerPath !== win.pickerParent
+                            tooltipText: win.tr("Übergeordneter Ordner", "Parent folder")
+                            onClicked: win.loadPickerFolder(win.pickerParent)
+                        }
+                        Rectangle {
+                            width: pickerPathRow.width - 30 - pickerFilterBox.width - 16
+                            height: 32
+                            radius: 8
+                            color: FinnTheme.surfaceInput
+                            border.color: FinnTheme.hair
+                            border.width: 1
+                            Text {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                verticalAlignment: Text.AlignVCenter
+                                text: win.prettifyPickerPath(win.pickerPath)
+                                color: FinnTheme.ink
+                                font.family: FinnTheme.fontFamily
+                                font.pixelSize: 12
+                                elide: Text.ElideMiddle
+                            }
+                        }
+                        Rectangle {
+                            id: pickerFilterBox
+                            width: 120
+                            height: 32
+                            radius: 8
+                            color: FinnTheme.surfaceInput
+                            border.color: FinnTheme.hair
+                            border.width: 1
+                            Row {
+                                anchors.fill: parent
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 8
+                                spacing: 5
+                                FinnIcon {
+                                    name: "search-01"
+                                    size: 12
+                                    tint: FinnTheme.mute
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                TextInput {
+                                    id: pickerFilterInput
+                                    width: Math.max(0, parent.width - 17)
+                                    height: parent.height
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: FinnTheme.ink
+                                    font.family: FinnTheme.fontFamily
+                                    font.pixelSize: 12
+                                    selectByMouse: true
+                                    clip: true
+                                    text: win.pickerFilter
+                                    onTextChanged: win.pickerFilter = text
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: parent.text.length === 0
+                                        text: win.tr("Filtern", "Filter")
+                                        color: FinnTheme.mute
+                                        font.family: FinnTheme.fontFamily
+                                        font.pixelSize: 12
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Row {
+                        id: pickerBody
+                        width: parent.width
+                        height: Math.max(120, pickerCol.height - pickerHeader.height -
+                            pickerPathRow.height - pickerFooter.height - pickerCol.spacing * 3)
+                        spacing: 12
+
+                        Flickable {
+                            width: 126
+                            height: parent.height
+                            clip: true
+                            contentWidth: width
+                            contentHeight: pickerPlacesCol.implicitHeight
+                            boundsBehavior: Flickable.StopAtBounds
+                            Column {
+                                id: pickerPlacesCol
+                                width: parent.width
+                                spacing: 2
+                                Repeater {
+                                    model: win.pickerPlaces
+                                    delegate: Rectangle {
+                                        id: pickerPlace
+                                        readonly property bool active: win.pickerPath === String(modelData.path || "")
+                                        width: pickerPlacesCol.width
+                                        height: 32
+                                        radius: 8
+                                        activeFocusOnTab: true
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: win.placeLabel(String(modelData.id || ""))
+                                        Keys.onSpacePressed: win.loadPickerFolder(String(modelData.path || ""))
+                                        Keys.onReturnPressed: win.loadPickerFolder(String(modelData.path || ""))
+                                        Keys.onEnterPressed: win.loadPickerFolder(String(modelData.path || ""))
+                                        color: active
+                                            ? FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.10)
+                                            : (placeMa.containsMouse ? FinnTheme.surfaceInput : "transparent")
+                                        border.color: pickerPlace.activeFocus ? FinnTheme.accent : "transparent"
+                                        border.width: pickerPlace.activeFocus ? 1 : 0
+                                        Row {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 8
+                                            anchors.rightMargin: 8
+                                            spacing: 8
+                                            FinnIcon {
+                                                name: win.placeIcon(String(modelData.id || ""))
+                                                size: 14
+                                                tint: active ? FinnTheme.accent : FinnTheme.dim
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                            Text {
+                                                width: Math.max(0, parent.width - 22)
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: win.placeLabel(String(modelData.id || ""))
+                                                color: active ? FinnTheme.accent : FinnTheme.ink
+                                                font.family: FinnTheme.fontFamily
+                                                font.pixelSize: 12
+                                                font.weight: active ? Font.Medium : Font.Normal
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+                                        MouseArea {
+                                            id: placeMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: win.loadPickerFolder(String(modelData.path || ""))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 1
+                            height: parent.height
+                            color: FinnTheme.hair
+                        }
+
+                        Item {
+                            width: parent.width - 126 - 1 - 24
+                            height: parent.height
+
+                            Flickable {
+                                anchors.fill: parent
+                                clip: true
+                                contentWidth: width
+                                contentHeight: pickerEntriesCol.implicitHeight
+                                boundsBehavior: Flickable.StopAtBounds
+                                Column {
+                                    id: pickerEntriesCol
+                                    width: parent.width
+                                    spacing: 2
+                                    Repeater {
+                                        model: win.pickerVisibleEntries()
+                                        delegate: Item {
+                                            id: pickerEntry
+                                            readonly property bool selected: !!win.pickerSelection[String(modelData.path || "")]
+                                            width: pickerEntriesCol.width
+                                            height: 38
+                                            activeFocusOnTab: true
+                                            Accessible.role: modelData.isDir ? Accessible.Button : Accessible.CheckBox
+                                            Accessible.name: String(modelData.name || "")
+                                            Accessible.checked: pickerEntry.selected
+                                            Keys.onSpacePressed: win.togglePickerEntry(modelData)
+                                            Keys.onReturnPressed: win.togglePickerEntry(modelData)
+                                            Keys.onEnterPressed: win.togglePickerEntry(modelData)
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                radius: 8
+                                                color: pickerEntry.selected
+                                                    ? FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.22 : 0.10)
+                                                    : (entryMa.containsMouse || pickerEntry.activeFocus ? FinnTheme.surfaceInput : "transparent")
+                                                border.color: pickerEntry.selected
+                                                    ? FinnTheme.withAlpha(FinnTheme.accent, 0.38)
+                                                    : (pickerEntry.activeFocus ? FinnTheme.accent : "transparent")
+                                                border.width: 1
+                                            }
+                                            Row {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 8
+                                                anchors.rightMargin: 8
+                                                spacing: 10
+                                                Item {
+                                                    width: 18
+                                                    height: 18
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    Rectangle {
+                                                        visible: !modelData.isDir
+                                                        anchors.fill: parent
+                                                        radius: 5
+                                                        color: pickerEntry.selected ? FinnTheme.accent : "transparent"
+                                                        border.color: pickerEntry.selected ? FinnTheme.accent : FinnTheme.hair
+                                                        border.width: 1
+                                                        FinnIcon {
+                                                            anchors.centerIn: parent
+                                                            visible: pickerEntry.selected
+                                                            name: "check"
+                                                            size: 11
+                                                            tint: FinnTheme.fill
+                                                        }
+                                                    }
+                                                }
+                                                FinnSquircle {
+                                                    width: 28
+                                                    height: 28
+                                                    radius: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    color: FinnTheme.withAlpha(FinnTheme.accent, FinnTheme.dark ? 0.20 : 0.10)
+                                                    borderWidth: 0
+                                                    specularRim: false
+                                                    FinnIcon {
+                                                        anchors.centerIn: parent
+                                                        name: modelData.isDir ? "folder" : "file-text"
+                                                        size: 14
+                                                        tint: FinnTheme.accent
+                                                    }
+                                                }
+                                                Text {
+                                                    width: Math.max(0, parent.width - 18 - 10 - 28 - 10 - 58 - 16)
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: String(modelData.name || "")
+                                                    color: FinnTheme.ink
+                                                    font.family: FinnTheme.fontFamily
+                                                    font.pixelSize: 12
+                                                    font.weight: pickerEntry.selected ? Font.Medium : Font.Normal
+                                                    elide: Text.ElideRight
+                                                }
+                                                Item {
+                                                    width: 58
+                                                    height: parent.height
+                                                    Text {
+                                                        visible: !modelData.isDir
+                                                        anchors.right: parent.right
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: win.formatBytes(modelData.size)
+                                                        color: FinnTheme.mute
+                                                        font.family: FinnTheme.fontFamily
+                                                        font.pixelSize: 11
+                                                    }
+                                                    FinnIcon {
+                                                        visible: modelData.isDir
+                                                        anchors.right: parent.right
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        name: "chevron-right"
+                                                        size: 13
+                                                        tint: FinnTheme.mute
+                                                    }
+                                                }
+                                            }
+                                            MouseArea {
+                                                id: entryMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: win.togglePickerEntry(modelData)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                width: Math.max(0, parent.width - 24)
+                                visible: pickerEntriesCol.count === 0
+                                horizontalAlignment: Text.AlignHCenter
+                                text: win.pickerError === "missing"
+                                    ? win.tr("Dieser Ordner existiert nicht mehr.", "This folder no longer exists.")
+                                    : (win.pickerError === "denied"
+                                        ? win.tr("Kein Zugriff auf diesen Ordner.", "Can't open this folder.")
+                                        : (win.pickerFilter.length > 0
+                                            ? win.tr("Keine Treffer.", "No matches.")
+                                            : (win.pickerFolderMode
+                                                ? win.tr("Keine Unterordner.", "No subfolders.")
+                                                : win.tr("Dieser Ordner ist leer.", "This folder is empty."))))
+                                color: FinnTheme.dim
+                                font.family: FinnTheme.fontFamily
+                                font.pixelSize: 12
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: pickerFooter
+                        width: parent.width
+                        height: 34
+                        Text {
+                            anchors.left: parent.left
+                            anchors.right: pickerFooterButtons.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: win.pickerFolderMode
+                                ? win.prettifyPickerPath(win.pickerPath)
+                                : (win.pickerSelectedCount() > 0
+                                    ? win.fileCountLabel(win.pickerSelectedCount()) + " " + win.tr("ausgewählt", "selected")
+                                    : win.tr("Dateien auswählen", "Select files"))
+                            color: FinnTheme.mute
+                            font.family: FinnTheme.fontFamily
+                            font.pixelSize: 11
+                            elide: Text.ElideMiddle
+                        }
+                        Row {
+                            id: pickerFooterButtons
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 8
+                            FinnButton {
+                                text: win.tr("Abbrechen", "Cancel")
+                                height: 34
+                                implicitHeight: 34
+                                onClicked: win.closePicker()
+                            }
+                            FinnButton {
+                                text: win.pickerFolderMode
+                                    ? win.tr("Ordner hinzufügen", "Add folder")
+                                    : win.tr("Hinzufügen", "Add")
+                                variant: "primary"
+                                height: 34
+                                implicitHeight: 34
+                                enabled: win.pickerFolderMode
+                                    ? win.pickerPath.length > 0
+                                    : win.pickerSelectedCount() > 0
+                                onClicked: win.confirmPicker()
+                            }
+                        }
+                    }
+                }
+            }
 
             // Relay confirmation
             FinnGlassPanel {
