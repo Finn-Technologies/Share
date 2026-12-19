@@ -460,9 +460,8 @@ function renderJobs() {
   const box = $("#jobs");
   box.replaceChildren();
   const list = [...jobs.entries()].reverse().slice(0, 10);
-  if (!list.length) box.append(el("div", { class: "empty-state" },
-    el("strong", {}, "No transfers yet"),
-    el("span", {}, "Files and messages you send appear here while they move.")));
+  box.hidden = list.length === 0;
+  if (!list.length) return;
   for (const [id, j] of list) {
     let done = 0, size = 0;
     for (const f of j.files.values()) { done += f.done; size += f.size; }
@@ -521,7 +520,7 @@ function onEvent(ev) {
       break;
     case "pair_request":
       pendingPair = { name: ev.name };
-      $("#pair-section").open = true;
+      openSheet("pair-overlay");
       renderPairRequest();
       addLog(`${ev.name} asked to pair`);
       break;
@@ -583,6 +582,39 @@ function onEvent(ev) {
   }
 }
 
+// -- sheets ---------------------------------------------------------------
+
+const SHEETS = ["send-overlay", "pair-overlay", "folder-overlay", "activity-overlay"];
+
+function openSheet(id) {
+  for (const other of SHEETS) {
+    if (other === id) continue;
+    const layer = document.getElementById(other);
+    if (layer) layer.hidden = true;
+  }
+  const layer = document.getElementById(id);
+  if (!layer) return;
+  layer.hidden = false;
+  document.body.classList.add("sheet-open");
+  const focusTarget = layer.querySelector("input:not([hidden]), textarea, select, button");
+  if (focusTarget) setTimeout(() => { try { focusTarget.focus({ preventScroll: true }); } catch (_) {} }, 0);
+}
+
+function closeSheet(id) {
+  const layer = document.getElementById(id);
+  if (!layer || layer.hidden) return;
+  layer.hidden = true;
+  if (!SHEETS.some((name) => !document.getElementById(name)?.hidden)) {
+    document.body.classList.remove("sheet-open");
+  }
+  if (id === "pair-overlay") {
+    const host = $("#pair-host");
+    if (host && !host.hidden) hideHostCode();
+    showPairState("");
+    renderZoneState();
+  }
+}
+
 // -- installable app ------------------------------------------------------
 
 // The service worker lets the page open offline and be installed; the button
@@ -626,6 +658,22 @@ function init() {
     refreshDevices();
   });
   setInterval(refreshDevices, 60000);                     // keeps "last seen" fresh
+  $("#open-send").addEventListener("click", () => openSheet("send-overlay"));
+  $("#open-pair").addEventListener("click", () => openSheet("pair-overlay"));
+  $("#open-pair-inline").addEventListener("click", () => openSheet("pair-overlay"));
+  $("#open-folder").addEventListener("click", () => openSheet("folder-overlay"));
+  $("#open-activity").addEventListener("click", () => openSheet("activity-overlay"));
+  document.querySelectorAll("[data-close]").forEach((button) => {
+    button.addEventListener("click", () => closeSheet(button.dataset.close));
+  });
+  document.querySelectorAll(".sheet-layer").forEach((layer) => {
+    layer.addEventListener("click", (ev) => { if (ev.target === layer) closeSheet(layer.id); });
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    const open = SHEETS.find((id) => !document.getElementById(id)?.hidden);
+    if (open) closeSheet(open);
+  });
   $("#pair-show").addEventListener("click", showHostCode);
   $("#folder-choose").addEventListener("click", chooseFolder);
   $("#folder-allow").addEventListener("click", allowFolder);
@@ -674,7 +722,7 @@ function init() {
       refreshDevices();
       renderZoneState();
       if (link) {
-        $("#pair-section").open = true;
+        openSheet("pair-overlay");
         $("#pair-code").value = link[1];
         joinWithCode(link[1]);
       }

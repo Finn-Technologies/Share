@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Share files, text and links between browsers and Handshake desktop apps. Devices on the same Wi-Fi meet automatically; pair a code to reach another network.">
-<meta name="theme-color" content="#FBFBFD">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -17,152 +17,163 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
-<div class="page">
-  <div class="app-window">
-    <header class="top">
-      <h1 class="sr-only">Handshake Web</h1>
-      <a class="brand" href="./" aria-label="Handshake Web">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 96 96" fill="currentColor" aria-hidden="true"><path d="M27.6 75.3 10.4 57.4c-3.3-3.5-3.7-6.8-1-9.5 2.4-2.4 5.8-2.1 9.1.1l9.8 7.3c1.8 1.3 3.2.1 2.1-2L15.7 27.7c-2.2-3.9-1.4-7.1 1.7-8.9 3.1-1.8 6.3-.6 8.5 3.1l12.4 20.6c.7 1.2 2.6.4 2.1-.9L29 16.3c-1.7-4-.3-7.1 2.9-8.4 3.2-1.3 6.5.2 8.1 4.1l11.2 25.2c.6 1.4 2.6.8 2.2-.7L46 14.9c-1.3-3.9.1-6.9 3.6-8 3.6-1 6.2 1 7.5 4.6l8.6 26.4c.5 1.4 2.6 1 2.3-.6l-3.4-14.6c-.9-3.8.5-6.6 3.8-7.3 3.2-.7 5.6 1 6.6 4.8l6.1 25.4c4.4 18.5-1.4 31.7-17.5 38.3-12.3 5.1-25.1 2.9-36-8.6Z"/>
+<header class="top">
+  <h1 class="sr-only">Handshake Web</h1>
+  <a class="brand" href="./" aria-label="Handshake Web">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 96 96" fill="currentColor" aria-hidden="true"><path d="M27.6 75.3 10.4 57.4c-3.3-3.5-3.7-6.8-1-9.5 2.4-2.4 5.8-2.1 9.1.1l9.8 7.3c1.8 1.3 3.2.1 2.1-2L15.7 27.7c-2.2-3.9-1.4-7.1 1.7-8.9 3.1-1.8 6.3-.6 8.5 3.1l12.4 20.6c.7 1.2 2.6.4 2.1-.9L29 16.3c-1.7-4-.3-7.1 2.9-8.4 3.2-1.3 6.5.2 8.1 4.1l11.2 25.2c.6 1.4 2.6.8 2.2-.7L46 14.9c-1.3-3.9.1-6.9 3.6-8 3.6-1 6.2 1 7.5 4.6l8.6 26.4c.5 1.4 2.6 1 2.3-.6l-3.4-14.6c-.9-3.8.5-6.6 3.8-7.3 3.2-.7 5.6 1 6.6 4.8l6.1 25.4c4.4 18.5-1.4 31.7-17.5 38.3-12.3 5.1-25.1 2.9-36-8.6Z"/>
   <path d="M6.2 29.4Q5.2 13.8 18.8 6.6c3.4-1.8 5.8 2.2 2.8 4.6Q11.3 18 11.5 29.5c0 3.5-5.1 3.4-5.3-.1ZM82.4 72.1q8.6-10.2 6.5-23.2c-.5-3.7 4.2-4.5 5.1-.9q2.8 15.1-7.7 27.6c-2.5 2.6-6.4-.8-3.9-3.5Z"/></svg></span>
-        <span class="brand-text"><strong>Handshake</strong><span>Web</span></span>
-      </a>
-      <div class="top-actions">
-        <div id="status" role="status" aria-live="polite">connecting …</div>
-        <button id="install" type="button" class="primary small" hidden>Install</button>
-      </div>
-    </header>
-
-    <main id="main" class="app-main">
-      <section id="offers-section" class="offers-slot" hidden>
-        <h2 class="sr-only">Incoming</h2>
-        <div id="offers"></div>
-      </section>
-
-      <section id="nearby" class="room" aria-labelledby="nearby-title">
-        <div class="room-head">
-          <div class="room-title">
-            <h2 id="nearby-title">Nearby</h2>
-            <p class="hint" id="nearby-hint" aria-live="polite"></p>
-          </div>
-          <label class="alias-edit">
-            <span>Your device name</span>
-            <input id="alias-input" maxlength="40" autocomplete="off" aria-label="Your device name">
-          </label>
-        </div>
-
-        <div class="room-stage">
-          <div class="radar" aria-hidden="true">
-            <span class="ring ring-1"></span>
-            <span class="ring ring-2"></span>
-            <span class="ring ring-3"></span>
-            <span class="sweep"></span>
-          </div>
-          <div id="devices" class="stage"></div>
-          <div class="radar-empty">
-            <strong>No one here yet</strong>
-            <span>Open Handshake Web on another device on this Wi-Fi, or pair a browser and desktop across networks below.</span>
-          </div>
-        </div>
-
-        <div id="device-grid" class="device-grid" hidden></div>
-        <p class="room-foot"><span>Drop files on a device, or tap it to choose. Incoming transfers ask before they save.</span></p>
-      </section>
-
-      <div class="workspace">
-        <div class="stack main-stack">
-          <section class="panel send-panel">
-            <div class="panel-head">
-              <div>
-                <h2>Send text or a link</h2>
-                <p class="hint">Arrives straight on the device you pick.</p>
-              </div>
-            </div>
-            <form id="text-form">
-              <label class="field-label" for="text">Message</label>
-              <textarea id="text" rows="3" placeholder="Write a message or paste a link" required></textarea>
-              <div class="send-row">
-                <div class="field-group">
-                  <label class="field-label" for="text-target">Send to</label>
-                  <select id="text-target"></select>
-                </div>
-                <button type="submit" class="primary send-button">Send</button>
-              </div>
-            </form>
-          </section>
-
-          <section class="panel transfers-panel">
-            <div class="panel-head">
-              <h2>Transfers</h2>
-              <p class="hint">Messages and files appear here while they move.</p>
-            </div>
-            <div id="jobs"></div>
-          </section>
-        </div>
-
-        <div class="stack side-stack">
-          <section id="pair-section" class="panel pair-panel">
-            <div class="panel-head">
-              <h2>Across networks</h2>
-              <p class="hint">Pair another browser or the Handshake desktop app. Show a code on one device and enter it on the other.</p>
-            </div>
-            <div id="pair-requests"></div>
-            <div class="pair-actions">
-              <button id="pair-show" type="button" class="primary">Show pairing code</button>
-              <form id="pair-join" class="pair-join">
-                <label class="field-label" for="pair-code">Or enter a code</label>
-                <div class="pair-input-row">
-                  <input id="pair-code" inputmode="numeric" pattern="[0-9 ]{6,7}" placeholder="6-digit code" autocomplete="off" required>
-                  <button type="submit">Pair</button>
-                </div>
-              </form>
-            </div>
-            <div id="pair-host" class="pair-host" hidden>
-              <div class="pair-host-head">Enter this code on the other device</div>
-              <div class="pin" id="pair-code-show"></div>
-              <div id="pair-qr"></div>
-              <p class="pair-url"><a id="pair-url" target="_blank" rel="noreferrer"></a></p>
-              <p class="meta">Expires in 5 minutes. Or scan the code with the other device's camera.</p>
-              <button id="pair-cancel" type="button" class="ghost">Cancel code</button>
-            </div>
-            <p id="pair-state" class="meta pair-state" role="status" aria-live="polite"></p>
-            <button id="leave-zone" type="button" class="ghost danger" hidden>Leave paired devices</button>
-          </section>
-
-          <section id="folder-section" class="panel folder-panel">
-            <div class="panel-head">
-              <h2>Receive folder</h2>
-              <p class="hint">Accepted files save here. Paired devices you trust save without asking.</p>
-            </div>
-            <div class="row folder-row">
-              <span id="folder-state" class="status-chip">Not set</span>
-              <span class="row-actions">
-                <button id="folder-choose" type="button">Choose folder</button>
-                <button id="folder-allow" type="button" hidden>Allow access</button>
-                <button id="folder-forget" type="button" class="danger" hidden>Forget</button>
-              </span>
-            </div>
-            <p id="folder-note" class="hint note" hidden>Receiving needs Chrome, Edge or Opera, which can write into a chosen folder. Other browsers can still send.</p>
-          </section>
-        </div>
-
-        <details class="panel panel-wide history-panel">
-          <summary>
-            <span class="summary-text"><span class="summary-title">History</span><span class="summary-sub">Recent activity</span></span>
-            <span class="chevron" aria-hidden="true"></span>
-          </summary>
-          <div class="panel-body">
-            <ol id="log" reversed></ol>
-            <p class="hint empty-note">Nothing here yet.</p>
-          </div>
-        </details>
-      </div>
-
-      <footer>
-        <p>Files and messages travel directly between devices. The public relays only carry encrypted signaling, or an encrypted fallback when a direct connection is impossible.</p>
-        <p><a href="https://finnos.org">FinnOS</a> <span aria-hidden="true">·</span> GPL-3.0</p>
-      </footer>
-    </main>
+    <span class="brand-text"><strong>Handshake</strong><span>Web</span></span>
+  </a>
+  <div class="top-actions">
+    <button id="open-send" type="button" class="icon-button" aria-label="Send text or link" title="Send text or link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16v11H9l-5 3v-14Z"/><path d="M8 10h8M8 13.5h5"/></svg>
+    </button>
+    <button id="open-pair" type="button" class="icon-button" aria-label="Pair across networks" title="Pair across networks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 14.5 14.5 9.5"/><path d="M7.5 10.5 5.8 12.2a3.4 3.4 0 0 0 4.8 4.8l1.7-1.7"/><path d="m16.5 13.5 1.7-1.7a3.4 3.4 0 0 0-4.8-4.8l-1.7 1.7"/></svg>
+    </button>
+    <button id="open-folder" type="button" class="icon-button" aria-label="Receive folder" title="Receive folder">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8A1.5 1.5 0 0 1 20.5 9.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-10Z"/></svg>
+    </button>
+    <button id="open-activity" type="button" class="icon-button" aria-label="Activity" title="Activity">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+    </button>
+    <div id="status" role="status" aria-live="polite">connecting …</div>
+    <button id="install" type="button" class="primary small" hidden>Install</button>
   </div>
+</header>
+
+<main id="main" class="page-main">
+  <section id="offers-section" class="offers-slot" hidden>
+    <h2 class="sr-only">Incoming</h2>
+    <div id="offers"></div>
+  </section>
+
+  <section id="nearby" class="room" aria-labelledby="nearby-title">
+    <div class="room-copy">
+      <h2 id="nearby-title">Open Handshake Web on another device to send files</h2>
+      <p class="hint" id="nearby-hint" aria-live="polite"></p>
+    </div>
+
+    <div class="room-stage">
+      <div class="radar" aria-hidden="true">
+        <span class="ring ring-1"></span>
+        <span class="ring ring-2"></span>
+        <span class="ring ring-3"></span>
+        <span class="ring ring-4"></span>
+      </div>
+      <div id="devices" class="stage"></div>
+    </div>
+
+    <div class="radar-empty"><span>Or <button type="button" class="inline-link" id="open-pair-inline">pair across networks</button> to reach a desktop app.</span></div>
+
+    <div id="device-grid" class="device-grid" hidden></div>
+
+    <label class="alias-edit">
+      <span>You are shown as</span>
+      <span class="alias-field">
+        <input id="alias-input" maxlength="40" autocomplete="off" aria-label="Your device name">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 4.2-1 10.6-10.6-3.2-3.2L5 15.8 4 20Z"/><path d="m13.8 7 3.2 3.2"/></svg>
+      </span>
+    </label>
+
+    <p class="room-foot">Drop files on a device, or tap one to choose.</p>
+  </section>
+
+  <section id="jobs" class="jobs-panel" hidden></section>
+
+  <footer>
+    <p>Files travel directly between devices. Handshake is part of <a href="https://finnos.org">FinnOS</a> · GPL-3.0</p>
+  </footer>
+</main>
+
+<div class="sheet-layer" id="send-overlay" hidden>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="send-title">
+    <header class="sheet-head">
+      <h2 id="send-title">Send text or a link</h2>
+      <button type="button" class="icon-button sheet-close" data-close="send-overlay" aria-label="Close" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <p class="hint">Arrives straight on the device you pick.</p>
+    <form id="text-form">
+      <label class="field-label" for="text">Message</label>
+      <textarea id="text" rows="3" placeholder="Write a message or paste a link" required></textarea>
+      <div class="send-row">
+        <div class="field-group">
+          <label class="field-label" for="text-target">Send to</label>
+          <select id="text-target"></select>
+        </div>
+        <button type="submit" class="primary send-button">Send</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="sheet-layer" id="pair-overlay" hidden>
+  <section id="pair-section" class="sheet" role="dialog" aria-modal="true" aria-labelledby="pair-title">
+    <header class="sheet-head">
+      <h2 id="pair-title">Pair across networks</h2>
+      <button type="button" class="icon-button sheet-close" data-close="pair-overlay" aria-label="Close" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <p class="hint">Pair another browser or the Handshake desktop app. Show a code on one device and enter it on the other.</p>
+    <div id="pair-requests"></div>
+    <div class="pair-actions">
+      <button id="pair-show" type="button" class="primary">Show pairing code</button>
+      <form id="pair-join" class="pair-join">
+        <label class="field-label" for="pair-code">Or enter a code</label>
+        <div class="pair-input-row">
+          <input id="pair-code" inputmode="numeric" pattern="[0-9 ]{6,7}" placeholder="6-digit code" autocomplete="off" required>
+          <button type="submit">Pair</button>
+        </div>
+      </form>
+    </div>
+    <div id="pair-host" class="pair-host" hidden>
+      <div class="pair-host-head">Enter this code on the other device</div>
+      <div class="pin" id="pair-code-show"></div>
+      <div id="pair-qr"></div>
+      <p class="pair-url"><a id="pair-url" target="_blank" rel="noreferrer"></a></p>
+      <p class="meta">Expires in 5 minutes. Or scan the code with the other device's camera.</p>
+      <button id="pair-cancel" type="button">Cancel code</button>
+    </div>
+    <p id="pair-state" class="meta pair-state" role="status" aria-live="polite"></p>
+    <button id="leave-zone" type="button" class="danger-text" hidden>Leave paired devices</button>
+  </section>
+</div>
+
+<div class="sheet-layer" id="folder-overlay" hidden>
+  <section id="folder-section" class="sheet" role="dialog" aria-modal="true" aria-labelledby="folder-title">
+    <header class="sheet-head">
+      <h2 id="folder-title">Receive folder</h2>
+      <button type="button" class="icon-button sheet-close" data-close="folder-overlay" aria-label="Close" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <p class="hint">Accepted files save here. Paired devices you trust save without asking.</p>
+    <div class="row folder-row">
+      <span id="folder-state" class="status-chip">Not set</span>
+      <span class="row-actions">
+        <button id="folder-choose" type="button">Choose folder</button>
+        <button id="folder-allow" type="button" hidden>Allow access</button>
+        <button id="folder-forget" type="button" class="danger-text" hidden>Forget</button>
+      </span>
+    </div>
+    <p id="folder-note" class="hint note" hidden>Receiving needs Chrome, Edge or Opera, which can write into a chosen folder. Other browsers can still send.</p>
+  </section>
+</div>
+
+<div class="sheet-layer" id="activity-overlay" hidden>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="activity-title">
+    <header class="sheet-head">
+      <h2 id="activity-title">Activity</h2>
+      <button type="button" class="icon-button sheet-close" data-close="activity-overlay" aria-label="Close" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <ol id="log" reversed></ol>
+    <p class="hint empty-note">Nothing here yet.</p>
+  </section>
 </div>
 
 <input type="file" id="pick-files" multiple hidden>
