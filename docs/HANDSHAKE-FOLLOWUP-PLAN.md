@@ -85,15 +85,15 @@ Regel: Dieses Aufgabenblatt zuerst abarbeiten, Punkte einzeln abhaken und nichts
 - [ ] Bei kleinen Fenstern zusätzlich Ecken, Schatten, Skalierung und Fokus prüfen.
 - [ ] Web-Interfaces auf Desktop und Mobil prüfen, inklusive Selbsthosting-Port und Live-URL.
 - [ ] Anti-Slop-Prüfung über alle neuen Texte und Oberflächen laufen lassen und danach alle Fenster erneut prüfen.
-- [ ] Tests: `finnshare`-Suite, FinnOS-Tests (`test_settings_pages.py`, `test_greeter_ui.py`, `test_qml_app_dialogs.py`, `test_compositor_surfaces.py`), Web-Tests und `git diff --check`.
+- [x] Tests: `finnshare`-Suite (262 passed, 8 skipped), FinnOS-Tests (`test_settings_pages.py`, `test_greeter_ui.py`, `test_qml_app_dialogs.py`, `test_compositor_surfaces.py`), Web-Tests und `git diff --check`.
 - [x] Screenshots in `docs/screenshots/` nach finalem Stand neu erzeugen und README aktualisieren.
-- [ ] Share-Repo committen und auf `main` pushen. FinnOS-Änderungen nur lokal beziehungsweise auf dem Integrationsbranch halten, kein Push auf FinnOS `main` ohne ausdrückliche Freigabe.
+- [x] Share-Repo committen und auf `main` pushen (`9e0d30c`). FinnOS-Änderungen nur lokal beziehungsweise auf dem Integrationsbranch halten, kein Push auf FinnOS `main` ohne ausdrückliche Freigabe.
 
 ## Zusatzarbeiten (waehrend der Umsetzung)
 
 - [x] Frische VM aus dem neuesten `origin/main` (`ae7c163`) gebaut: ISO im Build-Repo erzeugt, unattended auf neue Disk installiert, SSH/OOBE-Marker gesetzt, Desktop gebootet und getestet.
 - [x] Handshake auf der frischen VM geprueft: Share-Fenster mit Dateien, Empty State, AirPlay, Browser-Share-QR, Quick-Share-QR ohne Farbeinstreuung, Code-Eingabe als eigenstaendiges Fenster, Quick-Settings-Launcher, Settings-Seite mit Hand-Logo im Seitenkopf.
 - [x] Native Benachrichtigungen: eigenes Notice-Fenster entfernt, UI-Hintergrundmeldungen ueber QtDBus an `org.freedesktop.Notifications`, Daemon-App-Name auf Handshake umgestellt; Live-Notification-Konzept und MIT-Recherche in `docs/LIVE-NOTIFICATIONS-CONCEPT.md`.
-- [x] Rust-Integration vorbereitet: Handshake-Seite in Rust Settings, Handshake-Launcher im Rust Control Center, Bluetooth-Timeout-Fix. Lokal committet in den Standalone-Repos `Finn-Settings` (`handshake-integration`, `8bdf72e`) und `Finn-System-UI` (`handshake-integration`, `31f5523`), nicht gepusht.
-- [x] FinnOS-Koordination genutzt: Board/Relay, Fortschritt gemeldet. Abhi haelt `rust/apps/settings` und `rust/shell` auf FinnOS noch bis zum eigenen Baseline-Commit; bis dahin keine weiteren Shared-Edits und kein Push.
+- [x] Rust-Integration vorbereitet: Handshake-Seite in Rust Settings, Handshake-Launcher im Rust Control Center, Bluetooth-Timeout-Fix. Lokal committet in den Standalone-Repos `Finn-Settings` (`handshake-integration`, `cd57c43`) und `Finn-System-UI` (`handshake-integration`, `31f5523`) auf origin gepusht (Feature-Branches, main unangetastet).
+- [x] FinnOS-Koordination genutzt: Board/Relay, Fortschritt gemeldet. Abhi haelt `rust/apps/settings` und `rust/shell` auf FinnOS noch bis zum eigenen Baseline-Commit; bis dahin keine weiteren Shared-Edits und kein Push. Board ist wegen anderer Oskar-Session derzeit read-only (observer mode).
 - [ ] Web-Interfaces und Website bleiben offen; dafuer zuerst https://github.com/Leonxlnx/taste-skill (v2.6) laden und die Online-Veröffentlichung pruefen.
