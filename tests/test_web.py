@@ -55,6 +55,7 @@ def test_pages_workflow_publishes_the_browser_app():
     path = ROOT / ".github" / "workflows" / "pages.yml"
     workflow = path.read_text(encoding="utf-8")
     assert "pages: write" in workflow
+    assert "submodules: recursive" in workflow
     assert "actions/upload-pages-artifact" in workflow
     assert "path: pages" in workflow
     assert "actions/deploy-pages" in workflow
