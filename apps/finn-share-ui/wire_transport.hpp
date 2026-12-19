@@ -48,6 +48,7 @@ public:
     Q_INVOKABLE QString storageGet(const QString& key);
     Q_INVOKABLE void saveStorage(const QString& key, const QString& value);
     Q_INVOKABLE QString readFileChunk(const QString& id, double offset, int length);
+    Q_INVOKABLE bool receiveNameExists(const QString& name) const;
     Q_INVOKABLE QString beginReceiveFile(const QString& name);
     Q_INVOKABLE bool writeReceiveChunk(const QString& id, const QString& base64);
     Q_INVOKABLE QString closeReceiveFile(const QString& id);
@@ -83,7 +84,8 @@ private:
     void flushQueue();
     void loadStorage();
     void saveStorageNow();
-    QString uniqueFinalPath(const QString& dir, const QString& wantedName) const;
+    QString uniqueFinalPath(const QString& dir, const QString& wantedName,
+                            const QString& ignorePart = QString()) const;
     QString cleanReceiveName(const QString& raw) const;
     void writeStatusState();
 

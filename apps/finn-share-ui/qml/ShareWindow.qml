@@ -77,6 +77,7 @@ FinnApplicationWindow {
     property real pageShift: 0
     property bool sendPending: false
     property bool browserStarting: false
+    property bool pendingPairStart: false
 
     readonly property bool browserPopupVisible: win.browserOpen &&
         !!Ctrl.browserShare && String(Ctrl.browserShare.url || "").length > 0
@@ -495,12 +496,21 @@ FinnApplicationWindow {
         return s
     }
 
+    function startPairingShow() {
+        if (Ctrl.wireReady) {
+            win.pendingPairStart = false
+            Ctrl.startWirePairing()
+        } else {
+            win.pendingPairStart = true
+        }
+    }
     function openPairingShow() {
         win.pairingOpen = true
         win.pairingMode = "show"
-        Ctrl.startWirePairing()
+        win.startPairingShow()
     }
     function openPairingEnter() {
+        win.pendingPairStart = false
         win.pairingOpen = true
         win.pairingMode = "enter"
         win.joinCode = ""
@@ -511,8 +521,9 @@ FinnApplicationWindow {
         win.pairingOpen = true
         win.pairingMode = mode
         if (mode === "show") {
-            Ctrl.startWirePairing()
+            win.startPairingShow()
         } else {
+            win.pendingPairStart = false
             win.joinCode = ""
             if (Ctrl.pairingActive) Ctrl.cancelWirePairing()
         }
@@ -520,7 +531,7 @@ FinnApplicationWindow {
     function openPairingChoose() {
         win.pairingOpen = true
         win.pairingMode = "show"
-        Ctrl.startWirePairing()
+        win.startPairingShow()
     }
     function closePopups() {
         if (win.pickerOpen) { win.closePicker(); return }
@@ -536,6 +547,7 @@ FinnApplicationWindow {
     function closePairing() {
         win.pairingOpen = false
         win.pairingMode = "choose"
+        win.pendingPairStart = false
         win.joinCode = ""
         if (win.pairOnly) {
             win.pairOnly = false
@@ -604,6 +616,11 @@ FinnApplicationWindow {
         }
         function onOfferOnlyChanged() { if (Ctrl.offerOnly) win.visible = false }
         function onChanged() {
+            if (win.pendingPairStart && Ctrl.wireReady) {
+                win.pendingPairStart = false
+                if (win.pairingOpen && win.pairingMode === "show" && !Ctrl.pairingActive)
+                    Ctrl.startWirePairing()
+            }
             win.maybeQuitOfferOnly()
             win.scanJobs()
             if (Ctrl.mode !== win.lastMode) {
@@ -871,8 +888,8 @@ FinnApplicationWindow {
         }
         SheetNote {
             visible: Ctrl.pairingRequestName.length === 0 && !win.pairingLinked()
-            text: win.tr("Für Geräte, die sich nicht automatisch in der Nähe finden.",
-                         "For devices that do not find each other nearby automatically.")
+            text: win.tr("Für Geräte, die sich nicht automatisch in der Nähe finden. Handshake Web im Browser nutzt denselben Code.",
+                         "For devices that do not find each other nearby automatically. Handshake Web in a browser uses the same code.")
         }
 
         Item {
@@ -941,6 +958,7 @@ FinnApplicationWindow {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                win.pendingPairStart = false
                                 win.pairingMode = "enter"
                                 win.joinCode = ""
                                 if (Ctrl.pairingActive) Ctrl.cancelWirePairing()
@@ -1015,12 +1033,12 @@ FinnApplicationWindow {
                 topPadding: 24
                 bottomPadding: 24
                 horizontalAlignment: Text.AlignHCenter
-                text: Ctrl.pairingActive
+                text: (!Ctrl.wireReady || Ctrl.pairingActive)
                     ? win.tr("Code wird erstellt …", "Creating code …")
                     : (Ctrl.lastMessage.length > 0
                         ? win.localizedMessage(Ctrl.lastMessage)
                         : win.tr("Code wird erstellt …", "Creating code …"))
-                color: (!Ctrl.pairingActive && Ctrl.lastMessage.length > 0) ? FinnTheme.danger : FinnTheme.dim
+                color: (Ctrl.wireReady && !Ctrl.pairingActive && Ctrl.lastMessage.length > 0) ? FinnTheme.danger : FinnTheme.dim
                 font.family: win.textFont
                 font.pixelSize: 13
                 wrapMode: Text.Wrap
@@ -1069,8 +1087,8 @@ FinnApplicationWindow {
                 width: parent.width
                 topPadding: 8
                 horizontalAlignment: Text.AlignHCenter
-                text: win.tr("Beide Geräte müssen dieselbe Handshake-Version verwenden.",
-                             "Both devices must run the same Handshake version.")
+                text: win.tr("Diesen Code in Handshake Web oder auf einem anderen Handshake-Gerät eingeben.",
+                             "Enter this code in Handshake Web or on another Handshake device.")
                 color: FinnTheme.dim
                 font.family: win.textFont
                 font.pixelSize: 12
@@ -1089,7 +1107,7 @@ FinnApplicationWindow {
                         height: 42
                         implicitHeight: 42
                         radius: 21
-                        onClicked: Ctrl.startWirePairing()
+                        onClicked: win.startPairingShow()
                     }
                     FinnButton {
                         text: win.tr("Fertig", "Done")
@@ -1112,8 +1130,8 @@ FinnApplicationWindow {
             spacing: 0
             Item { width: 1; height: 18 }
             SheetNote {
-                text: win.tr("Gib den sechsstelligen Code des anderen Geräts ein.",
-                             "Enter the six-digit code from the other device.")
+                text: win.tr("Gib den sechsstelligen Code des anderen Geräts ein, auch von Handshake Web.",
+                             "Enter the six-digit code from the other device, including Handshake Web.")
             }
             Item { width: 1; height: 16 }
             Item {
@@ -3954,9 +3972,14 @@ FinnApplicationWindow {
         readonly property var offer: Ctrl.offers.length > 0 ? Ctrl.offers[0] : null
         readonly property int selectedCount: win.selectedOfferIds(offer).length
 
+        function bringForward() {
+            offerWindow.raise()
+            offerWindow.requestActivate()
+        }
         onVisibleChanged: if (visible && offer) {
             win.offerSelection = ({})
             win.lastOfferId = offer.id
+            Qt.callLater(offerWindow.bringForward)
         }
         Connections {
             target: Ctrl
@@ -3964,6 +3987,7 @@ FinnApplicationWindow {
                 if (offerWindow.offer && offerWindow.offer.id !== win.lastOfferId) {
                     win.offerSelection = ({})
                     win.lastOfferId = offerWindow.offer.id
+                    if (offerWindow.visible) Qt.callLater(offerWindow.bringForward)
                 }
             }
         }

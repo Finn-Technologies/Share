@@ -32,6 +32,7 @@ V1 system settings (main switch, privacy and background behaviour):
     background_receive = true
     start_at_login = true
     browser_download_qr = true
+    web_share_url = "https://finn-technologies.github.io/Share/"
     internet_p2p = true
     auto_accept_paired = false
     open_download_after_transfer = false
@@ -164,6 +165,9 @@ class DaemonConfig:
     background_receive: bool = True
     start_at_login: bool = True
     browser_download_qr: bool = True
+    # Public Handshake Web address used in pairing QR codes. The web app reads
+    # #pair=<code>, so scanning the desktop code opens the browser and joins.
+    web_share_url: str = "https://finn-technologies.github.io/Share/"
     internet_p2p: bool = True
     relay_fallback: str = "ask"        # ask | never | paired
     auto_accept_paired: bool = False   # only cryptographically paired peers
@@ -322,7 +326,7 @@ _STR_FIELDS = {
     ("quickshare", "engine"), ("quickshare", "bind"),
     ("airdrop", "interface"), ("airdrop", "bind"), ("airdrop", "model"),
     ("airdrop", "service_id"), ("airdrop", "ble_shape"),
-    ("daemon", "accept"), ("daemon", "relay_fallback"),
+    ("daemon", "accept"), ("daemon", "relay_fallback"), ("daemon", "web_share_url"),
     ("daemon", "socket"), ("daemon", "history_file"),
 }
 _LIST_FIELDS = {
@@ -342,7 +346,7 @@ _EDITABLE = {
     "daemon": {"accept", "ask_timeout", "notifications", "history",
                "bridge_origins", "max_files", "max_bytes",
                "background_receive", "start_at_login", "browser_download_qr",
-               "internet_p2p", "relay_fallback", "auto_accept_paired",
+               "internet_p2p", "relay_fallback", "web_share_url", "auto_accept_paired",
                "open_download_after_transfer"},
 }
 _PREFER = ("quickshare", "airdrop", "localsend")

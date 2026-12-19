@@ -218,6 +218,7 @@ private:
     QString m_alias = QStringLiteral("FinnOS");
     QString m_downloadDir;
     QString m_stateDir;
+    QString m_webShareUrl;
     bool m_internetP2p = true;
     QString m_relayFallback = QStringLiteral("ask");
     bool m_autoAcceptPaired = false;

@@ -314,6 +314,7 @@ void ShareController::updateSettings(const QJsonObject& settings) {
     const QJsonObject daemon = settings.value(QStringLiteral("daemon")).toObject();
     m_internetP2p = !daemon.contains(QStringLiteral("internet_p2p")) || daemon.value(QStringLiteral("internet_p2p")).toBool();
     m_relayFallback = daemon.value(QStringLiteral("relay_fallback")).toString(QStringLiteral("ask"));
+    m_webShareUrl = daemon.value(QStringLiteral("web_share_url")).toString().trimmed();
     m_autoAcceptPaired = daemon.value(QStringLiteral("auto_accept_paired")).toBool(false);
     if (m_internetP2p) ensureWireTransport();
     else stopWireTransport();
@@ -1127,7 +1128,7 @@ void ShareController::handleWireState(const QJsonObject& ev) {
             }
         }
         if (inDaemon) continue;
-        if (m_migrateWireMembers || m_pairJustHappened) {
+        if (m_migrateWireMembers || m_pairJustHappened || m_pairingActive) {
             persistPaired(pubkey, name);
         } else if (m_wire) {
             m_wire->revokeMember(pubkey);
@@ -1182,7 +1183,15 @@ void ShareController::startWirePairing() {
     m_pairingStatus = QStringLiteral("Code auf dem anderen Gerät eingeben.");
     emit changed();
     m_wire->openPairing(m_pairingCode, QStringLiteral("host"));
-    m_wire->requestQr(m_pairingCode);
+    QString qrText = m_pairingCode;
+    if (!m_webShareUrl.isEmpty()
+        && (m_webShareUrl.startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)
+            || m_webShareUrl.startsWith(QStringLiteral("http://"), Qt::CaseInsensitive))) {
+        QString base = m_webShareUrl;
+        if (!base.endsWith(QLatin1Char('/'))) base += QLatin1Char('/');
+        qrText = base + QStringLiteral("#pair=") + m_pairingCode;
+    }
+    m_wire->requestQr(qrText);
 }
 
 void ShareController::joinWirePairing(const QString& code) {

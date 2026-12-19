@@ -23,6 +23,7 @@ Windows devices.
 | AirPlay audio-only receive (Shairport Sync) | NOT RUN - awaiting user | iPad or Mac, Shairport Sync | user runs the tests |
 | Browser to browser (Chrome, Edge, Firefox, Safari) | NOT RUN - awaiting user | desktop and mobile | user runs the tests |
 | Browser to Handshake bridge (pairing, upload send) | implemented; browser smoke test NOT RUN - awaiting user | local browser | unit and API tests PASS; manual browser test open |
+| Desktop and Handshake Web browser (pairing and file transfer) | PASS (VM + Chromium) | Handshake VM `finn-share-ui`, Chromium on host with the local `pages/` app | 6-digit pairing, WebRTC file desktop to browser and browser to desktop in both directions, incoming offer window raised in front, saved file contents checked; relay fallback path not exercised in this run |
 
 ## V1 system integration and native UI (VM tests, no device hardware)
 
@@ -42,7 +43,7 @@ system integration works, but they do not replace device or radio tests.
 | Quick Share QR fallback in the native UI | PASS | QR fully visible, job starts; cancel ends the job (`job_cancelled`) |
 | Browser download QR/PIN and browser pairing | PASS (API and UI panel) | existing bridge API; manual browser smoke test remains NOT RUN below |
 | Internet P2P transport (hidden WebEngine, local bundles) | PASS (bridge) | Wireweave loads, connects 3 to 5 Nostr relays, no CDN imports; writes `wire-transport.json` |
-| Wireweave two-device pairing, WebRTC and relay transfer | NOT TESTED | single VM device; a second physical machine or browser is needed |
+| Wireweave two-device pairing, WebRTC and relay transfer | PARTIAL | desktop to browser pairing and WebRTC transfer passed; relay fallback and two physical networks still need a real test |
 | AirPlay mode UI (send and receive status, UxPlay, Shairport, doubletake, RAOP) | PASS (UI) | separate directions, missing engines shown clearly; real playback NOT RUN |
 | AirPlay real mirroring and audio (Apple TV, iPhone, iPad) | NOT RUN | awaiting user hardware |
 | Finn Files "Share with Handshake" | PASS (VM) | context menu shows the action; clicking it opens `finn-share-ui --share /home/finn/Downloads/offer-test.txt`. Earlier start failure fixed: session `QT_STYLE_OVERRIDE=finn` made `QtQuick.Controls` look for a QML module `finn`; `FinnQmlApp::configureEnvironment` removes the variable for QML apps (regression test in `tests/test_qml_app_dialogs.py`) |

@@ -148,8 +148,8 @@ function renderPairRequest() {
   box.replaceChildren();
   if (!pendingPair) return;
   box.append(el("div", { class: "card offer" },
-    el("div", { class: "name" }, `${pendingPair.name} wants to pair with this device`),
-    el("div", { class: "meta" }, "Accept only a device you can see in front of you."),
+    el("div", { class: "name" }, `${pendingPair.name} wants to pair with this browser`),
+    el("div", { class: "meta" }, "Accept only if you expected this device to connect."),
     el("div", { class: "row" },
       el("button", { class: "primary", type: "button", onclick: () => answerPair(true) }, "Accept"),
       el("button", { class: "danger", type: "button", onclick: () => answerPair(false) }, "Decline"))));
@@ -174,7 +174,7 @@ function showHostCode() {
   const svg = new DOMParser().parseFromString(qr.createSvgTag(4, 2), "image/svg+xml");
   $("#pair-qr").replaceChildren(document.importNode(svg.documentElement, true));
   $("#pair-host").hidden = false;
-  showPairState("Waiting for the other device to enter this code …");
+  showPairState("Waiting for the other device to enter this code.");
   wire.openPairing(code, "host");
 }
 
@@ -195,8 +195,8 @@ function renderZoneState() {
   $("#leave-zone").hidden = !zone;
   if ($("#pair-state").textContent) return;
   showPairState(zone
-    ? `Paired${zone.host ? ` via ${zone.host}` : ""}. This device stays in your zone.`
-    : "No remembered devices. Devices on this Wi-Fi appear without this.");
+    ? `Paired${zone.host ? ` via ${zone.host}` : ""}. This browser is in your paired devices.`
+    : "No paired devices yet. Show or enter a code to reach Handshake on another network.");
 }
 
 // -- status, offers -------------------------------------------------------
@@ -271,7 +271,7 @@ function renderNetwork() {
   $("#nearby-hint").textContent = {
     checking: "Looking for devices on this network …",
     on: "",
-    unavailable: "Nearby is off: this browser cannot read its network address, so only remembered devices appear.",
+    unavailable: "Nearby is off: this browser cannot read its network address, so only paired devices appear.",
   }[state];
 }
 
@@ -328,7 +328,7 @@ function renderDevices() {
   box.append(el("div", { class: "me" },
     el("div", { class: "avatar" }, (alias[0] || "?").toUpperCase()),
     el("div", { class: "name" }, alias),
-    el("div", { class: "meta" }, paired ? "Visible on this Wi-Fi and to your devices" : "Visible on this Wi-Fi")));
+    el("div", { class: "meta" }, paired ? "This device · paired zone active" : "This device")));
 
   const items = [
     ...devices.map((d) => ({ ...d, nearby: false })),
@@ -344,34 +344,18 @@ function renderDevices() {
   if (!sendable.length) select.append(el("option", { value: "" }, "No device nearby yet"));
   for (const d of sendable) select.append(el("option", { value: d.pubkey }, d.reach === "relay" ? `${d.name} (via relays)` : d.name));
 
-  const add = { pubkey: "", add: true, nearby: false };
-  const all = [...items, add];
+  const all = [...items];
 
   const makeNode = (d) => {
-    const node = d.add
-      ? el("div", { class: "device pairbubble", title: "Remember a device on other networks" },
-          el("div", { class: "avatar" }, "+"), el("div", { class: "name" }, "Pair a device"))
-      : el("div", { class: [
-            d.online ? "device card drop" : "device offline",
-            d.nearby ? "nearby" : "",
-            d.reach === "relay" ? "relay" : "",
-          ].join(" ").replace(/\s+/g, " ").trim() },
-          el("div", { class: "avatar" }, (d.name[0] || "?").toUpperCase()),
-          el("div", { class: "name" }, d.name),
-          el("div", { class: "meta" }, reachLabel(d)));
-    if (d.add) {
-      node.setAttribute("role", "button");
-      node.tabIndex = 0;
-      const openPairing = () => {
-        $("#pair-section").open = true;
-        $("#pair-section").scrollIntoView({ behavior: "smooth" });
-        $("#pair-code").focus();
-      };
-      node.addEventListener("click", openPairing);
-      node.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openPairing(); }
-      });
-    } else if (d.online) {
+    const node = el("div", { class: [
+          d.online ? "device card drop" : "device offline",
+          d.nearby ? "nearby" : "",
+          d.reach === "relay" ? "relay" : "",
+        ].join(" ").replace(/\s+/g, " ").trim() },
+        el("div", { class: "avatar" }, (d.name[0] || "?").toUpperCase()),
+        el("div", { class: "name" }, d.name),
+        el("div", { class: "meta" }, reachLabel(d)));
+    if (d.online) {
       makeDropTarget(node, (files) => sendTo(d, files));
     } else {
       node.title = "Offline. It appears here as soon as its page is open.";
@@ -381,12 +365,12 @@ function renderDevices() {
 
   // Six fixed slots on a flat 2D ellipse, like the native window. Any further
   // devices sit in an icon grid below the radar.
-  const slots = [-150, -90, -30, 30, 90, 150];
+  const slots = [-90, -30, 30, 90, 150, 210];
   all.slice(0, 6).forEach((d, i) => {
     const node = makeNode(d);
     const angle = slots[i % 6] * Math.PI / 180;
-    node.style.setProperty("--x", `${(50 + 39 * Math.cos(angle)).toFixed(2)}%`);
-    node.style.setProperty("--y", `${(48 + 36 * Math.sin(angle)).toFixed(2)}%`);
+    node.style.setProperty("--x", `${(50 + 38 * Math.cos(angle)).toFixed(2)}%`);
+    node.style.setProperty("--y", `${(47 + 34 * Math.sin(angle)).toFixed(2)}%`);
     box.append(node);
   });
   const extras = all.slice(6);
@@ -474,7 +458,7 @@ function renderJobs() {
   const box = $("#jobs");
   box.replaceChildren();
   const list = [...jobs.entries()].reverse().slice(0, 10);
-  if (!list.length) box.append(el("p", { class: "hint" }, "Nothing sent yet."));
+  if (!list.length) box.append(el("p", { class: "hint" }, "No transfers yet."));
   for (const [id, j] of list) {
     let done = 0, size = 0;
     for (const f of j.files.values()) { done += f.done; size += f.size; }

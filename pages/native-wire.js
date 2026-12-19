@@ -74,7 +74,20 @@ class NativeFile {
 }
 
 class NativeDir {
-  async getFileHandle(name) {
+  async getFileHandle(name, options = {}) {
+    if (!options || !options.create) {
+      const exists = await call("receiveNameExists", String(name || ""));
+      if (!exists) {
+        const err = new Error("file not found");
+        err.name = "NotFoundError";
+        throw err;
+      }
+      return {
+        createWritable: async () => {
+          throw new Error("file already exists");
+        },
+      };
+    }
     const raw = await call("beginReceiveFile", String(name || ""));
     const res = JSON.parse(raw || "{}");
     if (res.error) {

@@ -46,8 +46,9 @@ changes.
 V1 settings include `enabled`, `visible_at_lock_screen`,
 `background_receive`, `start_at_login`, `internet_p2p`, `browser_download_qr`,
 `relay_fallback` (`ask`, `never`, `paired`), `auto_accept_paired` (off by
-default, cryptographic fingerprints only), `open_download_after_transfer` and
-history persistence. `GET /api/diagnostics` returns redacted JSON and a text
+default, cryptographic fingerprints only), `web_share_url` (base address of
+the browser app used in desktop pairing QR codes), `open_download_after_transfer`
+and history persistence. `GET /api/diagnostics` returns redacted JSON and a text
 `report` without keys, tokens, pairing codes, paths or file names.
 
 ## Backends
@@ -95,22 +96,32 @@ active transfers running.
 
 Internet P2P uses an invisible local `QWebEngineView` page
 (`pages/native-wire.html`) with Wireweave 0.3.64 and locally bundled
-`nostr-tools`, `xstate` and `qrcode-generator`. The QWebChannel bridge is
-limited to status, pairing, file metadata, opaque file ids, chunks up to
-256 KiB, accept/decline and relay consent. JavaScript cannot run shell
-commands or choose arbitrary URLs or local paths. Receive writes chunks
-through native C++ into `.part` files with unique names and SHA-256. Direct
-WebRTC is preferred; relay fallback asks for consent according to
-`relay_fallback`.
+`nostr-tools`, `xstate` and `qrcode-generator`. The same `pages/wire.js`
+transport runs in the published Handshake Web page, so a desktop app and a
+browser join the same pairing room or nearby room. Pairing uses a 6-digit code:
+the host approves the joiner, then sends the shared zone secret over the
+encrypted data channel. A desktop host persists the accepted browser in the
+zone and in the daemon paired list, so both sides can exchange direct WebRTC
+transfers or consent to the encrypted relay fallback over the same relays.
+Scanning the desktop pairing QR opens `daemon.web_share_url` with `#pair=<code>`
+and joins the browser automatically. The QWebChannel bridge is limited to
+status, pairing, file metadata, opaque file ids, chunks up to 256 KiB,
+accept/decline and relay consent. JavaScript cannot run shell commands or
+choose arbitrary URLs or local paths. Receive checks names with
+`receiveNameExists` like the File System Access API, writes chunks through
+native C++ into `.part` files with unique names and SHA-256, and renames the
+partial file to its final name without colliding with itself. Direct WebRTC is
+preferred; relay fallback asks for consent according to `relay_fallback`.
 
 ## Browser bridge
 
-The browser sends a pairing request with a single-use 6-digit code (2 minute
-TTL, rate-limited). The local user approves or declines in the CLI or UI. The
-bridge issues a short-lived token (default 10 minutes) that can list devices,
-upload files to send and poll its own jobs. It cannot request local paths or
-raw protocol actions. Loopback origins are allowed by default; other origins
-must be listed in `daemon.bridge_origins`.
+The local browser bridge is separate from Handshake Web. A browser on the same
+computer asks for access with a single-use 6-digit code (2 minute TTL,
+rate-limited) at `http://127.0.0.1:<web_port>/pair`. The local user approves or
+declines in the CLI or UI. The bridge issues a short-lived token (default 10
+minutes) that can list devices, upload files to send and poll its own jobs. It
+cannot request local paths or raw protocol actions. Loopback origins are
+allowed by default; other origins must be listed in `daemon.bridge_origins`.
 
 ## Paths and service
 

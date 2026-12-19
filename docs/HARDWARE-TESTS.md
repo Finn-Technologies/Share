@@ -123,6 +123,9 @@ pre-production FinnOS setup:
 - Internet P2P with two devices in different networks: 6-digit code or QR,
   visible confirmation on both sides, direct WebRTC transfer, then relay
   fallback with warning and explicit consent, and device revocation.
+- Desktop to browser: open Handshake Web in a browser, pair it with the native
+  Handshake app using the 6-digit code or the desktop QR, and send a file in
+  each direction, including a browser on another network through the relay.
 - AirPlay: screen and audio to a real receiver, receive through UxPlay or
   Shairport Sync, and the conflict case with one receiver profile.
 

@@ -1,6 +1,6 @@
 # Handshake Folgearbeiten: Aufgabenblatt und Plan
 
-Status: App-, VM-, Benachrichtigungs- und Rust-Integrationsarbeiten umgesetzt und auf einer frisch aus dem neuesten Commit gebauten VM getestet. Website/Web-UIs (Abschnitt 9) sind bewusst noch nicht begonnen; dafuer zuerst den Taste-Skill laden.
+Status: App-, VM-, Benachrichtigungs-, Rust-Integrations- und Desktop-zu-Browser-Arbeiten umgesetzt und auf einer frisch gebauten VM getestet. Die funktionale Handshake-Web-Share-Seite ist mit Taste Skill v2.6 neu gebaut, der GitHub-Pages-Workflow liegt bereit; die Live-Freischaltung braucht Repo-Admin-Rechte, die selbst gehostete Daemon-UI ist noch zu pruefen.
 Ausgangspunkt: Handshake-Redesign auf `Finn-Technologies/Share` `main`, Commit `52bace3`, sowie lokale FinnOS-Anpassungen auf `feat/finnshare-integration`.
 Regel: Dieses Aufgabenblatt zuerst abarbeiten, Punkte einzeln abhaken und nichts als erledigt markieren, bevor es in der VM gebaut, sichtbar geprüft und per Test abgesichert ist.
 
@@ -96,4 +96,7 @@ Regel: Dieses Aufgabenblatt zuerst abarbeiten, Punkte einzeln abhaken und nichts
 - [x] Native Benachrichtigungen: eigenes Notice-Fenster entfernt, UI-Hintergrundmeldungen ueber QtDBus an `org.freedesktop.Notifications`, Daemon-App-Name auf Handshake umgestellt; Live-Notification-Konzept und MIT-Recherche in `docs/LIVE-NOTIFICATIONS-CONCEPT.md`.
 - [x] Rust-Integration vorbereitet: Handshake-Seite in Rust Settings, Handshake-Launcher im Rust Control Center, Bluetooth-Timeout-Fix. Lokal committet in den Standalone-Repos `Finn-Settings` (`handshake-integration`, `bf041a7`) und `Finn-System-UI` (`handshake-integration`, `31f5523`) auf origin gepusht (Feature-Branches, main unangetastet).
 - [x] FinnOS-Koordination genutzt: Board/Relay, Fortschritt gemeldet. Abhi haelt `rust/apps/settings` und `rust/shell` auf FinnOS noch bis zum eigenen Baseline-Commit; bis dahin keine weiteren Shared-Edits und kein Push. Board ist wegen anderer Oskar-Session derzeit read-only (observer mode).
-- [ ] Web-Interfaces und Website bleiben offen; dafuer zuerst https://github.com/Leonxlnx/taste-skill (v2.6) laden und die Online-Veröffentlichung pruefen.
+- [x] Handshake-Web-Share-Seite (`pages/`) mit Taste Skill v2.6 als funktionale P2P-Seite neu gebaut: Radar, Geraetename, Pairing fuer Browser und Desktop, Text/Datei-Versand, Empfangsordner, Verlauf, Hell/Dunkel und Mobil geprueft; `manifest.webmanifest` und Service Worker angepasst.
+- [x] GitHub-Pages-Workflow `.github/workflows/pages.yml` ergaenzt (Artifact aus `pages/`, Deploy auf `main`); die Repository-Einstellung Pages -> GitHub Actions kann nur ein Admin aktivieren.
+- [x] Desktop ↔ Browser direkt: gemeinsamer Wireweave-Transport, Desktop-Host merkt sich gekoppelte Browser und persistiert sie (kein Revoke mehr waehrend der Kopplung), Pairing-QR kodiert `daemon.web_share_url#pair=CODE`, Offer-Fenster wird in den Vordergrund geholt, native Dateiablage prueft Namen wie die File System Access API und kollidiert beim Umbenennen nicht mehr mit der eigenen `.part`-Datei. Auf der VM mit Chromium in beide Richtungen getestet.
+- [ ] Selbst gehostete Daemon-Web-UI auf der VM final pruefen und die Pages-Freischaltung durch einen Admin nachziehen.

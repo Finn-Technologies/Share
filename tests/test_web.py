@@ -37,3 +37,24 @@ def test_pre_production_workflow_skips_legacy_pages_publish():
     workflow = (ROOT / ".github" / "workflows" / "build.yml").read_text(encoding="utf-8")
     for job in ("pages:", "web:", "apt-repo:"):
         assert f"\n  {job}" not in workflow, job
+
+
+def test_web_page_pairs_with_desktop_clients():
+    html = (PAGES / "index.html").read_text(encoding="utf-8")
+    app = (PAGES / "app.js").read_text(encoding="utf-8")
+    wire = (PAGES / "wire.js").read_text(encoding="utf-8")
+    native = (PAGES / "native-wire.js").read_text(encoding="utf-8")
+    assert "Handshake desktop app" in html
+    assert 'id="pair-show"' in html and 'id="pair-code"' in html
+    assert "#pair=" in app
+    assert "pair:" in wire and 'role === "host"' in wire
+    assert 'from "./wire.js"' in native
+
+
+def test_pages_workflow_publishes_the_browser_app():
+    path = ROOT / ".github" / "workflows" / "pages.yml"
+    workflow = path.read_text(encoding="utf-8")
+    assert "pages: write" in workflow
+    assert "actions/upload-pages-artifact" in workflow
+    assert "path: pages" in workflow
+    assert "actions/deploy-pages" in workflow

@@ -4,9 +4,8 @@
 
 Handshake lets a FinnOS computer exchange files with nearby phones, tablets
 and PCs, and use AirPlay for screen and audio. It uses the protocols those
-devices already support: AirDrop, Quick Share, LocalSend and AirPlay. A browser
-pairing flow and Internet P2P through Wireweave cover cases where a local
-network is not enough.
+devices already support: AirDrop, Quick Share, LocalSend and AirPlay. The Handshake Web app and Internet P2P through Wireweave cover browser to
+browser and browser to desktop sharing when a local network is not enough.
 
 The service runs in the background. FinnOS uses it from Settings, Quick
 Settings, Finn Files and incoming-file windows. The same service also provides
@@ -33,7 +32,8 @@ Handshake is a GPL-3.0-or-later fork of
 | AirDrop | Works with iPhone, iPad and Mac through Owly v0.5.0. Needs a supported Wi-Fi adapter and radio mode. | Beta |
 | AirPlay send | Sends the screen and audio to an Apple TV or AirPlay receiver through doubletake and PipeWire. | Beta |
 | AirPlay receive | Receives screen and audio with UxPlay, or audio only with Shairport Sync. | Beta |
-| Browser pairing | The browser asks for access with a one-time code or QR. The local user confirms before a short-lived token is issued. | Implemented |
+| Desktop to browser | Handshake in a browser and the native app pair with the same 6-digit code, or find each other on the same network. Files flow both ways over WebRTC, with the encrypted relay fallback for paired devices. | Implemented, VM and Chromium transfer test passed |
+| Local browser bridge | A browser on the same computer asks for access with a one-time code or QR. The local user confirms before a short-lived token is issued. | Implemented |
 | Internet P2P | Wireweave handles direct WebRTC transfers and a consent-based Nostr relay fallback between different networks. | Implemented, two-device transfer not tested |
 | Native window | `finn-share-ui` provides Share and AirPlay modes, incoming offers, QR codes and relay approval. | Implemented, VM tested |
 | FinnOS integration | Adds Settings -> Network -> Handshake, Quick Settings actions and a Finn Files action. | Implemented, VM tested |
@@ -51,6 +51,18 @@ Display, one FinnOS blue accent (`#0066DB`), pill buttons, 24 px cards and
 temporary windows, 16 px file strips and inputs, and hand gesture animations
 for each transfer stage. Light and dark themes use the same layout, and reduced
 motion replaces the hand animations with still poses.
+
+### Handshake Web
+
+`pages/` is the installable browser app for browser to browser and browser to
+desktop sharing. Open the pairing panel on both devices, show a code on one
+and enter it on the other, or scan the desktop pairing QR. Nearby devices on
+the same network appear on the radar without pairing. The page works as a PWA
+and deploys to GitHub Pages through `.github/workflows/pages.yml`.
+
+Set `daemon.web_share_url` in `config.toml` to the deployed page when it is not
+`https://finn-technologies.github.io/Share/`; the desktop pairing QR encodes
+`<web_share_url>#pair=<code>` so the browser joins directly.
 
 ### Share window
 

@@ -23,6 +23,7 @@ def test_v1_defaults_are_safe():
     assert cfg.daemon.auto_accept_paired is False
     assert cfg.daemon.open_download_after_transfer is False
     assert cfg.daemon.browser_download_qr is True
+    assert cfg.daemon.web_share_url == "https://finn-technologies.github.io/Share/"
 
 
 def test_apply_patch_validates_and_persists(tmp_path):
@@ -31,12 +32,14 @@ def test_apply_patch_validates_and_persists(tmp_path):
     patched = apply_patch(cfg, {
         "alias": "Desk",
         "enabled": False,
-        "daemon": {"relay_fallback": "never", "auto_accept_paired": True},
+        "daemon": {"relay_fallback": "never", "auto_accept_paired": True,
+                   "web_share_url": "https://share.example/"},
         "quickshare": {"enabled": False},
     })
     assert patched.alias == "Desk" and patched.enabled is False
     assert patched.daemon.relay_fallback == "never"
     assert patched.daemon.auto_accept_paired is True
+    assert patched.daemon.web_share_url == "https://share.example/"
     assert affected_protocols(cfg.to_dict(), patched.to_dict()) >= {
         "quickshare", "localsend", "airdrop"}
     patched.save()

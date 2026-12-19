@@ -318,16 +318,26 @@ QString WireTransport::cleanReceiveName(const QString& raw) const {
     return name;
 }
 
-QString WireTransport::uniqueFinalPath(const QString& dir, const QString& wantedName) const {
+QString WireTransport::uniqueFinalPath(const QString& dir, const QString& wantedName,
+                                       const QString& ignorePart) const {
     const QFileInfo info(wantedName);
     const QString stem = info.completeBaseName();
     const QString suffix = info.suffix().isEmpty() ? QString() : QStringLiteral(".") + info.suffix();
     QString candidate = QDir(dir).filePath(wantedName);
     int counter = 1;
-    while (QFileInfo::exists(candidate) || QFileInfo::exists(candidate + QStringLiteral(".part"))) {
+    while (QFileInfo::exists(candidate)
+           || (candidate + QStringLiteral(".part") != ignorePart
+               && QFileInfo::exists(candidate + QStringLiteral(".part")))) {
         candidate = QDir(dir).filePath(QStringLiteral("%1 (%2)%3").arg(stem).arg(counter++).arg(suffix));
     }
     return candidate;
+}
+
+bool WireTransport::receiveNameExists(const QString& name) const {
+    if (m_downloadDir.isEmpty()) return false;
+    const QString cleaned = cleanReceiveName(name);
+    if (cleaned.isEmpty()) return false;
+    return QFileInfo::exists(QDir(m_downloadDir).filePath(cleaned));
 }
 
 QString WireTransport::beginReceiveFile(const QString& name) {
@@ -416,7 +426,7 @@ QString WireTransport::closeReceiveFile(const QString& id) {
             .toJson(QJsonDocument::Compact));
     }
     const QString cleaned = cleanReceiveName(entry->requestedName);
-    const QString finalPath = uniqueFinalPath(entry->dir, cleaned);
+    const QString finalPath = uniqueFinalPath(entry->dir, cleaned, entry->partPath);
     if (!QFile::rename(entry->partPath, finalPath)) {
         QFile::remove(entry->partPath);
         return QString::fromUtf8(QJsonDocument(QJsonObject{{QStringLiteral("error"),

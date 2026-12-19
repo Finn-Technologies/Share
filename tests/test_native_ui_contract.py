@@ -40,6 +40,7 @@ def test_native_ui_controller_uses_daemon_api_and_strict_policy():
     assert "m_relayFallback == QLatin1String(\"paired\")" in cpp
     assert "m_relayPromptVisible = true" in cpp
     assert "m_autoAcceptPaired" in cpp
+    assert "web_share_url" in cpp and '"#pair="' in cpp
     assert "answerWireOffer(id, true, allIds)" in cpp
     assert "activateFromExternal" in cpp
     assert "ShareController::readFolder" in cpp
@@ -60,6 +61,7 @@ def test_wire_bridge_contract_is_bounded_and_local_only():
     assert "kMaxChunk = 256 * 1024" in transport
     assert "cleanReceiveName" in transport
     assert "uniqueFinalPath" in transport
+    assert "receiveNameExists" in transport_all
     assert ".part" in transport
     assert "QCryptographicHash" in transport_all
     assert "QJsonObject::fromJson" not in transport  # no arbitrary JSON command channel
@@ -67,6 +69,7 @@ def test_wire_bridge_contract_is_bounded_and_local_only():
     assert "finnshare-zone" in native
     assert "readFileChunk" in native and "writeReceiveChunk" in native
     assert "beginReceiveFile" in native and "closeReceiveFile" in native
+    assert "receiveNameExists" in native and "NotFoundError" in native
     assert "import " in native and "from \"./wire.js\"" in native
     assert "http" not in native.split("import")[0]
     wire = read("pages/wire.js")
