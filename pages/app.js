@@ -15,7 +15,7 @@ const FILE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const iconFor = (kind) => DEVICE_ICONS[kind] || DEVICE_ICONS.desktop;
 const localKind = () => (wire && typeof wire.kind === "function" ? wire.kind() : "desktop");
 let toastTimer = null;
-let dragDepth = 0;
+let dragTimer = null;
 let dropViewCount = -1;
 let pendingQueue = [];
 let pendingSheetFiles = [];
@@ -453,7 +453,8 @@ function updateDropViewHint() {
 }
 
 function endDragUI() {
-  dragDepth = 0;
+  clearTimeout(dragTimer);
+  dragTimer = null;
   dropViewCount = -1;
   const view = $("#drop-view");
   if (view) view.hidden = true;
@@ -499,10 +500,7 @@ function dropTargetCard(device) {
     ev.stopPropagation();
     const dt = ev.dataTransfer;
     card.classList.remove("over");
-    const files = await filesFromDrop(dt);
-    endDragUI();
-    if (files.length) sendTo(device, files);
-    else showToast("No files found in the drop.");
+    await handleDroppedFiles(dt, device);
   });
   return card;
 }
@@ -679,27 +677,57 @@ function openFiles() {
   });
 }
 
+async function handleDroppedFiles(dt, device = null) {
+  const files = await filesFromDrop(dt);
+  endDragUI();
+  if (!files.length) {
+    showToast("No files found in the drop.");
+    return;
+  }
+  if (device) {
+    sendTo(device, files);
+    return;
+  }
+  const online = [...deviceByPk.values()];
+  if (online.length === 1) {
+    sendTo(online[0], files);
+    return;
+  }
+  if (online.length > 1) {
+    const entries = queueFiles(files);
+    renderFileTargets(files, entries);
+    openSheet("files-overlay");
+    return;
+  }
+  queueFiles(files);
+  showToast("Saved locally. Files stay ready until a device is nearby.");
+}
+
 // Folders arrive as directory entries; walk them to keep relative paths.
 async function filesFromDrop(dt) {
   if (!dt) return [];
   const plain = [];
   try {
     for (const item of (dt.items || [])) {
-      if (item.kind === "file") {
+      if (item.kind !== "file") continue;
+      try {
         const file = item.getAsFile ? item.getAsFile() : null;
-        if (file) plain.push({ file, path: file.name });
-      }
+        if (file) plain.push({ file, path: file.name || "file" });
+      } catch (_) { /* try the next item */ }
     }
   } catch (_) { /* fall back to dt.files */ }
-  if (!plain.length) plain.push(...[...(dt.files || [])].map((f) => ({ file: f, path: f.name })));
+  if (!plain.length) {
+    try { plain.push(...[...(dt.files || [])].map((f) => ({ file: f, path: f.name || "file" }))); } catch (_) { /* no files */ }
+  }
   let entries = [];
   try {
     entries = dt.items ? [...dt.items].map((i) => {
-      try { return i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; } catch (_) { return null; }
+      try { return i.kind === "file" && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null; } catch (_) { return null; }
     }).filter(Boolean) : [];
   } catch (_) { entries = []; }
-  if (!entries.length) return plain;
-  const out = [];
+  const dirs = entries.filter((entry) => entry.isDirectory);
+  if (!dirs.length) return plain;
+  const out = plain.slice();
   async function walk(entry, prefix) {
     if (entry.isFile) {
       const file = await new Promise((res, rej) => entry.file(res, rej));
@@ -713,8 +741,9 @@ async function filesFromDrop(dt) {
       }
     }
   }
-  for (const e of entries) {
-    try { await walk(e, ""); } catch (_) { /* skip an unreadable entry */ }
+  for (const entry of entries) {
+    if (entry.isFile && plain.length) continue;
+    try { await walk(entry, ""); } catch (_) { /* skip an unreadable entry */ }
   }
   return out.length ? out : plain;
 }
@@ -961,47 +990,45 @@ function init() {
     pendingPick = null;
     if (files.length && action) action(files);
   });
+  const keepDragView = () => {
+    clearTimeout(dragTimer);
+    dragTimer = setTimeout(endDragUI, 2000);
+  };
   window.addEventListener("dragenter", (ev) => {
     if (!hasFiles(ev)) return;
     ev.preventDefault();
-    dragDepth += 1;
     showDropView();
+    keepDragView();
   });
   window.addEventListener("dragover", (ev) => {
     if (!hasFiles(ev)) return;
     ev.preventDefault();
-    ev.dataTransfer.dropEffect = deviceByPk.size ? "copy" : "none";
+    ev.dataTransfer.dropEffect = "copy";
     if ($("#drop-view").hidden) showDropView();
+    keepDragView();
   });
   window.addEventListener("dragleave", (ev) => {
     if (!hasFiles(ev)) return;
-    if (ev.clientX <= 0 && ev.clientY <= 0) { endDragUI(); return; }
-    dragDepth = Math.max(0, dragDepth - 1);
-    if (dragDepth === 0) setTimeout(() => { if (dragDepth === 0) endDragUI(); }, 0);
+    keepDragView();
+  });
+  const dropView = $("#drop-view");
+  dropView.addEventListener("dragover", (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = "copy";
+    keepDragView();
+  });
+  dropView.addEventListener("drop", async (ev) => {
+    if (!hasFiles(ev)) return;
+    if (ev.target.closest && ev.target.closest(".drop-target")) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    await handleDroppedFiles(ev.dataTransfer);
   });
   window.addEventListener("drop", async (ev) => {
     if (!hasFiles(ev)) return;
     ev.preventDefault();
-    const dt = ev.dataTransfer;
-    const online = [...deviceByPk.values()];
-    const files = await filesFromDrop(dt);
-    endDragUI();
-    if (!files.length) {
-      showToast("No files found in the drop.");
-      return;
-    }
-    if (online.length === 1) {
-      sendTo(online[0], files);
-      return;
-    }
-    if (online.length > 1) {
-      const entries = queueFiles(files);
-      renderFileTargets(files, entries);
-      openSheet("files-overlay");
-      return;
-    }
-    queueFiles(files);
-    showToast("Saved locally. Files stay ready until a device is nearby.");
+    await handleDroppedFiles(ev.dataTransfer);
   });
   document.addEventListener("dragend", endDragUI);
   document.querySelectorAll("[data-close]").forEach((button) => {
