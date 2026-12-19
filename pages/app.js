@@ -386,14 +386,13 @@ function renderDevices() {
     return node;
   };
 
-  // Six fixed slots on a flat 2D ellipse, like the native window. Any further
-  // devices sit in an icon grid below the radar.
-  const slots = [-90, -30, 30, 90, 150, 210];
-  all.slice(0, 6).forEach((d, i) => {
+  // Devices sit evenly around the circle; six fit on the radar, the rest go below.
+  const onRadar = all.slice(0, 6);
+  onRadar.forEach((d, i) => {
     const node = makeNode(d);
-    const angle = slots[i % 6] * Math.PI / 180;
-    node.style.setProperty("--x", `${(50 + 38 * Math.cos(angle)).toFixed(2)}%`);
-    node.style.setProperty("--y", `${(47 + 34 * Math.sin(angle)).toFixed(2)}%`);
+    const angle = (-90 + (i * 360) / onRadar.length) * Math.PI / 180;
+    node.style.setProperty("--x", `${(50 + 32 * Math.cos(angle)).toFixed(2)}%`);
+    node.style.setProperty("--y", `${(50 + 32 * Math.sin(angle)).toFixed(2)}%`);
     box.append(node);
   });
   const extras = all.slice(6);

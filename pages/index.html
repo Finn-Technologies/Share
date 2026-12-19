@@ -64,24 +64,26 @@
       <div id="devices" class="stage"></div>
     </div>
 
-    <div class="radar-empty"><span>Or <button type="button" class="inline-link" id="open-pair-inline">pair across networks</button> to reach a desktop app.</span></div>
-
     <div id="device-grid" class="device-grid" hidden></div>
 
-    <label class="alias-edit">
-      <span>You are shown as</span>
-      <span class="alias-field">
-        <input id="alias-input" maxlength="40" autocomplete="off" aria-label="Your device name">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 4.2-1 10.6-10.6-3.2-3.2L5 15.8 4 20Z"/><path d="m13.8 7 3.2 3.2"/></svg>
-      </span>
-    </label>
+    <div class="room-bottom">
+      <div class="radar-empty"><span>Or <button type="button" class="inline-link" id="open-pair-inline">pair across networks</button> to reach a desktop app.</span></div>
 
-    <button id="open-files" type="button" class="primary file-button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>
-      <span>Send files</span>
-    </button>
+      <label class="alias-edit">
+        <span>You are shown as</span>
+        <span class="alias-field">
+          <input id="alias-input" maxlength="40" autocomplete="off" aria-label="Your device name">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 4.2-1 10.6-10.6-3.2-3.2L5 15.8 4 20Z"/><path d="m13.8 7 3.2 3.2"/></svg>
+        </span>
+      </label>
 
-    <p class="room-foot">Drop files on a device, or tap one to choose.</p>
+      <button id="open-files" type="button" class="primary file-button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>
+        <span>Send files</span>
+      </button>
+
+      <p class="room-foot">Drop files on a device, or tap one to choose.</p>
+    </div>
   </section>
 
   <section id="jobs" class="jobs-panel" hidden></section>
