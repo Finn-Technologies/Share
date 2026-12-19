@@ -64,6 +64,8 @@ Set `daemon.web_share_url` in `config.toml` to the deployed page when it is not
 `https://finn-technologies.github.io/Share/`; the desktop pairing QR encodes
 `<web_share_url>#pair=<code>` so the browser joins directly.
 
+![Handshake Web](docs/screenshots/handshake-web-light.png)
+
 ### Share window
 
 - **Share and AirPlay** sit in an animated switch centered at the top of the

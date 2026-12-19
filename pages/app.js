@@ -224,7 +224,7 @@ function renderOffers() {
     const chosen = () => everyFile.filter((id) => !off.has(id));
     box.append(el("div", { class: "card offer" },
       el("div", { class: "name" }, `${o.from} wants to send`),
-      el("div", { class: "meta" }, `${o.via === "relay" ? "Via encrypted relays" : "Browser (WebRTC)"} · ${human(o.total_size)}`),
+      el("div", { class: "meta" }, `${o.via === "relay" ? "Via encrypted relays" : "Direct WebRTC"} · ${human(o.total_size)}`),
       items,
       el("div", { class: "row" },
         el("button", { class: "primary", type: "button", disabled: canReceiveToFolder() ? undefined : "",
@@ -325,10 +325,12 @@ function renderDevices() {
   const previous = select.value;
   select.replaceChildren();
   const paired = loadZone();
+  const meAvatar = el("div", { class: "avatar" });
+  meAvatar.innerHTML = '<svg viewBox="0 0 96 96" fill="currentColor" aria-hidden="true"><path d="M27.6 75.3 10.4 57.4c-3.3-3.5-3.7-6.8-1-9.5 2.4-2.4 5.8-2.1 9.1.1l9.8 7.3c1.8 1.3 3.2.1 2.1-2L15.7 27.7c-2.2-3.9-1.4-7.1 1.7-8.9 3.1-1.8 6.3-.6 8.5 3.1l12.4 20.6c.7 1.2 2.6.4 2.1-.9L29 16.3c-1.7-4-.3-7.1 2.9-8.4 3.2-1.3 6.5.2 8.1 4.1l11.2 25.2c.6 1.4 2.6.8 2.2-.7L46 14.9c-1.3-3.9.1-6.9 3.6-8 3.6-1 6.2 1 7.5 4.6l8.6 26.4c.5 1.4 2.6 1 2.3-.6l-3.4-14.6c-.9-3.8.5-6.6 3.8-7.3 3.2-.7 5.6 1 6.6 4.8l6.1 25.4c4.4 18.5-1.4 31.7-17.5 38.3-12.3 5.1-25.1 2.9-36-8.6Z"/><path d="M6.2 29.4Q5.2 13.8 18.8 6.6c3.4-1.8 5.8 2.2 2.8 4.6Q11.3 18 11.5 29.5c0 3.5-5.1 3.4-5.3-.1ZM82.4 72.1q8.6-10.2 6.5-23.2c-.5-3.7 4.2-4.5 5.1-.9q2.8 15.1-7.7 27.6c-2.5 2.6-6.4-.8-3.9-3.5Z"/></svg>';
   box.append(el("div", { class: "me" },
-    el("div", { class: "avatar" }, (alias[0] || "?").toUpperCase()),
+    meAvatar,
     el("div", { class: "name" }, alias),
-    el("div", { class: "meta" }, paired ? "This device · paired zone active" : "This device")));
+    el("div", { class: "meta" }, paired ? "This device · paired" : "This device")));
 
   const items = [
     ...devices.map((d) => ({ ...d, nearby: false })),
@@ -458,7 +460,9 @@ function renderJobs() {
   const box = $("#jobs");
   box.replaceChildren();
   const list = [...jobs.entries()].reverse().slice(0, 10);
-  if (!list.length) box.append(el("p", { class: "hint" }, "No transfers yet."));
+  if (!list.length) box.append(el("div", { class: "empty-state" },
+    el("strong", {}, "No transfers yet"),
+    el("span", {}, "Files and messages you send appear here while they move.")));
   for (const [id, j] of list) {
     let done = 0, size = 0;
     for (const f of j.files.values()) { done += f.done; size += f.size; }
