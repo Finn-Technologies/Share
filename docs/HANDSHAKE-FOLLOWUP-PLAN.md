@@ -65,7 +65,7 @@ Regel: Dieses Aufgabenblatt zuerst abarbeiten, Punkte einzeln abhaken und nichts
 
 ## 8. Settings-Integration
 
-- [x] Handshake in den Settings optisch überarbeiten: neues Handshake-Logo im Seitenkopf, in der Seitenleiste, im Geräte-Banner und überall dort, wo noch das alte Symbol erscheint.
+- [x] Handshake in den Settings optisch überarbeiten: neues Handshake-Logo im Seitenkopf und in der Seitenleiste; doppeltes Symbol im Geräte-Banner entfernt; Banner nutzt neues FinnCard/GlassCard mit Radius des Designsystems und neue GlassSwitch-Zeile in Rust Settings.
 - [x] Settings-Seite auf neue Handshake-Typografie, Blau-Akzent, Radien und Schatten prüfen. Sidebar-Navigation und Seitenstruktur nicht unnötig umbauen.
 - [x] Quick Settings Eintrag und Finn-Files-Aktion mit neuem Logo und konsistenter Benennung prüfen.
 
@@ -94,6 +94,6 @@ Regel: Dieses Aufgabenblatt zuerst abarbeiten, Punkte einzeln abhaken und nichts
 - [x] Frische VM aus dem neuesten `origin/main` (`ae7c163`) gebaut: ISO im Build-Repo erzeugt, unattended auf neue Disk installiert, SSH/OOBE-Marker gesetzt, Desktop gebootet und getestet.
 - [x] Handshake auf der frischen VM geprueft: Share-Fenster mit Dateien, Empty State, AirPlay, Browser-Share-QR, Quick-Share-QR ohne Farbeinstreuung, Code-Eingabe als eigenstaendiges Fenster, Quick-Settings-Launcher, Settings-Seite mit Hand-Logo im Seitenkopf.
 - [x] Native Benachrichtigungen: eigenes Notice-Fenster entfernt, UI-Hintergrundmeldungen ueber QtDBus an `org.freedesktop.Notifications`, Daemon-App-Name auf Handshake umgestellt; Live-Notification-Konzept und MIT-Recherche in `docs/LIVE-NOTIFICATIONS-CONCEPT.md`.
-- [x] Rust-Integration vorbereitet: Handshake-Seite in Rust Settings, Handshake-Launcher im Rust Control Center, Bluetooth-Timeout-Fix. Lokal committet in den Standalone-Repos `Finn-Settings` (`handshake-integration`, `cd57c43`) und `Finn-System-UI` (`handshake-integration`, `31f5523`) auf origin gepusht (Feature-Branches, main unangetastet).
+- [x] Rust-Integration vorbereitet: Handshake-Seite in Rust Settings, Handshake-Launcher im Rust Control Center, Bluetooth-Timeout-Fix. Lokal committet in den Standalone-Repos `Finn-Settings` (`handshake-integration`, `bf041a7`) und `Finn-System-UI` (`handshake-integration`, `31f5523`) auf origin gepusht (Feature-Branches, main unangetastet).
 - [x] FinnOS-Koordination genutzt: Board/Relay, Fortschritt gemeldet. Abhi haelt `rust/apps/settings` und `rust/shell` auf FinnOS noch bis zum eigenen Baseline-Commit; bis dahin keine weiteren Shared-Edits und kein Push. Board ist wegen anderer Oskar-Session derzeit read-only (observer mode).
 - [ ] Web-Interfaces und Website bleiben offen; dafuer zuerst https://github.com/Leonxlnx/taste-skill (v2.6) laden und die Online-Veröffentlichung pruefen.
