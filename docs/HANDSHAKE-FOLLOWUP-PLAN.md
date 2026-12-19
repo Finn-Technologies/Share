@@ -1,6 +1,6 @@
 # Handshake Folgearbeiten: Aufgabenblatt und Plan
 
-Status: App-, VM-, Benachrichtigungs-, Rust-Integrations- und Desktop-zu-Browser-Arbeiten umgesetzt und auf einer frisch gebauten VM getestet. Die funktionale Handshake-Web-Share-Seite ist mit Taste Skill v2.6 neu gebaut, der GitHub-Pages-Workflow liegt bereit; die Live-Freischaltung braucht Repo-Admin-Rechte, die selbst gehostete Daemon-UI ist noch zu pruefen.
+Status: App-, VM-, Benachrichtigungs-, Rust-Integrations-, Desktop-zu-Browser- und Web-Arbeiten umgesetzt. Die Handshake-Web-Share-Seite ist flach und PairDrop-nah neu gebaut, auf GitHub Pages live und geprüft; die selbst gehostete Daemon-UI inklusive Pairing-Seite nutzt dasselbe flache Handshake-Design.
 Ausgangspunkt: Handshake-Redesign auf `Finn-Technologies/Share` `main`, Commit `52bace3`, sowie lokale FinnOS-Anpassungen auf `feat/finnshare-integration`.
 Regel: Dieses Aufgabenblatt zuerst abarbeiten, Punkte einzeln abhaken und nichts als erledigt markieren, bevor es in der VM gebaut, sichtbar geprüft und per Test abgesichert ist.
 
@@ -73,11 +73,11 @@ Regel: Dieses Aufgabenblatt zuerst abarbeiten, Punkte einzeln abhaken und nichts
 
 > Skill-Hinweis fuer die Website: Mit https://github.com/Leonxlnx/taste-skill (v2.6) umsetzen, nicht mit design-taste-frontend. Vor der Website-Arbeit den Skill laden.
 
-- [ ] Herausfinden, warum das online geöffnete und das selbst gehostete Web-Interface noch „FinnShare“ und das alte Design zeigt: alten Dienst auf der VM, alten Build installiert, Browser-Cache oder nicht deployte Seite prüfen.
-- [ ] Beide Web-Interfaces vollständig auf Handshake umstellen: selbst gehostete Daemon-Web-UI inklusive Pairing-Seite und die online gehostete Seite.
-- [ ] Nicht nur umbenennen, sondern das Handshake-Design vollständig übertragen: Handshake-Logo, Fixel-Webfonts, FinnOS-Blau, Pill-Buttons, Radien 24/16/12 px, Karten, Formulare, Zustände, Empty States, Fehlerzustände, Dark Mode und mobile Ansicht.
-- [ ] Prüfen, ob die Web-Fonts über den Daemon wirklich ausgeliefert werden und ob CSP, Caching und Packaging die Dateien enthalten.
-- [ ] Online-Seite nach der Überarbeitung tatsächlich veröffentlichen beziehungsweise den Deploy-Weg prüfen, damit die Live-URL nicht weiter die alte Version zeigt.
+- [x] Herausfinden, warum das online geöffnete und das selbst gehostete Web-Interface noch „FinnShare“ und das alte Design zeigt: alten Dienst auf der VM, alten Build installiert, Browser-Cache oder nicht deployte Seite prüfen. Ursache auf GitHub Pages war das fehlende Wireweave-Submodule im Pages-Checkout; zusätzlich war die selbst gehostete UI noch nicht auf dem flachen Handshake-Design.
+- [x] Beide Web-Interfaces vollständig auf Handshake umstellen: selbst gehostete Daemon-Web-UI inklusive Pairing-Seite und die online gehostete Seite.
+- [x] Nicht nur umbenennen, sondern das Handshake-Design vollständig übertragen: Handshake-Logo, Fixel-Webfonts, FinnOS-Blau, Pill-Buttons, Radien 24/16/12 px, Karten, Formulare, Zustände, Empty States, Fehlerzustände, Dark Mode und mobile Ansicht. Online-Seite flach und PairDrop-nah, Daemon-Web-UI flach mit gleichen Tokens, ohne Gradients.
+- [x] Prüfen, ob die Web-Fonts über den Daemon wirklich ausgeliefert werden und ob CSP, Caching und Packaging die Dateien enthalten.
+- [x] Online-Seite nach der Überarbeitung tatsächlich veröffentlichen beziehungsweise den Deploy-Weg prüfen, damit die Live-URL nicht weiter die alte Version zeigt. GitHub Pages Submodule-Fix, Live-Deploy erfolgreich, eigene Ansicht und Geräte-Radar live geprüft.
 
 ## 10. Abschlussprüfung
 
@@ -99,4 +99,4 @@ Regel: Dieses Aufgabenblatt zuerst abarbeiten, Punkte einzeln abhaken und nichts
 - [x] Handshake-Web-Share-Seite (`pages/`) mit Taste Skill v2.6 als funktionale P2P-Seite neu gebaut: Radar, Geraetename, Pairing fuer Browser und Desktop, Text/Datei-Versand, Empfangsordner, Verlauf, Hell/Dunkel und Mobil geprueft; `manifest.webmanifest` und Service Worker angepasst.
 - [x] GitHub-Pages-Workflow `.github/workflows/pages.yml` ergaenzt (Artifact aus `pages/`, Deploy auf `main`); die Repository-Einstellung Pages -> GitHub Actions kann nur ein Admin aktivieren.
 - [x] Desktop ↔ Browser direkt: gemeinsamer Wireweave-Transport, Desktop-Host merkt sich gekoppelte Browser und persistiert sie (kein Revoke mehr waehrend der Kopplung), Pairing-QR kodiert `daemon.web_share_url#pair=CODE`, Offer-Fenster wird in den Vordergrund geholt, native Dateiablage prueft Namen wie die File System Access API und kollidiert beim Umbenennen nicht mehr mit der eigenen `.part`-Datei. Auf der VM mit Chromium in beide Richtungen getestet.
-- [ ] Selbst gehostete Daemon-Web-UI auf der VM final pruefen und die Pages-Freischaltung durch einen Admin nachziehen.
+- [x] Selbst gehostete Daemon-Web-UI inklusive Pairing-Seite auf der VM geprüft: flaches Handshake-Design, keine Gradients, keine Inline-Styles unter CSP, Fixel-Fonts werden ausgeliefert; GitHub Pages ist live und der Submodule-Checkout im Workflow korrigiert.

@@ -146,8 +146,9 @@ function renderDevices() {
       `${g.name} (${PROTO[t.protocol] || t.protocol})`)));
   }
   if (!allGroups().length) {
-    box.append(el("p", { class: "hint" }, "No devices yet – press “Search”. Phones must be unlocked with Quick Share/LocalSend open."));
+    box.append(el("p", { class: "hint" }, "No devices yet – press “Search”. Phones must be unlocked with Quick Share or LocalSend open."));
   }
+  if (!select.options.length) select.append(el("option", { value: "" }, "No devices nearby"));
 }
 
 function targetOf(t) {

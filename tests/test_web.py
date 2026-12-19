@@ -71,3 +71,16 @@ def test_web_design_is_flat_and_supports_device_icons_and_drag_drop():
     assert "DEVICE_ICONS" in app and "open-files" in html
     assert "drop-view" in html and "filesFromDrop" in app and "showDropView" in app
     assert 'kind: kindOf(pk)' in wire
+
+
+def test_daemon_web_is_flat_and_pair_page_has_no_inline_style():
+    web = ROOT / "src" / "finnshare" / "daemon" / "web"
+    css = (web / "style.css").read_text(encoding="utf-8")
+    pair = (web / "pair.html").read_text(encoding="utf-8")
+    index = (web / "index.html").read_text(encoding="utf-8")
+    assert "gradient" not in css.lower()
+    assert "backdrop-filter" not in css.lower()
+    assert 'style="' not in pair
+    assert 'style="' not in index
+    assert "FixelText-Regular.woff2" in css
+    assert "Handshake" in pair and "Handshake" in index
