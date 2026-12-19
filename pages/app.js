@@ -17,6 +17,9 @@ const localKind = () => (wire && typeof wire.kind === "function" ? wire.kind() :
 let toastTimer = null;
 let dragDepth = 0;
 let dropViewCount = -1;
+let pendingQueue = [];
+let pendingSheetFiles = [];
+let pendingSheetEntries = [];
 const jobs = new Map();        // job id -> {info, files: Map(name -> {done,size}), state, error}
 const unchecked = new Map();   // offer id -> Set of file ids the user unticked
 let offers = [];               // incoming offers, oldest first
@@ -391,8 +394,8 @@ function renderDevices() {
   onRadar.forEach((d, i) => {
     const node = makeNode(d);
     const angle = (-90 + (i * 360) / onRadar.length) * Math.PI / 180;
-    node.style.setProperty("--x", `${(50 + 32 * Math.cos(angle)).toFixed(2)}%`);
-    node.style.setProperty("--y", `${(50 + 32 * Math.sin(angle)).toFixed(2)}%`);
+    node.style.setProperty("--x", `${(50 + 31 * Math.cos(angle)).toFixed(2)}%`);
+    node.style.setProperty("--y", `${(50 + 31 * Math.sin(angle)).toFixed(2)}%`);
     box.append(node);
   });
   const extras = all.slice(6);
@@ -402,6 +405,7 @@ function renderDevices() {
   }
   if (previous && deviceByPk.has(previous)) select.value = previous;
   renderNetwork();
+  renderPending();
 }
 
 // Direct when the device is reachable on the local link; otherwise the user is asked
@@ -421,7 +425,6 @@ function hasFiles(ev) {
 }
 
 let pendingPick = null;
-let pendingFiles = [];
 
 function chooseFiles(action) {
   pendingPick = action;
@@ -444,7 +447,7 @@ function updateDropViewHint() {
   const online = [...deviceByPk.values()];
   const hint = $("#drop-view-hint");
   if (!hint) return;
-  if (!online.length) hint.textContent = "Open Handshake Web on another device first.";
+  if (!online.length) hint.textContent = "Drop files anywhere to keep them ready on this device.";
   else if (online.length === 1) hint.textContent = "Drop the files anywhere to send them.";
   else hint.textContent = "Drop the files onto a device below.";
 }
@@ -510,7 +513,7 @@ function renderDropTargets() {
   updateDropViewHint();
   const online = [...deviceByPk.values()];
   if (!online.length) {
-    box.append(el("div", { class: "target-empty" }, "No device nearby yet. Open Handshake Web on another device first."));
+    box.append(el("div", { class: "target-empty" }, "No device nearby yet."));
     return;
   }
   for (const d of online) box.append(dropTargetCard(d));
@@ -537,7 +540,97 @@ function makeDropTarget(card, device, onFiles) {
   });
 }
 
-function renderFileTargets(files) {
+function queueFiles(files) {
+  const entries = files.map((f, i) => ({
+    id: `q${Date.now()}-${i}-${randomId(4)}`,
+    file: f.file,
+    path: f.path || f.file.name,
+  }));
+  pendingQueue.push(...entries);
+  saveQueue();
+  renderPending();
+  return entries;
+}
+
+async function saveQueue() {
+  try {
+    const rows = [];
+    for (const entry of pendingQueue) {
+      rows.push({ id: entry.id, name: entry.file.name || entry.path, type: entry.file.type || "", data: await entry.file.arrayBuffer() });
+    }
+    await kv("readwrite", (store) => store.put(rows, "pending-queue"));
+  } catch (_) { /* memory only */ }
+}
+
+async function loadQueue() {
+  try {
+    const rows = await kv("readonly", (store) => store.get("pending-queue"));
+    if (Array.isArray(rows)) {
+      pendingQueue = rows.map((row) => ({
+        id: row.id || `q${Date.now()}-${randomId(4)}`,
+        path: row.name || "file",
+        file: new File([row.data], row.name || "file", { type: row.type || "" }),
+      }));
+    }
+  } catch (_) { pendingQueue = []; }
+  renderPending();
+}
+
+function removeQueued(entries) {
+  const ids = new Set(entries.map((entry) => entry.id));
+  pendingQueue = pendingQueue.filter((entry) => !ids.has(entry.id));
+  saveQueue();
+  renderPending();
+}
+
+function renderPending() {
+  const box = $("#pending");
+  if (!box) return;
+  box.replaceChildren();
+  box.hidden = pendingQueue.length === 0;
+  if (box.hidden) return;
+  const online = [...deviceByPk.values()];
+  const head = el("div", { class: "pending-head" },
+    el("span", { class: "pending-title" }, pendingQueue.length === 1 ? "1 file saved locally" : `${pendingQueue.length} files saved locally`));
+  if (online.length) {
+    head.append(el("button", { type: "button", class: "pending-send", onclick: sendPending }, "Send"));
+  }
+  box.append(head);
+  const list = el("div", { class: "pending-list" });
+  for (const entry of pendingQueue) {
+    const icon = el("span");
+    icon.innerHTML = FILE_ICON;
+    const name = entry.path || entry.file.name;
+    list.append(el("div", { class: "pending-file" },
+      icon,
+      el("span", { class: "pending-name" }, name),
+      el("span", { class: "pending-size" }, human(entry.file.size)),
+      el("button", { type: "button", class: "pending-remove", "aria-label": `Remove ${name}`, onclick: () => removeQueued([entry]) }, "×")));
+  }
+  box.append(list);
+}
+
+function sendPending() {
+  const online = [...deviceByPk.values()];
+  if (!online.length) {
+    showToast("No device nearby yet. Files stay saved locally.");
+    return;
+  }
+  const entries = [...pendingQueue];
+  if (online.length === 1) {
+    removeQueued(entries);
+    sendTo(online[0], entries);
+    return;
+  }
+  pendingSheetFiles = entries.map((entry) => ({ file: entry.file, path: entry.path }));
+  pendingSheetEntries = entries;
+  renderFileTargets(pendingSheetFiles, pendingSheetEntries);
+  openSheet("files-overlay");
+}
+
+function renderFileTargets(files, entries = []) {
+  pendingSheetFiles = files;
+  pendingSheetEntries = entries;
   const box = $("#files-targets");
   box.replaceChildren();
   const online = [...deviceByPk.values()];
@@ -553,10 +646,13 @@ function renderFileTargets(files) {
     const avatar = el("div", { class: "avatar" });
     avatar.innerHTML = iconFor(d.kind);
     box.append(el("button", { type: "button", class: "target-row", onclick: () => {
-      const list = pendingFiles;
-      pendingFiles = [];
+      const chosenFiles = pendingSheetFiles;
+      const chosenEntries = pendingSheetEntries;
+      pendingSheetFiles = [];
+      pendingSheetEntries = [];
       closeSheet("files-overlay");
-      if (list.length) sendTo(d, list);
+      if (chosenEntries.length) removeQueued(chosenEntries);
+      if (chosenFiles.length) sendTo(d, chosenFiles);
     } },
       avatar,
       el("span", { class: "target-text" },
@@ -569,15 +665,16 @@ function openFiles() {
   chooseFiles((files) => {
     const online = [...deviceByPk.values()];
     if (!online.length) {
-      showToast("No device nearby yet. Open Handshake Web on another device first.");
+      queueFiles(files);
+      showToast("Saved locally. Files stay ready until a device is nearby.");
       return;
     }
     if (online.length === 1) {
       sendTo(online[0], files);
       return;
     }
-    pendingFiles = files;
-    renderFileTargets(files);
+    const entries = queueFiles(files);
+    renderFileTargets(files, entries);
     openSheet("files-overlay");
   });
 }
@@ -585,7 +682,16 @@ function openFiles() {
 // Folders arrive as directory entries; walk them to keep relative paths.
 async function filesFromDrop(dt) {
   if (!dt) return [];
-  const plain = [...(dt.files || [])].map((f) => ({ file: f, path: f.name }));
+  const plain = [];
+  try {
+    for (const item of (dt.items || [])) {
+      if (item.kind === "file") {
+        const file = item.getAsFile ? item.getAsFile() : null;
+        if (file) plain.push({ file, path: file.name });
+      }
+    }
+  } catch (_) { /* fall back to dt.files */ }
+  if (!plain.length) plain.push(...[...(dt.files || [])].map((f) => ({ file: f, path: f.name })));
   let entries = [];
   try {
     entries = dt.items ? [...dt.items].map((i) => {
@@ -884,15 +990,18 @@ function init() {
       showToast("No files found in the drop.");
       return;
     }
-    if (!online.length) {
-      showToast("No device nearby yet. Open Handshake Web on another device first.");
-      return;
-    }
     if (online.length === 1) {
       sendTo(online[0], files);
       return;
     }
-    showToast("Drop the files onto a device.");
+    if (online.length > 1) {
+      const entries = queueFiles(files);
+      renderFileTargets(files, entries);
+      openSheet("files-overlay");
+      return;
+    }
+    queueFiles(files);
+    showToast("Saved locally. Files stay ready until a device is nearby.");
   });
   document.addEventListener("dragend", endDragUI);
   document.querySelectorAll("[data-close]").forEach((button) => {
@@ -911,6 +1020,7 @@ function init() {
   $("#folder-allow").addEventListener("click", allowFolder);
   $("#folder-forget").addEventListener("click", forgetFolder);
   refreshFolder();
+  loadQueue();
   $("#pair-cancel").addEventListener("click", () => { hideHostCode(); showPairState(""); renderZoneState(); });
   $("#pair-join").addEventListener("submit", (ev) => {
     ev.preventDefault();
