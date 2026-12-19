@@ -58,3 +58,15 @@ def test_pages_workflow_publishes_the_browser_app():
     assert "actions/upload-pages-artifact" in workflow
     assert "path: pages" in workflow
     assert "actions/deploy-pages" in workflow
+
+
+def test_web_design_is_flat_and_supports_device_icons_and_drag_drop():
+    css = (PAGES / "style.css").read_text(encoding="utf-8")
+    app = (PAGES / "app.js").read_text(encoding="utf-8")
+    wire = (PAGES / "wire.js").read_text(encoding="utf-8")
+    html = (PAGES / "index.html").read_text(encoding="utf-8")
+    assert "gradient" not in css.lower()
+    assert "deviceKind" in wire and "LOCAL_KIND" in wire
+    assert "DEVICE_ICONS" in app and "open-files" in html
+    assert "drop-overlay" in html and "filesFromDrop" in app
+    assert 'kind: kindOf(pk)' in wire

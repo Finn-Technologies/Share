@@ -6,6 +6,17 @@ import qrcode from "./vendor/qrcode-generator.js";
 
 const $ = (sel) => document.querySelector(sel);
 const LS_ALIAS = "finnshare-alias";
+const DEVICE_ICONS = {
+  desktop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16v4"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.2h2"/></svg>',
+  tablet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M11 18.2h2"/></svg>',
+};
+const FILE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h7l5 5v12H6v-17Z"/><path d="M13 3.5v5h5"/></svg>';
+const iconFor = (kind) => DEVICE_ICONS[kind] || DEVICE_ICONS.desktop;
+const localKind = () => (wire && typeof wire.kind === "function" ? wire.kind() : "desktop");
+let toastTimer = null;
+let dragDepth = 0;
+let dropTargetName = "";
 const jobs = new Map();        // job id -> {info, files: Map(name -> {done,size}), state, error}
 const unchecked = new Map();   // offer id -> Set of file ids the user unticked
 let offers = [];               // incoming offers, oldest first
@@ -135,6 +146,15 @@ const pageUrl = (params) => `${location.origin}${location.pathname}${params}`;
 function showStatus(text) {
   $("#status").textContent = text;
   $("#status").classList.toggle("ready", text === "Online");
+}
+
+function showToast(message) {
+  const node = $("#toast");
+  if (!node) return;
+  node.textContent = message;
+  node.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { node.hidden = true; }, 3200);
 }
 
 // -- pairing --------------------------------------------------------------
@@ -326,7 +346,7 @@ function renderDevices() {
   select.replaceChildren();
   const paired = loadZone();
   const meAvatar = el("div", { class: "avatar" });
-  meAvatar.innerHTML = '<svg viewBox="0 0 96 96" fill="currentColor" aria-hidden="true"><path d="M27.6 75.3 10.4 57.4c-3.3-3.5-3.7-6.8-1-9.5 2.4-2.4 5.8-2.1 9.1.1l9.8 7.3c1.8 1.3 3.2.1 2.1-2L15.7 27.7c-2.2-3.9-1.4-7.1 1.7-8.9 3.1-1.8 6.3-.6 8.5 3.1l12.4 20.6c.7 1.2 2.6.4 2.1-.9L29 16.3c-1.7-4-.3-7.1 2.9-8.4 3.2-1.3 6.5.2 8.1 4.1l11.2 25.2c.6 1.4 2.6.8 2.2-.7L46 14.9c-1.3-3.9.1-6.9 3.6-8 3.6-1 6.2 1 7.5 4.6l8.6 26.4c.5 1.4 2.6 1 2.3-.6l-3.4-14.6c-.9-3.8.5-6.6 3.8-7.3 3.2-.7 5.6 1 6.6 4.8l6.1 25.4c4.4 18.5-1.4 31.7-17.5 38.3-12.3 5.1-25.1 2.9-36-8.6Z"/><path d="M6.2 29.4Q5.2 13.8 18.8 6.6c3.4-1.8 5.8 2.2 2.8 4.6Q11.3 18 11.5 29.5c0 3.5-5.1 3.4-5.3-.1ZM82.4 72.1q8.6-10.2 6.5-23.2c-.5-3.7 4.2-4.5 5.1-.9q2.8 15.1-7.7 27.6c-2.5 2.6-6.4-.8-3.9-3.5Z"/></svg>';
+  meAvatar.innerHTML = iconFor(localKind());
   box.append(el("div", { class: "me" },
     meAvatar,
     el("div", { class: "name" }, alias),
@@ -349,16 +369,18 @@ function renderDevices() {
   const all = [...items];
 
   const makeNode = (d) => {
+    const avatar = el("div", { class: "avatar" });
+    avatar.innerHTML = iconFor(d.kind);
     const node = el("div", { class: [
           d.online ? "device card drop" : "device offline",
           d.nearby ? "nearby" : "",
           d.reach === "relay" ? "relay" : "",
         ].join(" ").replace(/\s+/g, " ").trim() },
-        el("div", { class: "avatar" }, (d.name[0] || "?").toUpperCase()),
+        avatar,
         el("div", { class: "name" }, d.name),
         el("div", { class: "meta" }, reachLabel(d)));
     if (d.online) {
-      makeDropTarget(node, (files) => sendTo(d, files));
+      makeDropTarget(node, d, (files) => sendTo(d, files));
     } else {
       node.title = "Offline. It appears here as soon as its page is open.";
     }
@@ -396,35 +418,146 @@ function sendTo(d, files) {
   if (ok) sendFiles(d, files, "relay");
 }
 
-function makeDropTarget(card, onFiles) {
+function hasFiles(ev) {
+  return Boolean(ev.dataTransfer && Array.from(ev.dataTransfer.types || []).includes("Files"));
+}
+
+function setDropCopy(title, hint) {
+  $("#drop-title").textContent = title;
+  $("#drop-hint").textContent = hint;
+}
+
+function showDragUI() {
+  const online = [...deviceByPk.values()];
+  document.body.classList.add("dragging-files");
+  document.body.classList.toggle("drop-no-target", online.length === 0);
+  $("#drop-overlay").hidden = false;
+  if (online.length === 0) {
+    setDropCopy("No device nearby yet", "Open Handshake Web on another device first.");
+    return;
+  }
+  if (dropTargetName) {
+    setDropCopy(`Drop to send to ${dropTargetName}`, "Release to send the selected files.");
+    return;
+  }
+  if (online.length === 1) {
+    setDropCopy(`Drop to send to ${online[0].name}`, "Or drop anywhere on this page.");
+    return;
+  }
+  setDropCopy("Drop files on a device", "Drop them on a PC or phone circle above.");
+}
+
+function setDropTarget(name) {
+  dropTargetName = name || "";
+  showDragUI();
+}
+
+function endDragUI() {
+  dragDepth = 0;
+  dropTargetName = "";
+  document.body.classList.remove("dragging-files", "drop-no-target");
+  const overlay = $("#drop-overlay");
+  if (overlay) overlay.hidden = true;
+  document.querySelectorAll(".device.over").forEach((node) => node.classList.remove("over"));
+}
+
+function makeDropTarget(card, device, onFiles) {
   card.setAttribute("role", "button");
+  card.setAttribute("aria-label", `Send files to ${device.name}`);
   card.tabIndex = 0;
-  card.addEventListener("dragover", (ev) => { ev.preventDefault(); card.classList.add("over"); });
-  card.addEventListener("dragleave", () => card.classList.remove("over"));
-  card.addEventListener("drop", async (ev) => {
+  let depth = 0;
+  card.addEventListener("dragenter", (ev) => {
+    if (!hasFiles(ev)) return;
     ev.preventDefault();
+    depth += 1;
+    card.classList.add("over");
+    setDropTarget(device.name);
+  });
+  card.addEventListener("dragover", (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = "copy";
+    card.classList.add("over");
+    setDropTarget(device.name);
+  });
+  card.addEventListener("dragleave", (ev) => {
+    if (!hasFiles(ev)) return;
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) {
+      card.classList.remove("over");
+      setDropTarget("");
+    }
+  });
+  card.addEventListener("drop", async (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    depth = 0;
     card.classList.remove("over");
     const files = await filesFromDrop(ev.dataTransfer);
+    endDragUI();
     if (files.length) onFiles(files);
   });
-  const pick = () => {
-    const input = $("#pick-files");
-    input.value = "";
-    input.onchange = () => {
-      const files = [...input.files].map((f) => ({ file: f, path: f.name }));
-      if (files.length) onFiles(files);
-    };
-    input.click();
-  };
+  const pick = () => pickFilesFor(device);
   card.addEventListener("click", pick);
   card.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); }
   });
 }
 
+function pickFilesFor(device) {
+  const input = $("#pick-files");
+  input.value = "";
+  input.onchange = () => {
+    const files = [...input.files].map((f) => ({ file: f, path: f.name }));
+    input.value = "";
+    if (files.length) sendTo(device, files);
+  };
+  input.click();
+}
+
+function renderFileTargets() {
+  const box = $("#files-targets");
+  box.replaceChildren();
+  const online = [...deviceByPk.values()];
+  $("#files-hint").textContent = online.length
+    ? "Pick a device to send files to."
+    : "No device is online right now.";
+  if (!online.length) {
+    box.append(el("div", { class: "target-empty" }, "Open Handshake Web on another device, or pair one across networks."));
+    return;
+  }
+  for (const d of online) {
+    const avatar = el("div", { class: "avatar" });
+    avatar.innerHTML = iconFor(d.kind);
+    box.append(el("button", { type: "button", class: "target-row", onclick: () => {
+      closeSheet("files-overlay");
+      pickFilesFor(d);
+    } },
+      avatar,
+      el("span", { class: "target-text" },
+        el("span", { class: "name" }, d.name),
+        el("span", { class: "meta" }, reachLabel(d)))));
+  }
+}
+
+function openFiles() {
+  const online = [...deviceByPk.values()];
+  if (!online.length) {
+    showToast("No device nearby yet. Open Handshake Web on another device first.");
+    return;
+  }
+  if (online.length === 1) {
+    pickFilesFor(online[0]);
+    return;
+  }
+  renderFileTargets();
+  openSheet("files-overlay");
+}
+
 // Folders arrive as directory entries; walk them to keep relative paths.
 async function filesFromDrop(dt) {
-  const entries = [...dt.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  const entries = dt.items ? [...dt.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean) : [];
   if (!entries.length) return [...dt.files].map((f) => ({ file: f, path: f.name }));
   const out = [];
   async function walk(entry, prefix) {
@@ -451,6 +584,7 @@ function sendFiles(device, files, via) {
     wire.sendFiles(device.pubkey, files, device.name, via);
   } catch (e) {
     addLog(`Sending to ${device.name} failed: ${e.message}`);
+    showToast(`Sending to ${device.name} failed: ${e.message}`);
   }
 }
 
@@ -465,12 +599,20 @@ function renderJobs() {
   for (const [id, j] of list) {
     let done = 0, size = 0;
     for (const f of j.files.values()) { done += f.done; size += f.size; }
-    const label = { running: "running", waiting: "waiting for acceptance", done: "done",
+    const label = { running: "sending…", waiting: "waiting for acceptance", done: "sent",
                     failed: "failed", cancelled: "cancelled" }[j.state] || j.state;
+    const items = j.info.items || [];
+    const title = items.length === 1 ? items[0] : `${items.length || 1} items`;
+    const detail = j.error ? `${label}: ${j.error}` : `${label} · ${j.info.to || "device"}`;
+    const icon = el("span", { class: "job-icon" });
+    icon.innerHTML = FILE_ICON;
     const row = el("div", { class: `job card ${j.state}` },
-      el("span", { class: "what" }, `${j.info.items.join(", ")} → ${j.info.to}`),
-      size ? el("progress", { max: size, value: done }) : "",
-      el("span", { class: "state" }, j.error ? `${label}: ${j.error}` : label));
+      el("div", { class: "job-main" },
+        icon,
+        el("div", { class: "job-text" },
+          el("span", { class: "what" }, title),
+          el("span", { class: "state" }, detail))),
+      size ? el("progress", { max: size, value: done }) : "");
     if (["running", "waiting"].includes(j.state)) {
       row.append(el("button", { type: "button", onclick: () => wire.cancel(id) }, "Cancel"));
     }
@@ -506,6 +648,7 @@ function onEvent(ev) {
   switch (ev.event) {
     case "connected":
       showStatus("Online");
+      refreshDevices();
       break;
     case "devices":
       refreshDevices();
@@ -574,17 +717,21 @@ function onEvent(ev) {
     case "job_failed":
     case "job_cancelled":
       onJobEvent(ev);
-      if (ev.event === "job_failed") addLog(`sending failed: ${ev.error}`);
+      if (ev.event === "job_failed") {
+        addLog(`sending failed: ${ev.error}`);
+        showToast(`Sending failed: ${ev.error}`);
+      }
       break;
     case "error":
       addLog(`Error: ${ev.message}`);
+      showToast(ev.message);
       break;
   }
 }
 
 // -- sheets ---------------------------------------------------------------
 
-const SHEETS = ["send-overlay", "pair-overlay", "folder-overlay", "activity-overlay"];
+const SHEETS = ["send-overlay", "pair-overlay", "folder-overlay", "activity-overlay", "files-overlay"];
 
 function openSheet(id) {
   for (const other of SHEETS) {
@@ -663,6 +810,42 @@ function init() {
   $("#open-pair-inline").addEventListener("click", () => openSheet("pair-overlay"));
   $("#open-folder").addEventListener("click", () => openSheet("folder-overlay"));
   $("#open-activity").addEventListener("click", () => openSheet("activity-overlay"));
+  $("#open-files").addEventListener("click", openFiles);
+  window.addEventListener("dragenter", (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    dragDepth += 1;
+    showDragUI();
+  });
+  window.addEventListener("dragover", (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = deviceByPk.size ? "copy" : "none";
+    showDragUI();
+  });
+  window.addEventListener("dragleave", (ev) => {
+    if (!hasFiles(ev)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) setTimeout(() => { if (dragDepth === 0) endDragUI(); }, 0);
+  });
+  window.addEventListener("drop", async (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    const files = await filesFromDrop(ev.dataTransfer);
+    const online = [...deviceByPk.values()];
+    endDragUI();
+    if (!files.length) return;
+    if (!online.length) {
+      showToast("No device nearby yet. Open Handshake Web on another device first.");
+      return;
+    }
+    if (online.length === 1) {
+      sendTo(online[0], files);
+      return;
+    }
+    showToast("Drop the files onto a device circle.");
+  });
+  document.addEventListener("dragend", endDragUI);
   document.querySelectorAll("[data-close]").forEach((button) => {
     button.addEventListener("click", () => closeSheet(button.dataset.close));
   });

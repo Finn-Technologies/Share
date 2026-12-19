@@ -38,6 +38,17 @@ const RELAYS = [
 ];
 const STUN = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }];
 const ANON = "Handshake";                // the name relays see in presence events
+const deviceKind = () => {
+  try {
+    const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+    if (/iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) return "tablet";
+    if (/Mobi|iPhone|Android/i.test(ua)) return "phone";
+    if (/Macintosh|Windows|Linux|X11|CrOS/i.test(ua)) return "desktop";
+  } catch { /* fall back to the generic browser mark */ }
+  return "desktop";
+};
+const LOCAL_KIND = deviceKind();
+const normalizeKind = (kind) => (["desktop", "phone", "tablet"].includes(kind) ? kind : "desktop");
 setIceServers(STUN);                     // instead of wireweave's shared public TURN credentials
 const ZONE_KEY = "finnshare-zone";
 const CHUNK = 64 * 1024;                 // direct chunk; well under the message limit browsers accept
@@ -108,15 +119,16 @@ function saveZone(zone) {
 }
 
 // Paired devices are remembered with the zone, so they stay listed while offline.
-function rememberMember(pk, name) {
+function rememberMember(pk, name, kind) {
   const zone = loadZone();
   if (!zone) return false;
   const members = zone.members || {};
   const now = Date.now();
   if (name === pk.slice(0, 8)) return false;              // wireweave's placeholder, not a real name
   const known = members[pk];
-  if (known && known.name === name && now - known.seen < MEMBER_FRESH_MS) return false;
-  members[pk] = { name, seen: now };
+  const cleanKind = normalizeKind(kind || (known && known.kind));
+  if (known && known.name === name && known.kind === cleanKind && now - known.seen < MEMBER_FRESH_MS) return false;
+  members[pk] = { name, seen: now, kind: cleanKind };
   saveZone({ ...zone, members });
   return true;
 }
@@ -178,6 +190,7 @@ export function createWire({ alias, onEvent }) {
   const queues = new Map();          // pubkey -> tail of that peer's transfer queue
   const cancelled = new Set();
   const names = new Map();           // pubkey -> name the device sent over the data channel
+  const kinds = new Map();           // pubkey -> desktop | phone | tablet
   const routes = new Map();          // offer/job id -> "direct" | "relay"
   const flags = new Set();           // "ready:<id>:<fid>", "done:<id>:<fid>" from the receiver
   const finishedFiles = new Set();   // "<id>:<fid>" written and closed here, so a repeated end still gets its done
@@ -198,6 +211,8 @@ export function createWire({ alias, onEvent }) {
     || links.map(([s]) => s.participants.get("nostr-" + pk.slice(0, 12))?.identity).find((n) => n && n !== ANON)
     || loadZone()?.members?.[pk]?.name
     || pk.slice(0, 8);
+  const kindOf = (pk) =>
+    kinds.get(pk) || loadZone()?.members?.[pk]?.kind || "desktop";
   const isMember = (pk) => Boolean(loadZone()?.members?.[pk]);
   // Messages are accepted from paired devices and from devices on the same local network.
   const onLanNow = (pk) => lan.get(pk)?.state === "yes";
@@ -222,7 +237,7 @@ export function createWire({ alias, onEvent }) {
     return p;
   };
   const announceName = (pk) => {
-    try { sendControl(pk, { k: "name", name: alias }); } catch { /* the peer is gone; it asks again on reconnect */ }
+    try { sendControl(pk, { k: "name", name: alias, kind: LOCAL_KIND }); } catch { /* the peer is gone; it asks again on reconnect */ }
   };
 
   const assertOpen = (pk) => {
@@ -430,7 +445,8 @@ export function createWire({ alias, onEvent }) {
         const name = typeof msg.name === "string" ? msg.name.trim().slice(0, 40) : "";
         if (!name) return;
         names.set(pk, name);
-        rememberMember(pk, name);
+        if (msg.kind) kinds.set(pk, normalizeKind(msg.kind));
+        rememberMember(pk, name, msg.kind);
         emit({ event: "devices" });
         return;
       }
@@ -769,16 +785,19 @@ export function createWire({ alias, onEvent }) {
       if (p.peer) return;                       // one device per pairing code
       p.peer = pk;
       p.name = msg.name;
+      p.kind = normalizeKind(msg.kind);
+      if (msg.kind) kinds.set(pk, p.kind);
       emit(p.role === "host"
-        ? { event: "pair_request", name: msg.name }
-        : { event: "pair_waiting", name: msg.name });
+        ? { event: "pair_request", name: msg.name, kind: p.kind }
+        : { event: "pair_waiting", name: msg.name, kind: p.kind });
       return;
     }
     if (pk !== p.peer) return;
     if (msg.k === "zone" && p.role === "joiner") {
       p.paired = true;                          // the close that follows is not a lost connection
-      saveZone({ secret: msg.secret, host: msg.host, joined: Date.now() });
-      rememberMember(pk, msg.host);
+      saveZone({ secret: msg.secret, host: msg.host, hostKind: normalizeKind(msg.kind || p.kind), joined: Date.now() });
+      rememberMember(pk, msg.host, msg.kind || p.kind);
+      if (msg.kind) kinds.set(pk, normalizeKind(msg.kind));
       p.session.send(pk, JSON.stringify({ k: "paired" }));
       emit({ event: "paired", name: msg.host });
       joinZone(msg.secret).catch((e) => emit({ event: "error", message: `zone: ${e.message}` }));
@@ -796,12 +815,12 @@ export function createWire({ alias, onEvent }) {
   async function openPairing(code, role) {
     closePairing();
     const session = createDataSession({ fsm: ww.fsm, xstate, relayPool: ww.pool, auth: ww.auth, namespace: NAMESPACE });
-    const p = { session, role, peer: null, name: "", ttl: null, ack: null };
+    const p = { session, role, peer: null, name: "", kind: LOCAL_KIND, ttl: null, ack: null };
     pairing = p;
     p.ttl = setTimeout(() => { if (pairing === p) { closePairing(); emit({ event: "pair_expired" }); } }, PAIR_TTL_MS);
     session.addEventListener("peer-open", (e) => {
       if (e.detail.unreliable || pairing !== p) return;
-      session.send(e.detail.peerPubkey, JSON.stringify({ k: "hello", name: alias, role }));
+      session.send(e.detail.peerPubkey, JSON.stringify({ k: "hello", name: alias, kind: LOCAL_KIND, role }));
     });
     session.addEventListener("data", (e) => onPairMessage(p, e.detail.peerPubkey, e.detail.data));
     session.addEventListener("peer-close", (e) => {
@@ -824,10 +843,10 @@ export function createWire({ alias, onEvent }) {
       emit({ event: "pair_declined" });
       return;
     }
-    const z = loadZone() || { secret: newZoneSecret(), host: alias, joined: Date.now() };
+    const z = loadZone() || { secret: newZoneSecret(), host: alias, hostKind: LOCAL_KIND, joined: Date.now() };
     saveZone(z);
-    rememberMember(p.peer, p.name);
-    p.session.send(p.peer, JSON.stringify({ k: "zone", secret: z.secret, host: alias }));
+    rememberMember(p.peer, p.name, p.kind);
+    p.session.send(p.peer, JSON.stringify({ k: "zone", secret: z.secret, host: alias, kind: LOCAL_KIND }));
     p.ack = setTimeout(() => { if (pairing === p) { emit({ event: "pair_done", name: p.name }); closePairing(); } }, PAIR_ACK_MS);
     await joinZone(z.secret);
   }
@@ -840,13 +859,14 @@ export function createWire({ alias, onEvent }) {
     for (const pk of pks) {
       const status = statusOf(pk);
       if (!status.online || !filter(pk, status)) continue;
-      out.push({ pubkey: pk, name: nameOf(pk), ...status });
+      out.push({ pubkey: pk, name: nameOf(pk), kind: kindOf(pk), ...status });
     }
     return out;
   }
 
   return {
     pubkey: () => ww.auth.pubkey,
+    kind: () => LOCAL_KIND,
 
     async join() {
       ww.auth.loadFromStorage() || ww.auth.generateKey();
@@ -913,14 +933,15 @@ export function createWire({ alias, onEvent }) {
     members() {
       const out = new Map();
       for (const [pk, m] of Object.entries(loadZone()?.members || {})) {
-        out.set(pk, { pubkey: pk, name: m.name, online: false, reach: "offline", lan: false, rtt: null, seen: m.seen });
+        out.set(pk, { pubkey: pk, name: m.name, kind: normalizeKind(m.kind), online: false, reach: "offline", lan: false, rtt: null, seen: m.seen });
       }
       for (const d of devicesWhere((pk) => isMember(pk))) {
         const remembered = out.get(d.pubkey);
         if (!remembered) continue;
         const name = d.name === d.pubkey.slice(0, 8) && remembered.name ? remembered.name : d.name;
-        out.set(d.pubkey, { ...d, name, seen: Date.now() });
-        rememberMember(d.pubkey, name);
+        const kind = d.kind || remembered.kind;
+        out.set(d.pubkey, { ...d, name, kind, seen: Date.now() });
+        rememberMember(d.pubkey, name, kind);
       }
       return [...out.values()];
     },
