@@ -24,6 +24,12 @@
 #include <utility>
 #include <QDateTime>
 
+#ifdef FINN_HAVE_QTDBUS
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#endif
+
 namespace {
 QString apiSocketPath() {
     const QString explicitSocket = qEnvironmentVariable("FINNSHARE_SOCKET").trimmed();
@@ -1762,6 +1768,30 @@ void ShareController::openSettings() {
         setMessage(QStringLiteral("FinnOS-Einstellungen konnten nicht geöffnet werden."),
                    QStringLiteral("warning"));
     }
+}
+
+void ShareController::notifyNative(const QString& title, const QString& body, const QString& tone) {
+#ifdef FINN_HAVE_QTDBUS
+    const QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) return;
+    const bool urgent = tone == QLatin1String("danger") || tone == QLatin1String("error");
+    QVariantMap hints;
+    hints.insert(QStringLiteral("urgency"), QVariant::fromValue<uchar>(urgent ? 2 : 1));
+    hints.insert(QStringLiteral("desktop-entry"), QStringLiteral("finnshare"));
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        QStringLiteral("org.freedesktop.Notifications"),
+        QStringLiteral("/org/freedesktop/Notifications"),
+        QStringLiteral("org.freedesktop.Notifications"),
+        QStringLiteral("Notify"));
+    msg.setArguments(QVariantList{
+        QStringLiteral("Handshake"), 0u, QStringLiteral("finnshare"),
+        title, body, QStringList(), hints, 5000});
+    bus.asyncCall(msg);
+#else
+    Q_UNUSED(title);
+    Q_UNUSED(body);
+    Q_UNUSED(tone);
+#endif
 }
 
 void ShareController::setBackgroundNotice(bool shown) {

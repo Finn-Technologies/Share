@@ -8,6 +8,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 endif()
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Network Svg WebChannel WebEngineQuick WebEngineWidgets)
+find_package(Qt6 QUIET COMPONENTS DBus)
 set(CMAKE_AUTOMOC ON)
 
 set(WIRE_PAGES "${CMAKE_CURRENT_SOURCE_DIR}/../../pages")
@@ -87,6 +88,10 @@ target_link_libraries(finn-share-ui PRIVATE
     Qt6::WebEngineQuick
     Qt6::WebEngineWidgets
 )
+if(TARGET Qt6::DBus)
+    target_link_libraries(finn-share-ui PRIVATE Qt6::DBus)
+    target_compile_definitions(finn-share-ui PRIVATE FINN_HAVE_QTDBUS=1)
+endif()
 
 include(GNUInstallDirs)
 install(TARGETS finn-share-ui RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

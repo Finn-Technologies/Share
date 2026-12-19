@@ -73,11 +73,13 @@ motion replaces the hand animations with still poses.
   actions. The gesture moves from receiving to sending through a handshake,
   then the paper plane and OK hand take over.
 - **Popups** (pairing code, code entry, browser QR, Quick Share QR, relay
-  consent) are glass cards over the blurred window with centered content, a
-  thin scrollbar when needed, and one task each.
+  consent) are glass cards with centered content, a thin scrollbar when needed,
+  and one task each. Code pairing opened from Quick Settings starts as a compact
+  standalone sheet without the main window behind it.
 - **Background transfers and incoming offers** use separate 24 px frosted
-  glass windows with backdrop blur for progress, completion notices and file
-  approval.
+  glass windows with backdrop blur for progress and file approval. Completion,
+  failure and service messages use native desktop notifications; there is no
+  separate notice window.
 - **Web interfaces** use the same hand mark, Fixel fonts, blue accent, pill
   buttons and radius scale, a flat device radar and a column workspace on
   narrow screens.

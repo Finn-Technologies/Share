@@ -81,7 +81,7 @@ class Notifier:
         if self._bus is None:
             return 0
         reply = await self._call(IFACE, PATH, IFACE, "Notify", "susssasa{sv}i", [
-            "finnshare", 0, "folder-download", summary, html.escape(body),
+            "Handshake", 0, "finnshare", summary, html.escape(body),
             actions or [], {"urgency": Variant("y", urgency)}, timeout])
         return reply[0] if reply else 0
 

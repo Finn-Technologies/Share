@@ -160,6 +160,7 @@ public:
     Q_INVOKABLE void openWebUi();
     Q_INVOKABLE void openSettings();
     Q_INVOKABLE void setBackgroundNotice(bool shown);
+    Q_INVOKABLE void notifyNative(const QString& title, const QString& body, const QString& tone = QStringLiteral("info"));
     void activateFromExternal(const QString& mode, const QStringList& paths);
 
 signals:
