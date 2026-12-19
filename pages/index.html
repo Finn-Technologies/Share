@@ -194,18 +194,17 @@
   </section>
 </div>
 
-<div id="drag-frame" class="drag-frame" aria-hidden="true"></div>
-<div id="drop-overlay" class="drop-overlay" hidden>
-  <div class="drop-card">
-    <span class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg></span>
-    <span class="drop-copy">
-      <strong id="drop-title">Drop files on a device</strong>
-      <span id="drop-hint">Drop them on a PC or phone circle above.</span>
-    </span>
+<div id="drop-view" class="drop-view" role="region" aria-label="Drop files to send" hidden>
+  <div class="drop-view-inner">
+    <span class="drop-view-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg></span>
+    <h2>Drop files to send</h2>
+    <p id="drop-view-hint" class="hint">Choose a device below.</p>
+    <div id="drop-targets" class="drop-targets"></div>
+    <p class="drop-view-foot">Files are sent directly to the device. Nothing opens in the browser.</p>
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<input type="file" id="pick-files" multiple hidden>
+<input type="file" id="pick-files" class="pick-input" multiple>
 </body>
 </html>

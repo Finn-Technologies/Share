@@ -68,5 +68,5 @@ def test_web_design_is_flat_and_supports_device_icons_and_drag_drop():
     assert "gradient" not in css.lower()
     assert "deviceKind" in wire and "LOCAL_KIND" in wire
     assert "DEVICE_ICONS" in app and "open-files" in html
-    assert "drop-overlay" in html and "filesFromDrop" in app
+    assert "drop-view" in html and "filesFromDrop" in app and "showDropView" in app
     assert 'kind: kindOf(pk)' in wire
