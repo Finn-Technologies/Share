@@ -1,102 +1,102 @@
-# Handshake Folgearbeiten: Aufgabenblatt und Plan
+# Handshake follow-up plan
 
-Status: App-, VM-, Benachrichtigungs-, Rust-Integrations-, Desktop-zu-Browser- und Web-Arbeiten umgesetzt. Die Handshake-Web-Share-Seite ist flach und PairDrop-nah neu gebaut, auf GitHub Pages live und geprüft; die selbst gehostete Daemon-UI inklusive Pairing-Seite nutzt dasselbe flache Handshake-Design.
-Ausgangspunkt: Handshake-Redesign auf `Finn-Technologies/Share` `main`, Commit `52bace3`, sowie lokale FinnOS-Anpassungen auf `feat/finnshare-integration`.
-Regel: Dieses Aufgabenblatt zuerst abarbeiten, Punkte einzeln abhaken und nichts als erledigt markieren, bevor es in der VM gebaut, sichtbar geprüft und per Test abgesichert ist.
+Status: app, VM, notification, Rust integration, desktop-to-browser and web work are done. Handshake Web is rebuilt as a flat, PairDrop-style page, live on GitHub Pages and checked. The self-hosted daemon web UI and pairing page use the same flat Handshake design.
 
-## 0. Zuerst: VM und Repositories aktualisieren
+Start point: Handshake redesign on `Finn-Technologies/Share` `main`, commit `52bace3`, plus local FinnOS work on `feat/finnshare-integration`.
 
-> Pflicht vor dem Abschluss: Noch einmal https://github.com/Finn-Technologies/FinnOS/commits/main/ pruefen. Falls es neue Commits gibt, FinnOS aktualisieren, neu bauen, alle Tests und die VM-Pruefung wiederholen, bevor der Task als fertig gilt.
+Rule: work through this list in order, tick items only after a VM build, a visible check and an automated test.
 
-- [x] Share-Repo lokal und auf der VM auf den neuesten `origin/main`-Stand bringen. Prüfen, welche Commits seit `52bace3` dazugekommen sind. Falls unser Commit bereits enthalten ist, sauber aufsetzen, sonst unsere Änderungen nachvollziehbar übertragen.
-- [x] FinnOS-Repo auf den neuesten `origin/main`-Stand prüfen und die lokale Integration auf `feat/finnshare-integration` aktualisieren, ohne Share-Integration auf FinnOS `main` zu pushen.
-- [x] VM-Repos und Builds aktualisieren: `finnshare` in `/home/finn/finnshare`, Build in `/home/finn/finnshare-ui-build`, FinnOS-Quelle und Build in `/home/finn/finnos-build/build`.
-- [x] Große Änderungen seit dem letzten Stand auflisten und bewerten: neue QML-/FinnUI-APIs, Shadow-/Radius-Änderungen, Notification- oder Web-Änderungen, geänderte Tests. Betroffene Stellen in `ShareWindow.qml`, `share_controller.cpp`, FinnOS-Integration und Web-UI identifizieren.
-- [x] Nach dem Update Baseline herstellen: bisherige Tests laufen lassen und die VM starten. Erst danach mit den UI-Punkten beginnen.
+## 0. Update the VM and repositories first
 
-## 1. Quick Settings und Handshake-Symbol
+> Required before closing the task: check `https://github.com/Finn-Technologies/FinnOS/commits/main/` again. If new commits exist, update FinnOS, rebuild, rerun all tests and the VM checks before calling it done.
 
-- [x] In den Quick Settings unten das neue Handshake-Logo statt des alten beziehungsweise falsch gerenderten Symbols anzeigen. Prüfen, ob `assets/icons/shell/finnshare.svg` tatsächlich als Hand-Symbol gerendert wird und nicht als Zielscheibe oder altes Icon.
-- [x] Den Launcher über das Handshake-Symbol vollständig überarbeiten: Send files, Show code, Enter code, Open Handshake mit neuem Logo, klarer Typografie, sauberen Abständen, passenden Radien und gutem Kontrast.
-- [x] Quick Settings Popover, Launcher-Menü und Settings-Icon auf dasselbe Handshake-Logo und dieselbe visuelle Sprache bringen.
-- [x] Prüfen, warum das Symbol in den Quick Settings wie ein anderes Icon aussieht, obwohl die Datei ersetzt wurde: Icon-Theme-Cache, SVG-ViewBox, Farbe, Größe, MultiEffect oder Ressourcen-Update kontrollieren.
+- [x] Bring the Share repo locally and on the VM to the latest `origin/main`. Check which commits arrived since `52bace3` and rebase our work cleanly.
+- [x] Check FinnOS `origin/main` and update the local integration on `feat/finnshare-integration` without pushing the Share integration to FinnOS `main`.
+- [x] Update VM repos and builds: `finnshare` in `/home/finn/finnshare`, build in `/home/finn/finnshare-ui-build`, FinnOS source and build in `/home/finn/finnos-build/build`.
+- [x] List and assess large changes since the last state: QML/FinnUI APIs, shadow and radius changes, notification and web changes, test changes. Identify affected places in `ShareWindow.qml`, `share_controller.cpp`, the FinnOS integration and the web UI.
+- [x] Re-establish the baseline after the update: run the existing tests and start the VM before UI work.
 
-## 2. Share-Fenster: Layout, Ausrichtung und Symbole
+## 1. Quick Settings and Handshake symbol
 
-- [x] Kopfzeile neu ausrichten: Handshake-Logo, Share-/AirPlay-Umschalter, Settings-Zahnrad und die nativen Fensterknöpfe müssen auf einer gemeinsamen horizontalen Linie liegen.
-- [x] Share-/AirPlay-Umschalter exakt in der Fenstermitte platzieren, unabhängig von unterschiedlich breiten linken und rechten Elementen. Mit Pixelmessung prüfen, nicht nur nach Augenmaß.
-- [x] Settings-Zahnrad nicht mehr ungleichmäßig neben den Fensterknöpfen stehen lassen. Abstände, Größe und vertikale Zentrierung vereinheitlichen.
-- [x] Neues Symbol für den Nearby-Bereich beziehungsweise die Radar-Kreise gestalten und einsetzen. Prüfen, ob damit der Radar-Umschalter, die Nearby-Überschrift oder das Radar-Symbol selbst gemeint ist, und das Symbol konsistent in Share, Kompaktansicht und Web-UI verwenden.
-- [x] Pixelige Radar-Kreise und Geräte-Kreise beheben: Ursache prüfen (EllipseRing-Shape, Skalierung, DPR, Icon-Rendering, MultiEffect, Rasterisierung). Kreise, Ringe, Icons und Schatten in 1x, 1.25x, 1.5x und dunklem Modus scharf prüfen.
-- [x] Dateileiste: Das X zum Leeren der Auswahl nicht direkt neben dem Hinzufügen-Knopf platzieren. Klare Trennung und sichere Bedienung umsetzen, zum Beispiel Abstand, Divider, Verschieben ins aufgeklappte Menü oder weniger prominente Platzierung. X darf bleiben, aber nicht versehentlich zusammen mit Hinzufügen getroffen werden.
+- [x] Show the new Handshake logo in Quick Settings instead of the old or badly rendered symbol. Check that `assets/icons/shell/finnshare.svg` renders as the hand mark.
+- [x] Rework the launcher behind the symbol: Send files, Show code, Enter code, Open Handshake, with clear type, spacing, radii and contrast.
+- [x] Give the Quick Settings popover, launcher menu and Settings icon the same Handshake logo and visual language.
+- [x] Find why the Quick Settings symbol looked different after the file swap: icon theme cache, SVG viewBox, color, size, MultiEffect or resource update.
 
-## 3. Dateiauswahl, Sheets und QR-Dialog
+## 2. Share window: layout, alignment and symbols
 
-- [x] In der Sende-Ansicht den QR-Knopf neben Pair prüfen. Beim Quick-Share-QR-Dialog darf der unscharfe Hintergrund keine bunten oder verzerrten Elemente durchscheinen lassen. Blur-Verfahren im Hauptfenster überarbeiten, zum Beispiel sauberer Blur ohne Farbsättigungs- oder Halo-Artefakte.
-- [x] Alle Sheet-Dialoge auf Scrollbarkeit, Radien, Abstände, Fokus und Schließen-Buttons prüfen: Pairing-Code anzeigen, Code eingeben, Browser teilen, Quick Share QR, Relay.
-- [ ] Pairing-Request-Ansicht und Erfolgszustand „Gerät gekoppelt“ final prüfen, auch im kompakten 440x480-Fenster und im dunklen Modus.
+- [x] Align the header row: Handshake logo, Share/AirPlay switch, settings gear and window buttons share one horizontal line.
+- [x] Center the Share/AirPlay switch exactly regardless of element widths. Verify by pixel measurement, not by eye.
+- [x] Fix the spacing, size and vertical centering of the settings gear next to the window buttons.
+- [x] Design and place a new Nearby area or radar symbol. Use it consistently in Share, the compact view and the web UI.
+- [x] Fix pixelated radar and device circles. Check the cause (shape stroke, scaling, DPR, icon rendering, MultiEffect). Check sharpness at 1x, 1.25x, 1.5x and in dark mode.
+- [x] Move the X that clears the file selection away from the add button. Use a divider, more space or a menu entry so the wrong button is not hit.
 
-## 4. AirPlay-Seite
+## 3. File picker, sheets and QR dialog
 
-- [x] Informationszeile „Only one AirPlay session can be active at a time.“ sauber ausrichten. Das Info-Symbol `i` muss auf derselben horizontalen Linie wie der erste Textzeilenbereich stehen und nicht darüber.
-- [ ] AirPlay-Seite in hell, dunkel und kompakt prüfen. Zeilen, Buttons und Icons auf gleiche Höhe und konsistente Radien kontrollieren.
+- [x] Check the QR button next to Pair in the send view. Fix the blurred background in the Quick Share QR dialog so no distorted colors show through.
+- [x] Check all sheet dialogs for scroll, radii, spacing, focus and close buttons: pairing code, code entry, browser share, Quick Share QR, relay.
+- [ ] Final check of the pairing request view and the "Device paired" success state, including the compact 440x480 window and dark mode.
 
-## 5. Kleine Fenster, Ecken, Schatten und Skalierung
+## 4. AirPlay page
 
-- [x] HUD, Fortschrittsfenster, Abschlussbenachrichtigung, Incoming-Offer und alle temporären Fenster auf einheitliche Eckradien prüfen. Laut Vorgabe 24 px für temporäre Fenster und Sheets, 16 px für Dateileisten und Eingaben, Kapseln mit halber Höhe.
-- [x] Schattenproblem flächendeckend beheben: Schatten müssen dem tatsächlichen Radius folgen, nicht eckiger wirken, nicht abgeschnitten sein und nicht von der Fensterform weglaufen.
-- [x] Schatten-Cache, `shadowPadding`, negative Margins, `outerShadow`, Skalierung und DPR prüfen. Besonders kritisch: kleine Fenster, Sheets, Picker, Offer und die Hauptfenster-Rundung auf dem Bildschirm.
-- [x] Falls ein generischer FinnOS-Schattenfehler vorliegt, generische Korrektur vorbereiten, aber nicht als Share-Integration auf FinnOS `main` pushen. Freigabe für FinnOS-Änderungen beachten.
-- [x] Skalierbarkeit der kleinen Fenster klären: feste Größen, Mindestgrößen, `resizable`-Flags und korrektes Verhalten bei Skalierung festlegen und testen.
+- [x] Align the hint "Only one AirPlay session can be active at a time." Put the info icon on the same line as the first text line.
+- [ ] Check the AirPlay page in light, dark and compact layouts. Align rows, buttons and icons and check radii.
 
-## 6. Native Benachrichtigungen und Live-Notification-Konzept
+## 5. Small windows, corners, shadows and scaling
 
-- [x] Prüfen, welche native FinnOS-/Desktop-Benachrichtigungs-API vorhanden ist und wie `finnshared` aktuell Benachrichtigungen auslöst.
-- [x] Abschluss-, Fehler- und Statusmeldungen auf native Benachrichtigungen umstellen, statt eigene Notice-Fenster zu verwenden. Eigene Fenster nur behalten, wo eine echte Interaktion nötig ist, zum Beispiel eingehende Dateiangebote.
-- [x] Auf GitHub nach MIT-lizenzierten Projekten und Bausteinen für Live Activities beziehungsweise Live Notifications suchen und die Lizenz sowie Eignung dokumentieren.
-- [x] Konzept für Apple-ähnliche Live Notifications schreiben: Datenmodell, Fortschrittsaktualisierung, Dauer, Abbruch, Berechtigungen, Fallback ohne Live-Unterstützung, Integration in `finnshared` und FinnOS. Live Notifications zunächst nur konzipieren und in diesem Schritt nicht implementieren.
+- [x] Check HUD, progress window, completion notice, incoming offer and all temporary windows for consistent radii: 24 px for temporary windows and sheets, 16 px for file strips and inputs, capsules at half height.
+- [x] Fix shadows across the window. Shadows follow the actual radius, are not clipped and do not run past the window shape.
+- [x] Check shadow cache, `shadowPadding`, negative margins, `outerShadow`, scaling and DPR. Focus on small windows, sheets, picker, offer and the main window radius.
+- [x] If the shadow issue is in shared FinnOS code, prepare the general fix but do not push it to FinnOS `main`.
+- [x] Clarify small-window scaling: fixed sizes, minimum sizes, `resizable` flags and behavior when resized. Set and test them.
 
-## 7. Quick Settings Aktion „Enter code“ und „Show code“
+## 6. Native notifications and live notification concept
 
-- [x] Reproduzieren, dass beim Drücken von Enter code oder Show code in den Quick Settings neben dem kleinen Pairing-Fenster auch das komplette Handshake-Hauptfenster im Hintergrund erscheint.
-- [x] Ursache im Aufrufpfad `ShellCorona.openFinnShare(mode)` und in `finn-share-ui` klären. Pairing muss als eigenständiges kleines Fenster oder Sheet starten, ohne das Hauptfenster unnötig zu öffnen.
-- [x] Nutzungssinn prüfen: Ergeben Show code und Enter code ohne ausgewählte Dateien am Anfang Sinn? Varianten bewerten: eigenständiges Pairing-Fenster, Einstieg über Web-Interface, oder Aktion nur im passenden Kontext anbieten. Entscheidung dokumentieren und umsetzen.
-- [x] Sicherstellen, dass Open Handshake weiterhin das Hauptfenster öffnet, während Show code und Enter code nur den Pairing-Dialog zeigen.
+- [x] Check which native FinnOS or desktop notification API exists and how `finnshared` sends notifications.
+- [x] Move completion, error and status messages to native notifications instead of custom notice windows. Keep custom windows only for real interaction such as an incoming offer.
+- [x] Search GitHub for MIT-licensed live activity and live notification building blocks and document license and fit.
+- [x] Write a concept for Apple-like live notifications: data model, progress updates, duration, cancel, permissions, fallback without live support, integration into `finnshared` and FinnOS. Concept only, no implementation in this step.
 
-## 8. Settings-Integration
+## 7. Quick Settings actions Show code and Enter code
 
-- [x] Handshake in den Settings optisch überarbeiten: neues Handshake-Logo im Seitenkopf und in der Seitenleiste; doppeltes Symbol im Geräte-Banner entfernt; Banner nutzt neues FinnCard/GlassCard mit Radius des Designsystems und neue GlassSwitch-Zeile in Rust Settings.
-- [x] Settings-Seite auf neue Handshake-Typografie, Blau-Akzent, Radien und Schatten prüfen. Sidebar-Navigation und Seitenstruktur nicht unnötig umbauen.
-- [x] Quick Settings Eintrag und Finn-Files-Aktion mit neuem Logo und konsistenter Benennung prüfen.
+- [x] Reproduce that Show code and Enter code in Quick Settings opened the full Handshake window behind the pair sheet.
+- [x] Find the cause in `ShellCorona.openFinnShare(mode)` and `finn-share-ui`. Pairing must start as its own small window without the main window.
+- [x] Decide whether Show code and Enter code make sense without chosen files. Compare options and document the choice.
+- [x] Keep Open Handshake opening the main window, while Show code and Enter code only show the pairing dialog.
 
-## 9. Web-Interfaces komplett überarbeiten
+## 8. Settings integration
 
-> Skill-Hinweis fuer die Website: Mit https://github.com/Leonxlnx/taste-skill (v2.6) umsetzen, nicht mit design-taste-frontend. Vor der Website-Arbeit den Skill laden.
+- [x] Rework the Handshake settings page: new logo in the page header and sidebar, remove the duplicate symbol in the device banner, use the FinnCard/GlassCard radius and a new GlassSwitch row in Rust Settings.
+- [x] Check the settings page against the Handshake typography, blue accent, radii and shadows. Do not restructure the sidebar or page order.
+- [x] Check the Quick Settings entry and Finn Files action for the new logo and consistent naming.
 
-- [x] Herausfinden, warum das online geöffnete und das selbst gehostete Web-Interface noch „FinnShare“ und das alte Design zeigt: alten Dienst auf der VM, alten Build installiert, Browser-Cache oder nicht deployte Seite prüfen. Ursache auf GitHub Pages war das fehlende Wireweave-Submodule im Pages-Checkout; zusätzlich war die selbst gehostete UI noch nicht auf dem flachen Handshake-Design.
-- [x] Beide Web-Interfaces vollständig auf Handshake umstellen: selbst gehostete Daemon-Web-UI inklusive Pairing-Seite und die online gehostete Seite.
-- [x] Nicht nur umbenennen, sondern das Handshake-Design vollständig übertragen: Handshake-Logo, Fixel-Webfonts, FinnOS-Blau, Pill-Buttons, Radien 24/16/12 px, Karten, Formulare, Zustände, Empty States, Fehlerzustände, Dark Mode und mobile Ansicht. Online-Seite flach und PairDrop-nah, Daemon-Web-UI flach mit gleichen Tokens, ohne Gradients.
-- [x] Prüfen, ob die Web-Fonts über den Daemon wirklich ausgeliefert werden und ob CSP, Caching und Packaging die Dateien enthalten.
-- [x] Online-Seite nach der Überarbeitung tatsächlich veröffentlichen beziehungsweise den Deploy-Weg prüfen, damit die Live-URL nicht weiter die alte Version zeigt. GitHub Pages Submodule-Fix, Live-Deploy erfolgreich, eigene Ansicht und Geräte-Radar live geprüft.
+## 9. Web interfaces rework
 
-## 10. Abschlussprüfung
+- [x] Find why the hosted and self-hosted web interfaces still showed FinnShare and the old design: old service on the VM, old installed build, browser cache or undeployed page. The GitHub Pages cause was a missing Wireweave submodule in the Pages checkout; the self-hosted UI also still used the old design.
+- [x] Convert both web interfaces to Handshake: self-hosted daemon UI with pairing page and the hosted page.
+- [x] Carry over the full Handshake design: logo, Fixel web fonts, FinnOS blue, pill buttons, radii 24/16/12 px, cards, forms, states, empty states, error states, dark mode and mobile layout. No gradients.
+- [x] Check that the daemon serves the web fonts and that CSP, caching and packaging include the files.
+- [x] Publish the hosted page and check the live URL. GitHub Pages submodule fix merged, live deploy succeeded, page and device radar checked live.
 
-- [ ] Alle Fenster einzeln in hell, dunkel und kompakt prüfen: Share, Empty, AirPlay, Dateileiste mit offener Liste, Picker, Pairing anzeigen, Code eingeben, Pairing-Anfrage, gekoppelt, Browser teilen, Quick Share QR, Relay, HUD, Notice, Offer, Quick Settings, Quick Settings Launcher und Settings.
-- [ ] Bei kleinen Fenstern zusätzlich Ecken, Schatten, Skalierung und Fokus prüfen.
-- [ ] Web-Interfaces auf Desktop und Mobil prüfen, inklusive Selbsthosting-Port und Live-URL.
-- [ ] Anti-Slop-Prüfung über alle neuen Texte und Oberflächen laufen lassen und danach alle Fenster erneut prüfen.
-- [x] Tests: `finnshare`-Suite (262 passed, 8 skipped), FinnOS-Tests (`test_settings_pages.py`, `test_greeter_ui.py`, `test_qml_app_dialogs.py`, `test_compositor_surfaces.py`), Web-Tests und `git diff --check`.
-- [x] Screenshots in `docs/screenshots/` nach finalem Stand neu erzeugen und README aktualisieren.
-- [x] Share-Repo committen und auf `main` pushen (`9e0d30c`). FinnOS-Änderungen nur lokal beziehungsweise auf dem Integrationsbranch halten, kein Push auf FinnOS `main` ohne ausdrückliche Freigabe.
+## 10. Final checks
 
-## Zusatzarbeiten (waehrend der Umsetzung)
+- [ ] Check every window in light, dark and compact mode: Share, Empty, AirPlay, file strip with open list, picker, Show pairing, Enter code, pairing request, paired, browser share, Quick Share QR, relay, HUD, notice, offer, Quick Settings, Quick Settings launcher and Settings.
+- [ ] Check corners, shadows, scaling and focus on the small windows.
+- [ ] Check both web interfaces on desktop and mobile, including the self-hosted port and live URL.
+- [ ] Run an anti-slop pass over all new text and surfaces, then check every window again.
+- [x] Tests: `finnshare` suite (262 passed, 8 skipped), FinnOS tests (`test_settings_pages.py`, `test_greeter_ui.py`, `test_qml_app_dialogs.py`, `test_compositor_surfaces.py`), web tests and `git diff --check`.
+- [x] Regenerate screenshots in `docs/screenshots/` and update the README.
+- [x] Commit and push the Share repo on `main` (`9e0d30c`). Keep FinnOS changes local or on the integration branch, with no push to FinnOS `main` without approval.
 
-- [x] Frische VM aus dem neuesten `origin/main` (`ae7c163`) gebaut: ISO im Build-Repo erzeugt, unattended auf neue Disk installiert, SSH/OOBE-Marker gesetzt, Desktop gebootet und getestet.
-- [x] Handshake auf der frischen VM geprueft: Share-Fenster mit Dateien, Empty State, AirPlay, Browser-Share-QR, Quick-Share-QR ohne Farbeinstreuung, Code-Eingabe als eigenstaendiges Fenster, Quick-Settings-Launcher, Settings-Seite mit Hand-Logo im Seitenkopf.
-- [x] Native Benachrichtigungen: eigenes Notice-Fenster entfernt, UI-Hintergrundmeldungen ueber QtDBus an `org.freedesktop.Notifications`, Daemon-App-Name auf Handshake umgestellt; Live-Notification-Konzept und MIT-Recherche in `docs/LIVE-NOTIFICATIONS-CONCEPT.md`.
-- [x] Rust-Integration vorbereitet: Handshake-Seite in Rust Settings, Handshake-Launcher im Rust Control Center, Bluetooth-Timeout-Fix. Lokal committet in den Standalone-Repos `Finn-Settings` (`handshake-integration`, `bf041a7`) und `Finn-System-UI` (`handshake-integration`, `31f5523`) auf origin gepusht (Feature-Branches, main unangetastet).
-- [x] FinnOS-Koordination genutzt: Board/Relay, Fortschritt gemeldet. Abhi haelt `rust/apps/settings` und `rust/shell` auf FinnOS noch bis zum eigenen Baseline-Commit; bis dahin keine weiteren Shared-Edits und kein Push. Board ist wegen anderer Oskar-Session derzeit read-only (observer mode).
-- [x] Handshake-Web-Share-Seite (`pages/`) mit Taste Skill v2.6 als funktionale P2P-Seite neu gebaut: Radar, Geraetename, Pairing fuer Browser und Desktop, Text/Datei-Versand, Empfangsordner, Verlauf, Hell/Dunkel und Mobil geprueft; `manifest.webmanifest` und Service Worker angepasst.
-- [x] GitHub-Pages-Workflow `.github/workflows/pages.yml` ergaenzt (Artifact aus `pages/`, Deploy auf `main`); die Repository-Einstellung Pages -> GitHub Actions kann nur ein Admin aktivieren.
-- [x] Desktop ↔ Browser direkt: gemeinsamer Wireweave-Transport, Desktop-Host merkt sich gekoppelte Browser und persistiert sie (kein Revoke mehr waehrend der Kopplung), Pairing-QR kodiert `daemon.web_share_url#pair=CODE`, Offer-Fenster wird in den Vordergrund geholt, native Dateiablage prueft Namen wie die File System Access API und kollidiert beim Umbenennen nicht mehr mit der eigenen `.part`-Datei. Auf der VM mit Chromium in beide Richtungen getestet.
-- [x] Selbst gehostete Daemon-Web-UI inklusive Pairing-Seite auf der VM geprüft: flaches Handshake-Design, keine Gradients, keine Inline-Styles unter CSP, Fixel-Fonts werden ausgeliefert; GitHub Pages ist live und der Submodule-Checkout im Workflow korrigiert.
+## Additional work during the task
+
+- [x] Built a fresh VM from the latest `origin/main` (`ae7c163`): created the ISO in the build repo, installed unattended on a new disk, set SSH/OOBE markers, booted the desktop and tested.
+- [x] Checked Handshake on the fresh VM: share window with files, empty state, AirPlay, browser share QR, Quick Share QR without color bleed, code entry as its own window, Quick Settings launcher and Settings page with the hand logo in the header.
+- [x] Native notifications: removed the custom notice window, moved background UI messages to `org.freedesktop.Notifications` over QtDBus, set the daemon app name to Handshake. Wrote the live notification concept and MIT research in `docs/LIVE-NOTIFICATIONS-CONCEPT.md`.
+- [x] Prepared the Rust integration: Handshake page in Rust Settings, Handshake launcher in the Rust control center, Bluetooth timeout fix. Committed locally in the standalone repos `Finn-Settings` (`handshake-integration`, `bf041a7`) and `Finn-System-UI` (`handshake-integration`, `31f5523`) and pushed the feature branches; `main` stays untouched.
+- [x] Used the FinnOS board and relay and reported progress. Abhi held `rust/apps/settings` and `rust/shell` on FinnOS until the baseline commit, so no shared edits or push happened there.
+- [x] Rebuilt the Handshake Web share page (`pages/`) as a functional P2P page: radar, device name, browser and desktop pairing, text and file send, receive folder, history, light/dark and mobile checks. Updated `manifest.webmanifest` and the service worker.
+- [x] Added the GitHub Pages workflow `.github/workflows/pages.yml` and fixed the Wireweave submodule checkout.
+- [x] Desktop to browser direct transfer: shared Wireweave transport, paired browser persistence, pairing QR with `daemon.web_share_url#pair=CODE`, offer window raised to the front, native receive checks against existing files and its own `.part` file. Tested on the VM with Chromium in both directions.
+- [x] Checked the self-hosted daemon web UI and pairing page on the VM: flat Handshake design, no gradients, no inline styles under CSP, Fixel fonts served. GitHub Pages is live.

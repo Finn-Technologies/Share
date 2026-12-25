@@ -157,8 +157,7 @@ and in the `fonts/` folders of `pages/` and `src/finnshare/daemon/web/`.
 AirDrop and AirPlay are trademarks of Apple Inc., Quick Share of Google LLC /
 Samsung Electronics. Handshake is not affiliated with or endorsed by them.
 
-
-## Handshake additions (pinned versions in `packaging/engines.toml`)
+## Pinned engines and additions (see `packaging/engines.toml`)
 
 - [Owly](https://github.com/t4t5/owly) v0.5.0, commit
   `9d4b0fe23ba0625922eb500115093a0d738da749`: MIT License. Used as a

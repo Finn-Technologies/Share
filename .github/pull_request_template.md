@@ -1,4 +1,4 @@
 ## What changes
 
 ## How it was tested
-<!-- Tests, and which real devices if any. Say so if it is only simulated. -->
+<!-- List the tests you ran and which real devices you used. Say so when a result comes only from a VM or a simulation. -->

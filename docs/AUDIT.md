@@ -1,82 +1,49 @@
 # Handshake audit report (phase 0)
 
-Date: 2026-12-17. Basis: MultiDrop upstream, cloned for reference, with the
-working fork in this repository.
+Date: 2026-12-17. Basis: MultiDrop upstream, cloned for reference, with the working fork in this repository.
 
 ## 1. Starting point
 
 - Upstream repository: <https://github.com/digitaldanis/multidrop>
 - Commit: `60119f5d32ae2c68ca755c04776e0d62b6a43489` (2026-10-21)
-- Submodule `pages/vendor/wireweave`:
-  `a71f179cc5352964bc014deea166969938705e61`
+- Submodule `pages/vendor/wireweave`: `a71f179cc5352964bc014deea166969938705e61`
 - Application license: GPL-3.0-or-later
 - Language: Python 3.11+ (asyncio), optional GTK4/libadwaita app, web/PWA UI
-- The upstream snapshot predates Issue #39 (2026-12-16) and PR #38
-  (2026-12-14). Both were open at implementation time, so the fork implements
-  those points where possible without real hardware.
+- The upstream snapshot predates Issue #39 (2026-12-16) and PR #38 (2026-12-14). Both were open at implementation time, so the fork implements those points where possible without real hardware.
 
 ## 2. Architecture from the audit
 
-- `finnshared`: asyncio daemon with central transfer, offer and history logic
-  (`daemon/service.py`), HTTP/JSON API on a Unix socket and 127.0.0.1
-  (`daemon/api.py`), notifications (`daemon/notify.py`) and web UI.
-- Backend interface `finnshare.core.Backend`: `start(on_offer, on_event)`,
-  `stop()`, `discover(timeout)` and `send(...)`.
-- Three file backends: LocalSend (UDP multicast and HTTPS), Quick Share
-  (mDNS/zeroconf, TCP/UKEY2, BLE wake-up and QR), AirDrop (HTTPS on `awdl0`,
-  BLE wake-up). AirDrop radio uses `/usr/lib/omdrop/omdrop-discoverable` or
-  the native `owly` CLI.
-- AirPlay: doubletake as a separate process (screen and audio), PipeWire RAOP
-  for audio. Upstream had no receiver.
-- Existing security mechanisms: `safe_relative_path`, `unique_path`,
-  `IncomingFileWriter` (`.part`, size check, SHA-256, atomic rename), token
-  file 0600, Unix socket directory 0700, Host/Origin/token checks,
-  `Cache-Control: no-store`, and no automatic execution.
-- The Issue #30/PR #31 fix (non-numeric timeout parameter returns 400) is
-  already in the upstream snapshot (`_timeout` in `api.py`).
+- `finnshared`: asyncio daemon with central transfer, offer and history logic (`daemon/service.py`), HTTP/JSON API on a Unix socket and 127.0.0.1 (`daemon/api.py`), notifications (`daemon/notify.py`) and web UI.
+- Backend interface `finnshare.core.Backend`: `start(on_offer, on_event)`, `stop()`, `discover(timeout)` and `send(...)`.
+- Three file backends: LocalSend (UDP multicast and HTTPS), Quick Share (mDNS/zeroconf, TCP/UKEY2, BLE wake-up and QR), AirDrop (HTTPS on `awdl0`, BLE wake-up). AirDrop radio uses `/usr/lib/omdrop/omdrop-discoverable` or the native `owly` CLI.
+- AirPlay: doubletake as a separate process (screen and audio), PipeWire RAOP for audio. Upstream had no receiver.
+- Existing security mechanisms: `safe_relative_path`, `unique_path`, `IncomingFileWriter` (`.part`, size check, SHA-256, atomic rename), token file 0600, Unix socket directory 0700, Host/Origin/token checks, `Cache-Control: no-store`, and no automatic execution.
+- The Issue #30/PR #31 fix (non-numeric timeout parameter returns 400) is already in the upstream snapshot (`_timeout` in `api.py`).
 
 ### Gaps found against the concept
 
-1. No Handshake rename, branding or packaging: config, state, socket, desktop
-   id and systemd unit still used MultiDrop names.
-2. No machine-readable backend capabilities (`BackendCapabilities`) and no
-   backend lifecycle events.
-3. Daemon device grouping used the display name only, which concept 1.3
-   forbids.
-4. AirDrop radio: old `omdrop-owl 0.1.0` path, GUI forced `--switch-channel`,
-   only English and German `nmcli` parsing (`yes`/`ja`), no hardware doctor or
-   mode explanation, no native Owly CLI path, no session error cleanup.
-5. No AirPlay receiver or receiver manager, and no separate AirPlay directions
-   in capabilities and status.
-6. No pinned engine overview, SBOM or license inventory generator, and no
-   hardware test reports or guides.
-7. Quick Share and LocalSend baselines existed, but alternatives
-   (`open-quickshare`/`rqs_lib`, LocalSend protocol v2.2) had not been compared
-   against real devices. The fork adds rqs_lib as an optional separate bridge
-   process (experimental) and keeps LocalSend v2.2 as baseline.
-8. Browser to daemon pairing was added. The FinnOS integration stays MIT
-   licensed and is staged in `finnos-integration/` for pre-production tests;
-   it is not part of the GPL application.
+1. No Handshake rename, branding or packaging: config, state, socket, desktop id and systemd unit still used MultiDrop names.
+2. No machine-readable backend capabilities (`BackendCapabilities`) and no backend lifecycle events.
+3. Daemon device grouping used the display name only, which concept 1.3 forbids.
+4. AirDrop radio: old `omdrop-owl 0.1.0` path, GUI forced `--switch-channel`, only English and German `nmcli` parsing (`yes`/`ja`), no hardware doctor or mode explanation, no native Owly CLI path, no session error cleanup.
+5. No AirPlay receiver or receiver manager, and no separate AirPlay directions in capabilities and status.
+6. No pinned engine overview, SBOM or license inventory generator, and no hardware test reports or guides.
+7. Quick Share and LocalSend baselines existed, but alternatives (`open-quickshare`/`rqs_lib`, LocalSend protocol v2.2) had not been compared against real devices. The fork adds rqs_lib as an optional separate bridge process (experimental) and keeps LocalSend v2.2 as baseline.
+8. Browser to daemon pairing was added. The FinnOS integration stays MIT licensed and is staged in `finnos-integration/` for pre-production tests; it is not part of the GPL application.
 
 ## 3. Baseline tests
 
-Run on 2026-12-17 in a Python 3.14 virtualenv against the unchanged upstream
-commit `60119f5`:
+Run on 2026-12-17 in a Python 3.14 virtualenv against the unchanged upstream commit `60119f5`:
 
 ```
 212 passed, 8 skipped in 85.86s
 ```
 
-The 8 skips are platform or environment dependent (Windows and display tests).
-For the final results after the Handshake changes, see `PLAN.md` and
-`docs/HARDWARE-TEST-REPORT.md`.
+The 8 skips are platform or environment dependent (Windows and display tests). For results after the Handshake changes, see `PLAN.md` and `docs/HARDWARE-TEST-REPORT.md`.
 
 ## 4. Dependencies and licenses
 
-Python runtime dependencies from `pyproject.toml`: aiohttp (Apache-2.0),
-cryptography (Apache-2.0/BSD-3), protobuf (BSD-3), zeroconf (LGPL-2.1+),
-dbus-fast (MIT), segno (BSD-3). Test tools: pytest (MIT), pytest-asyncio
-(Apache-2.0).
+Python runtime dependencies from `pyproject.toml`: aiohttp (Apache-2.0), cryptography (Apache-2.0/BSD-3), protobuf (BSD-3), zeroconf (LGPL-2.1+), dbus-fast (MIT), segno (BSD-3). Test tools: pytest (MIT), pytest-asyncio (Apache-2.0).
 
 External engines pinned in `packaging/engines.toml`:
 
@@ -91,26 +58,17 @@ External engines pinned in `packaging/engines.toml`:
 | wireweave | `a71f179cc535` (0.3.64) | MIT | web and hidden native transport; nostr-tools 2.25.2, xstate 5.33.3, qrcode-generator 1.4.4 bundled locally |
 | FinnUI (FinnOS SDK) | FinnOS MIT source | MIT | linked into the GPL program `finn-share-ui`; FinnOS stays MIT |
 
-Generated lists: `docs/LICENSE-INVENTORY.md` and
-`sbom/finnshare-sbom.json`, generated by `tools/generate-sbom.py`.
+Generated lists: `docs/LICENSE-INVENTORY.md` and `sbom/finnshare-sbom.json`, generated by `tools/generate-sbom.py`.
 
-This is not legal advice. Before a public distribution, check GPL/LGPL
-linking, the source offer and notices.
+This is not legal advice. Before a public distribution, check GPL/LGPL linking, the source offer and notices.
 
 ## 5. Known limits
 
-- Concurrent mode on RTL8922AE: discovery works according to Issue #39, but
-  transfer completion is unresolved. It is marked experimental everywhere.
-- Owly v0.5.0 supports concurrent mode only for Intel `8086:51f0` by default.
-  Other profiles such as RTL8922AE need `/etc/owly/drivers.toml` and are
-  untested.
-- Quick Share baseline uses Wi-Fi LAN plus BLE and QR; it does not provide
-  Wi-Fi Direct or hotspot setup.
-- LocalSend is not embedded as the official app library. Interoperation with
-  real devices is still open.
-- Web and PWA: the browser to native daemon pairing bridge is implemented on
-  loopback. Static PWA origins must be listed in `daemon.bridge_origins`, and
-  HTTPS PWA to HTTP loopback can hit browser mixed-content rules.
+- Concurrent mode on RTL8922AE: discovery works according to Issue #39, but transfer completion is unresolved. It is marked experimental everywhere.
+- Owly v0.5.0 supports concurrent mode only for Intel `8086:51f0` by default. Other profiles such as RTL8922AE need `/etc/owly/drivers.toml` and are untested.
+- Quick Share baseline uses Wi-Fi LAN plus BLE and QR; it does not provide Wi-Fi Direct or hotspot setup.
+- LocalSend is not embedded as the official app library. Interoperation with real devices is still open.
+- Web and PWA: the browser to native daemon pairing bridge is implemented on loopback. Static PWA origins must be listed in `daemon.bridge_origins`, and HTTPS PWA to HTTP loopback can hit browser mixed-content rules.
 - Hardware tests with Apple, Android and Windows devices are NOT RUN.
 
 ## 6. Reproducible build and tests
@@ -125,10 +83,4 @@ python3 -m venv .venv
 
 ## 7. Result after implementation
 
-Automated status on 2026-12-17: `262 passed, 8 skipped` (up from 212 passed
-and 8 skipped). The optional Rust bridge (`tools/rqs-bridge`) compiled against
-open-quickshare v0.21.0 with `cargo build --release`; no device test was run.
-`compileall` for `src/finnshare` passed. CLI and daemon smoke tests passed:
-`/api/status` reported capabilities and separate AirPlay directions, a wrong
-token returned HTTP 401, and the daemon exited with status 0. Hardware tests
-remain NOT RUN.
+Automated status on 2026-12-17: `262 passed, 8 skipped` (up from 212 passed and 8 skipped). The optional Rust bridge (`tools/rqs-bridge`) compiled against open-quickshare v0.21.0 with `cargo build --release`; no device test was run. `compileall` for `src/finnshare` passed. CLI and daemon smoke tests passed: `/api/status` reported capabilities and separate AirPlay directions, a wrong token returned HTTP 401, and the daemon exited with status 0. Hardware tests remain NOT RUN.
