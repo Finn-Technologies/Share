@@ -1771,9 +1771,12 @@ void ShareController::openWebUi() {
 }
 
 void ShareController::openSettings() {
-    // The MIT settings app accepts --page finnshare through a process boundary.
+    // The native FinnOS Settings app takes the page id as its first argument
+    // ("handshake"); the older Qt Settings app reads --page finnshare. Passing
+    // both lets either Settings version open the Handshake page.
     if (!QProcess::startDetached(QStringLiteral("finn-settings"),
-                                 {QStringLiteral("--page"), QStringLiteral("finnshare")})) {
+                                 {QStringLiteral("handshake"),
+                                  QStringLiteral("--page"), QStringLiteral("finnshare")})) {
         setMessage(QStringLiteral("FinnOS-Einstellungen konnten nicht geöffnet werden."),
                    QStringLiteral("warning"));
     }
@@ -1786,14 +1789,14 @@ void ShareController::notifyNative(const QString& title, const QString& body, co
     const bool urgent = tone == QLatin1String("danger") || tone == QLatin1String("error");
     QVariantMap hints;
     hints.insert(QStringLiteral("urgency"), QVariant::fromValue<uchar>(urgent ? 2 : 1));
-    hints.insert(QStringLiteral("desktop-entry"), QStringLiteral("finnshare"));
+    hints.insert(QStringLiteral("desktop-entry"), QStringLiteral("org.finnos.FinnShare"));
     QDBusMessage msg = QDBusMessage::createMethodCall(
         QStringLiteral("org.freedesktop.Notifications"),
         QStringLiteral("/org/freedesktop/Notifications"),
         QStringLiteral("org.freedesktop.Notifications"),
         QStringLiteral("Notify"));
     msg.setArguments(QVariantList{
-        QStringLiteral("Handshake"), 0u, QStringLiteral("finnshare"),
+        QStringLiteral("Handshake"), 0u, QStringLiteral("org.finnos.FinnShare"),
         title, body, QStringList(), hints, 5000});
     bus.asyncCall(msg);
 #else

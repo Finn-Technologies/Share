@@ -45,6 +45,11 @@ def test_native_ui_controller_uses_daemon_api_and_strict_policy():
     assert "activateFromExternal" in cpp
     assert "ShareController::readFolder" in cpp
     assert "ShareController::pickerPlaces" in cpp
+    # The settings gear opens the Handshake page in both the native FinnOS
+    # Settings (positional page id) and the older Qt Settings (--page).
+    assert 'QStringLiteral("handshake")' in cpp
+    assert 'QStringLiteral("--page"), QStringLiteral("finnshare")' in cpp
+    assert 'QStringLiteral("org.finnos.FinnShare")' in cpp
     main = read("apps/finn-share-ui/main.cpp")
     assert "trySendActivation" in main
     assert "ui.sock" in main
@@ -100,6 +105,11 @@ def test_native_assets_are_bundled_locally_and_carry_the_symbol():
     assert "A 8.45 8.45" not in app_icon
     assert (ROOT / "data/icons/org.finnos.FinnShare.svg").is_file()
     assert (ROOT / "pages/icons/icon-192.png").is_file()
+
+
+def test_daemon_notifications_use_the_handshake_app_identity():
+    notify = read("src/finnshare/daemon/notify.py")
+    assert '"org.finnos.FinnShare"' in notify
 
 
 def test_notices_and_sbom_cover_v1_components():
