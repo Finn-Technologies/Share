@@ -8,8 +8,8 @@ FinnOS release yet.
 The GPL-3.0-or-later Handshake application lives in the parent repository.
 These files stay MIT and contain no GPL code. They cover:
 
-- `patches/finnshare-finnos-4862b78d.patch`: source changes for a FinnOS test
-  checkout based on commit `4862b78d`: Settings page and controller, Quick
+- `patches/finnshare-finnos-handshake.patch`: source changes for a FinnOS test
+  checkout based on commit `8a72b4cc`: Settings page and controller, Quick
   Settings actions, Finn Files action, MIT bridge, icon, translations, tests
   and the QML style environment fix
 - `files/usr/share/applications/org.finnos.FinnShare.desktop`: hidden
@@ -29,8 +29,8 @@ and `docs/FINNOS-TESTING.md`). For the FinnOS test build:
 ```bash
 git clone https://github.com/Finn-Technologies/FinnOS.git finnos-test
 cd finnos-test
-git checkout -b finnshare-test 4862b78d0f5dbcff5db3a1b5ce53c7b9c5b713a7
-git am /path/to/Share/finnos-integration/patches/finnshare-finnos-4862b78d.patch
+git checkout -b finnshare-test 8a72b4cc5aa8cbd482bcbaa09b76c9c6bfe954f3
+git apply /path/to/Share/finnos-integration/patches/finnshare-finnos-handshake.patch
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
 sudo cmake --install build

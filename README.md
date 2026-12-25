@@ -166,7 +166,7 @@ default and only available for paired devices.
 The MIT integration lives in
 [`finnos-integration/`](finnos-integration/) with its own
 [MIT license](finnos-integration/LICENSE). It contains a patch for FinnOS
-commit `4862b78d`, the desktop entry, icons, hardened systemd user unit and a
+commit `8a72b4cc`, the desktop entry, icons, hardened systemd user unit and a
 per-user installer. It is temporary pre-production staging with a review
 target of 2026-12-24.
 
@@ -183,8 +183,8 @@ sudo cmake --install build/finn-share-ui
 # Apply the MIT patch to a FinnOS test checkout
 git clone https://github.com/Finn-Technologies/FinnOS.git finnos-test
 cd finnos-test
-git checkout -b finnshare-test 4862b78d0f5dbcff5db3a1b5ce53c7b9c5b713a7
-git am /path/to/Share/finnos-integration/patches/finnshare-finnos-4862b78d.patch
+git checkout -b finnshare-test 8a72b4cc5aa8cbd482bcbaa09b76c9c6bfe954f3
+git apply /path/to/Share/finnos-integration/patches/finnshare-finnos-handshake.patch
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
 sudo cmake --install build
